@@ -1605,9 +1605,45 @@ def _advice_verify_violation_count(verify_result):
     return verify_result['summary']['counts']['verdict']['VIOLATION']
 
 
+#: Package 2c: evidence keys kept (verbatim) in the per-round VIOLATION
+#: summary -- enough for a reviewer to tell a real error from a false
+#: positive, without dumping whole ledger rows.
+_ADVICE_EVIDENCE_KEYS = ('tool', 'status', 'value', 'recomputed_value', 'recomputed_unit', 'claimed_value',
+                         'claimed_unit', 'baseline_total_canonical', 'adjusted_total_canonical',
+                         'deadline_canonical', 'draft_support', 'source', 'source_id', 'label', 'name')
+
+
+def _advice_verify_compact_evidence(evidence):
+    out = []
+    for ev in evidence or []:
+        if not isinstance(ev, dict):
+            continue
+        item = {k: ev[k] for k in _ADVICE_EVIDENCE_KEYS if k in ev}
+        if isinstance(ev.get('inputs'), list):
+            item['inputs'] = [{k: row.get(k) for k in ('var', 'value', 'unit', 'source_id', 'label', 'meaning')
+                               if isinstance(row, dict) and k in row}
+                              for row in ev['inputs']]
+        out.append(item)
+    return out
+
+
+def _advice_verify_violation_detail(record):
+    """Package 2c: one VIOLATION record -> {claim, verifier, option_id,
+    binding_status, binding_issues, evidence}. binding_status/issues come
+    from the binding.verify_calculation evidence entry (V1 only; None/[]
+    for other verifiers)."""
+    binding_ev = next((ev for ev in record.get('evidence') or []
+                       if isinstance(ev, dict) and ev.get('tool') == 'binding.verify_calculation'), None)
+    return {'claim': record.get('claim'), 'verifier': record.get('verifier'), 'option_id': record.get('option_id'),
+            'binding_status': binding_ev.get('status') if binding_ev else None,
+            'binding_issues': list(binding_ev.get('issues') or []) if binding_ev else [],
+            'evidence': _advice_verify_compact_evidence(record.get('evidence'))}
+
+
 def _advice_verify_round_summary(verify_result):
     return {'verdict_counts': dict(verify_result['summary']['counts']['verdict']),
-            'violations': [r['claim'] for r in verify_result['results'] if r['verdict'] == 'VIOLATION']}
+            'violations': [_advice_verify_violation_detail(r)
+                           for r in verify_result['results'] if r['verdict'] == 'VIOLATION']}
 
 
 def _advice_verify_evidence_text(record):
@@ -1758,6 +1794,10 @@ def _advice_verify_diag_fields(outcome, include_raw):
             k: v for k, v in failure.items() if k not in ('raw_output_head',)}
     if outcome.get('dropped_items'):
         fields['dropped_items'] = list(outcome['dropped_items'])
+    if outcome.get('normalized_fields'):
+        fields['normalized_fields'] = list(outcome['normalized_fields'])
+    if outcome.get('stop_reason') and outcome.get('status') == 'budget_exceeded':
+        fields['stop_reason'] = outcome['stop_reason']
     return fields
 
 
@@ -1802,13 +1842,26 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
     # (any round) and every item validate_extraction() dropped (first
     # _ADVICE_DIAG_MAX_ITEMS). Both only ever reach the flag-on
     # 'advice_verify' meta -- see chat_turn().
-    diag_state = {'extraction_failure': None, 'dropped_items': []}
+    diag_state = {'extraction_failure': None, 'dropped_items': [], 'normalized_fields': [], 'stop_reason': None}
 
     def budget_left():
         return config.ADVICE_BUDGET_SECONDS - (time.monotonic() - start)
 
     def can_call():
-        return llm_calls < config.ADVICE_MAX_LLM_CALLS and budget_left() > 0
+        # Package 2c: also refuse to START a call when less than
+        # config.ADVICE_MIN_CALL_SECONDS of budget remains (it would almost
+        # certainly time out); stop_reason records why the pipeline stopped.
+        if llm_calls >= config.ADVICE_MAX_LLM_CALLS:
+            diag_state['stop_reason'] = 'max_llm_calls'
+            return False
+        left = budget_left()
+        if left <= 0:
+            diag_state['stop_reason'] = 'budget_exhausted'
+            return False
+        if left < config.ADVICE_MIN_CALL_SECONDS:
+            diag_state['stop_reason'] = 'insufficient_budget_for_next_call'
+            return False
+        return True
 
     def do_call(prompt):
         nonlocal llm_calls
@@ -1846,6 +1899,10 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
             if len(diag_state['dropped_items']) >= _ADVICE_DIAG_MAX_ITEMS:
                 break
             diag_state['dropped_items'].append({'round': round_index, **d})
+        for p in verified.get('normalized_fields') or []:
+            if len(diag_state['normalized_fields']) >= _ADVICE_DIAG_MAX_ITEMS:
+                break
+            diag_state['normalized_fields'].append({'round': round_index, 'path': p})
         return verified
 
     def elapsed():

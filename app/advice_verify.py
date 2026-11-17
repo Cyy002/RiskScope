@@ -345,6 +345,26 @@ def _check_hard_constraint(hc, path, errors, haystack):
 #: Per-option item lists whose entries are validated (and, when malformed,
 #: dropped) one by one -- package 2b "item-level fail-closed".
 _ITEM_LIST_FIELDS = ('quantities', 'comparisons', 'tasks', 'calculations', 'modifies_tasks')
+#: Package 2c (consultant ruling): option-level list fields that, when
+#: ABSENT (key not present at all), are normalized to [] instead of
+#: invalidating the option. Safe direction: an empty list can only remove
+#: checks, never create a VIOLATION. A key that is PRESENT with the wrong
+#: type (including JSON null) is not normalized -- the 2b drop rules apply.
+_NORMALIZABLE_LIST_FIELDS = ('quantities', 'comparisons', 'tasks', 'calculations', 'modifies_tasks',
+                             'assumptions', 'actions')
+
+
+def _normalize_missing_lists(opt, path, normalized):
+    """Returns `opt` itself when nothing is missing, else a shallow copy
+    with every absent _NORMALIZABLE_LIST_FIELDS key set to []; appends each
+    normalized path to `normalized`. Never mutates `opt`."""
+    if not isinstance(opt, dict):
+        return opt
+    missing = [f for f in _NORMALIZABLE_LIST_FIELDS if f not in opt]
+    if not missing:
+        return opt
+    normalized.extend(f'{path}.{f}' for f in missing)
+    return {**opt, **{f: [] for f in missing}}
 
 
 def _split_option_errors(opt, path):
@@ -419,6 +439,10 @@ def validate_extraction(obj, question='', documents=None):
         tasks/modifies_tasks completeness cascade);
       - a malformed hard_constraints[i] -> that constraint is dropped; a
         non-array hard_constraints -> treated as [] (recorded as dropped).
+    Package 2c: before any of the above, an option-level list field in
+    _NORMALIZABLE_LIST_FIELDS that is ABSENT is normalized to [] (listed in
+    `normalized_fields`, and also noted in `errors` so the strict `valid`
+    flag stays False); present-but-wrong-type is still dropped as above.
     Dropped items never reach any verifier, so they can never produce a
     verdict. Each drop is recorded in `dropped_items` as {'path','reason'}.
 
@@ -428,6 +452,7 @@ def validate_extraction(obj, question='', documents=None):
       'structurally_valid': bool -- the package-2b gate described above;
       'errors': [str,...] -- every problem found, dropped or not;
       'dropped_items': [{'path','reason'},...];
+      'normalized_fields': [path,...] -- absent list fields set to [];
       'input_option_count': int -- len(options) before dropping;
       'options': the options that survived (the original list object,
                  unmodified, when nothing was dropped; otherwise cleaned
@@ -446,15 +471,22 @@ def validate_extraction(obj, question='', documents=None):
     documents = documents or []
     if not isinstance(obj, dict):
         return {'valid': False, 'structurally_valid': False, 'errors': ['extraction JSON 必須是物件'],
-                'dropped_items': [], 'input_option_count': 0, 'options': [], 'hard_constraints': []}
+                'dropped_items': [], 'normalized_fields': [], 'input_option_count': 0, 'options': [],
+                'hard_constraints': []}
     errors, dropped = [], []
     options = obj.get('options')
     if not isinstance(options, list):
         return {'valid': False, 'structurally_valid': False, 'errors': ['options: 缺少欄位或型別不是陣列'],
-                'dropped_items': [], 'input_option_count': 0, 'options': [], 'hard_constraints': []}
-    surviving, any_drop = [], False
-    for i, opt in enumerate(options):
+                'dropped_items': [], 'normalized_fields': [], 'input_option_count': 0, 'options': [],
+                'hard_constraints': []}
+    surviving, any_drop, normalized = [], False, []
+    for i, original in enumerate(options):
         path = f'options[{i}]'
+        before = len(normalized)
+        opt = _normalize_missing_lists(original, path, normalized)
+        if len(normalized) > before:
+            any_drop = True  # a normalized copy replaces the original
+            errors += [f'{p}: 缺少欄位，已補為空陣列' for p in normalized[before:]]
         option_level, per_item = _split_option_errors(opt, path)
         errors += option_level + [e for errs in per_item.values() for e in errs]
         if option_level:
@@ -486,7 +518,7 @@ def validate_extraction(obj, question='', documents=None):
         else:
             checked_hcs.append(checked)
     return {'valid': len(errors) == 0, 'structurally_valid': True, 'errors': errors,
-            'dropped_items': dropped, 'input_option_count': len(options),
+            'dropped_items': dropped, 'normalized_fields': normalized, 'input_option_count': len(options),
             'options': surviving if any_drop else options, 'hard_constraints': checked_hcs}
 
 
@@ -1244,6 +1276,7 @@ def verify_advice(extraction, question='', documents=None, draft_text=''):
     module docstring for why some VIOLATIONs require it. Returns:
       {'valid_extraction': bool, 'failure_kind': None|'schema',
        'validation_errors': [...], 'dropped_items': [{'path','reason'}...],
+       'normalized_fields': [path...] (package 2c),
        'hard_constraints': [...annotated with has_source/status...],
        'results': [verdict dicts...], 'summary': summarize(...)}
     Never calls a model; never mutates its arguments.
@@ -1261,6 +1294,7 @@ def verify_advice(extraction, question='', documents=None, draft_text=''):
     if not validation['structurally_valid'] or all_dropped:
         return {'valid_extraction': False, 'failure_kind': 'schema',
                 'validation_errors': validation['errors'], 'dropped_items': validation['dropped_items'],
+                'normalized_fields': validation['normalized_fields'],
                 'hard_constraints': [], 'results': [], 'summary': summarize([])}
     ldg = ledger_mod.build_ledger([question or ''], documents)
     results = []
@@ -1268,6 +1302,7 @@ def verify_advice(extraction, question='', documents=None, draft_text=''):
         results += verify_option(option, ldg, validation['hard_constraints'], question, documents, draft_text)
     return {'valid_extraction': True, 'failure_kind': None,
             'validation_errors': validation['errors'], 'dropped_items': validation['dropped_items'],
+            'normalized_fields': validation['normalized_fields'],
             'hard_constraints': validation['hard_constraints'],
             'results': results, 'summary': summarize(results)}
 

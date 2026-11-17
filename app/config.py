@@ -131,4 +131,14 @@ ADVICE_MAX_REPAIR_ROUNDS = 2
 #: reply calls), so a pathological repair loop cannot run away.
 ADVICE_MAX_LLM_CALLS = 6
 #: Wall-clock budget (seconds) for the whole advice-verification/repair cycle.
-ADVICE_BUDGET_SECONDS = 180
+#: Package 2c: raised from 180 to 420 based on the measured real-model
+#: timings in ai_progress/ASSIGNMENT3/day1/SMOKE_2b.md (qwen3:8b): one
+#: extraction call took 25-101 s and one repair call 75 s, so 180 s could
+#: not complete even a single extract -> repair -> re-extract round.
+ADVICE_BUDGET_SECONDS = 420
+#: Package 2c: minimum remaining budget (seconds) required to START another
+#: model call in the advice-verification pipeline. Below this, the pipeline
+#: does not make the call (it would almost certainly time out, see
+#: SMOKE_2b.md) and stops immediately into the downgrade path with status
+#: 'budget_exceeded' and stop_reason 'insufficient_budget_for_next_call'.
+ADVICE_MIN_CALL_SECONDS = 60
