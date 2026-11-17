@@ -1,0 +1,15 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "無法如期取得審查結果", "actions": ["提前開始準備文件", "與審查機構協調加緊審查進度", "延後起始時間或調整期限"],
+    "claims_feasible": "no",
+    "quantities": [{"value": "4", "unit": "天", "role": "duration", "source_quote": "準備送審文件需要4天", "draft_quote": "準備送審文件需 4天"}, {"value": "7", "unit": "天", "role": "duration", "source_quote": "送審後的審查需要7天", "draft_quote": "送審後的審查需 7天"}, {"value": "11", "unit": "天", "role": "duration", "source_quote": "總工期 = 4 + 7 = 11天", "draft_quote": "總工期 = 4 + 7 = 11天"}, {"value": "10", "unit": "天", "role": "deadline", "source_quote": "主管要求從今天起10天內拿到審查結果", "draft_quote": "主管要求從今天起 10天內拿到審查結果"}],
+    "comparisons": [{"left": "11", "op": ">", "right": "10", "draft_quote": "11天 > 10天 → 無法如期"}],
+    "tasks": [{"id": "task_1", "duration": "4", "unit": "天", "after": [{"id": "task_2", "draft_quote": "審查必須等文件準備完成才能開始"}]}],
+    "assumptions": ["任務依賴關係固定，無法並行", "無法縮短準備或審查時間", "未提供其他並行任務的工期或是否可並行進行"],
+    "calculations": [{"name": "總工期計算", "formula": "4 + 7", "inputs": {"4": {"value": "4", "unit": "天", "meaning": "準備送審文件時間"}, "7": {"value": "7", "unit": "天", "meaning": "送審後的審查時間"}}, "unit": "天", "result": "11", "result_unit": "天", "result_draft_quote": "總工期 = 4 + 7 = 11天"}],
+    "claims_meets_deadline": "no",
+    "claims_meets_deadline_draft_quote": "11天 > 10天 → 無法如期",
+    "claims_shortens_total_duration": "absent"
+  }],
+  "hard_constraints": [{"text": "送審後的審查必須等文件準備完成才能開始", "source_quote": "審查必須等文件準備完成才能開始"}, {"text": "主管要求從今天起10天內拿到審查結果", "source_quote": "主管要求從今天起10天內拿到審查結果"}]
+}

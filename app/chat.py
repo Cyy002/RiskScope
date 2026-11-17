@@ -1687,26 +1687,6 @@ def _advice_verify_note(violations):
     return '\n'.join(lines)
 
 
-def _advice_verify_schedule_cost_scale(raw_value, unit):
-    """_reply_is_trustworthy()'s schedule/cost check (_SCHEDULE_COST_SUFFIX_
-    RE/_parse_schedule_number) trusts a number in the RAW scale it is
-    literally written with (e.g. the "25" in "25萬元") -- but app/binding.py's
-    verify_calculation() always collapses a money/amount_wan-dimension input
-    down to its elementary ("元") value regardless of declared unit (see
-    app/advice_verify.py's verify_v1_calculations()'s own comment on this).
-    Converts back to that written-unit scale for exactly that case; every
-    other dimension's evidence value is already in its own declared unit's
-    scale and is returned unchanged. Returns None on anything unparseable."""
-    try:
-        dec = Decimal(str(raw_value))
-    except InvalidOperation:
-        return None
-    entry = ledger._UNITS.get(unit) if unit else None
-    if entry and entry[0] in ('money', 'amount_wan') and entry[1]:
-        return dec / entry[1]
-    return dec
-
-
 def _advice_verify_trusted_values(verify_result):
     """Decimal values this pipeline's deterministic tools (never the model)
     have independently recomputed for the FINAL chosen candidate: every V1
@@ -1714,7 +1694,14 @@ def _advice_verify_trusted_values(verify_result):
     path total (PASS or VIOLATION -- the total itself is still a real
     recomputation either way). Union'd into chat_turn()'s
     `extra_trusted_schedule` so _reply_is_trustworthy() (M7) does not reject
-    a number this pipeline has already verified."""
+    a number this pipeline has already verified.
+
+    Package 3 fix: `ev['recomputed_value']` is now ALREADY in the same
+    display scale as `ev['recomputed_unit']` (e.g. 25 for "萬元", never
+    binding.py's internal elementary 250000 -- see app/advice_verify.py's
+    verify_v1_calculations()/_binding_recompute_scale(), the package 3 fix
+    for Codex review R1). Parsed directly; no further unit-factor
+    conversion here -- doing so again would double-apply it."""
     trusted = set()
     if not verify_result:
         return trusted
@@ -1724,9 +1711,10 @@ def _advice_verify_trusted_values(verify_result):
                 if not isinstance(ev, dict):
                     continue
                 if 'recomputed_value' in ev:
-                    v = _advice_verify_schedule_cost_scale(ev.get('recomputed_value'), ev.get('recomputed_unit'))
-                    if v is not None:
-                        trusted.add(v)
+                    try:
+                        trusted.add(Decimal(str(ev['recomputed_value'])))
+                    except InvalidOperation:
+                        pass
                 elif ev.get('tool') == 'binding.verify_calculation' and ev.get('value') is not None:
                     # No `result`/`result_unit` was claimed (base_evidence
                     # only) -- this evidence shape carries no declared unit
@@ -1884,7 +1872,7 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
     def extract_and_verify(text, round_index):
         if not can_call():
             return None
-        extraction_prompt = reasoning.build_extraction_prompt_v3(prompt_question, extraction_documents, text)
+        extraction_prompt = reasoning.build_extraction_prompt_v4(prompt_question, extraction_documents, text)
         raw, call_diag = do_call(extraction_prompt)
         if raw is None:
             record_failure(round_index, 'llm_error', None, llm_status=(call_diag or {}).get('status'))

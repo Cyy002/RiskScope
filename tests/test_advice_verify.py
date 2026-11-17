@@ -27,18 +27,42 @@ def test_v1_pass_when_inputs_are_uniquely_grounded_and_arithmetic_checks_out():
     assert len(results) == 1
     assert results[0]['verdict'] == 'PASS' and results[0]['reason_code'] is None
     assert results[0]['evidence']  # not empty, not just model prose
-    assert verified['total_cost'] == 250000.0
+    # Package 3 fix (Codex review R1/R2): verified_values now carries the
+    # recomputed value's own dimension/display/unit, not a bare float in
+    # binding.py's internal (elementary-for-money) scale.
+    assert verified['total_cost'] == {'canonical': Decimal('250000'), 'dimension': 'money',
+                                       'display': Decimal('25'), 'unit': '萬元'}
 
 
-def test_v1_violation_when_declared_meaning_does_not_match_source():
+def test_v1_unknown_ambiguous_when_declared_meaning_does_not_match_source():
+    # Package 3 ruling: REJECTED_BINDING is no longer a VIOLATION at all --
+    # it proves the EXTRACTION's grounding failed (a declared `meaning`
+    # that doesn't overlap the source), not that the draft's own
+    # conclusion is wrong (was VIOLATION under packages 1-2; see report for
+    # why this changed -- real SMOKE_2c false positives).
     ldg = build_ledger(['安裝成本為6萬元。'], [])
     calc = {'name': 'bad_meaning', 'formula': 'a*2',
             'inputs': {'a': {'value': '6', 'unit': '萬元', 'meaning': '完全不相關的文字片語'}},
             'unit': '萬元'}
     option = {'id': 'O1', 'calculations': [calc]}
     results, verified = av.verify_v1_calculations(option, ldg)
-    assert results[0]['verdict'] == 'VIOLATION' and results[0]['reason_code'] is None
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
     assert results[0]['evidence'][0]['status'] == 'REJECTED_BINDING'
+    assert verified == {}
+
+
+def test_v1_unknown_out_of_scope_when_formula_contains_a_comparison_operator():
+    # Package 3 fix (consultant ruling): a formula with a comparison
+    # operator is a mis-extracted comparisons[] entry, not a calculation --
+    # real SMOKE_2c example: formula="總工期 > 最終交期".
+    ldg = build_ledger(['總工期為10天，期限是8天。'], [])
+    calc = {'name': 'cmp', 'formula': '總工期 > 期限',
+            'inputs': {'總工期': {'value': '10', 'unit': '天', 'meaning': '總工期'},
+                       '期限': {'value': '8', 'unit': '天', 'meaning': '期限'}},
+            'unit': '天'}
+    option = {'id': 'O1', 'calculations': [calc]}
+    results, verified = av.verify_v1_calculations(option, ldg)
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'OUT_OF_SCOPE'
     assert verified == {}
 
 
@@ -69,7 +93,14 @@ def test_v1_violation_when_claimed_result_differs_beyond_tolerance_with_draft_su
     draft = '經計算，總成本約為20萬元，應該可以接受。'
     results, _ = av.verify_v1_calculations(option, ldg, draft)
     assert results[0]['verdict'] == 'VIOLATION' and results[0]['reason_code'] is None
-    assert results[0]['evidence'][-1]['recomputed_value'] == 250000.0
+    # Package 3 fix (Codex review R1): recomputed_value must be paired with
+    # recomputed_unit in a SELF-CONSISTENT scale -- 25萬元 (the real sum),
+    # never binding.py's internal elementary 250000 mislabelled as 萬元
+    # (the exact bug an earlier, looser `re.search(r'重算值=25', ...)`-style
+    # check would have missed, since it also matches "250000.0萬元").
+    evidence = results[0]['evidence'][-1]
+    assert evidence['recomputed_value'] == '25.0' and evidence['recomputed_unit'] == '萬元'
+    assert evidence['recomputed_canonical_value'] == '250000.0'
 
 
 def test_v1_pass_when_claimed_result_within_tolerance():
@@ -188,11 +219,15 @@ def test_v3_pass_when_declared_role_matches_the_unique_role_word_in_context():
 
 
 def test_v3_violation_when_declared_role_contradicts_the_unique_role_word_and_is_draft_supported():
-    # Third package revision (consultant fix 1c): a contradicted role is
-    # only a VIOLATION when the draft itself actually assigned that role to
-    # this quantity (was VIOLATION unconditionally before -- see report).
-    ldg = build_ledger(['供應商交期為9天，不含驗收。'], [])
-    # the source text clearly calls this a lead_time ("交期"), not a deadline
+    # Package 3 revision: "交期" alone now maps to the SET {deadline,
+    # lead_time} (consultant item 5), so it can no longer uniquely
+    # contradict anything -- this test now uses "工期" (-> {duration}
+    # only) as the unique, singleton role word a declared role of
+    # 'deadline' genuinely contradicts. A contradicted role is only a
+    # VIOLATION when the draft itself actually assigned that role to this
+    # quantity (consultant fix 1c).
+    ldg = build_ledger(['供應商工期為9天，不含驗收。'], [])
+    # the source text clearly calls this a duration ("工期"), not a deadline
     option = {'id': 'O1', 'quantities': [{'value': '9', 'unit': '天', 'role': 'deadline', 'source_quote': 'x',
                                            'draft_quote': '我們把9天視為最終的到期日'}]}
     draft = '我們把9天視為最終的到期日，所以評估結果如下。'
@@ -201,11 +236,52 @@ def test_v3_violation_when_declared_role_contradicts_the_unique_role_word_and_is
 
 
 def test_v3_unknown_when_declared_role_contradicts_the_unique_role_word_but_has_no_draft_support():
-    ldg = build_ledger(['供應商交期為9天，不含驗收。'], [])
+    ldg = build_ledger(['供應商工期為9天，不含驗收。'], [])
     option = {'id': 'O1', 'quantities': [{'value': '9', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'}]}
     results = av.verify_v3_time_roles(option, ldg)
     assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
     assert results[0]['evidence'][-1]['draft_support'] is False
+
+
+def test_v3_unknown_ambiguous_when_declared_role_is_in_a_multi_role_word_set():
+    # Package 3 fix (consultant item 5 + Codex review): "交期" alone is
+    # compatible with EITHER deadline or lead_time -- a declared role that
+    # is one of those two is never confidently PASS or VIOLATION, only
+    # UNKNOWN(AMBIGUOUS), since the text doesn't uniquely pin down which.
+    ldg = build_ledger(['供應商交期為9天，不含驗收。'], [])
+    option = {'id': 'O1', 'quantities': [{'value': '9', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'}]}
+    results = av.verify_v3_time_roles(option, ldg)
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
+
+
+def test_v3_unknown_ambiguous_for_a_relative_deadline_phrase_r7():
+    # Codex review R7: "N天後到期" is compatible with EITHER deadline or
+    # remaining_time for the SAME number -- never a conflict between them.
+    # UNKNOWN(AMBIGUOUS) is chosen over PASS here (rule, stated explicitly
+    # per the task's request): the text proves the two roles are NOT in
+    # conflict, but does not by itself prove the model picked exactly one
+    # of them -- a deterministic tool cannot promote that to a confident
+    # PASS, only confirm it is not a VIOLATION.
+    ldg = build_ledger(['專案將於9天後到期。'], [])
+    option = {'id': 'O1', 'quantities': [{'value': '9', 'unit': '天', 'role': 'remaining_time', 'source_quote': 'x'}]}
+    results = av.verify_v3_time_roles(option, ldg)
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
+    # the declared role (deadline would work identically) must never be
+    # judged a VIOLATION purely because the clause also said "到期"
+    option_deadline = {'id': 'O1', 'quantities': [{'value': '9', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'}]}
+    results_deadline = av.verify_v3_time_roles(option_deadline, ldg)
+    assert results_deadline[0]['verdict'] == 'UNKNOWN' and results_deadline[0]['reason_code'] == 'AMBIGUOUS'
+
+
+def test_v3_skips_non_time_dimension_quantities_entirely():
+    # Package 3 fix: a quantity whose unit is not a time dimension (here
+    # "件", dimension='count') is never V3's concern at all, even if its
+    # declared role is a time-ish one -- real SMOKE_2c example: "3000件"
+    # mislabelled role=deadline produced a false VIOLATION under the old
+    # behaviour. No record at all is produced now.
+    ldg = build_ledger(['我們這個月需要3000件。'], [])
+    option = {'id': 'O1', 'quantities': [{'value': '3000', 'unit': '件', 'role': 'deadline', 'source_quote': 'x'}]}
+    assert av.verify_v3_time_roles(option, ldg) == []
 
 
 def test_v3_unknown_missing_data_when_quantity_has_no_source():
@@ -233,7 +309,11 @@ def test_v3_pass_not_confused_by_a_role_word_in_a_different_clause():
 
 
 def test_v3_unknown_ambiguous_when_role_word_is_separated_by_another_quantity_in_the_same_clause():
-    ldg = build_ledger(['設備需要10天與3天的零件同時到貨'], [])
+    # "需要" was removed from the role-word table (package 3, too generic a
+    # source of false role assignments) -- "工期" is used here instead to
+    # keep testing the SAME mechanism (an intervening number invalidates an
+    # otherwise-usable role word).
+    ldg = build_ledger(['設備工期10天與3天的零件同時到貨'], [])
     option = {'id': 'O1', 'quantities': [{'value': '3', 'unit': '天', 'role': 'duration', 'source_quote': 'x'}]}
     results = av.verify_v3_time_roles(option, ldg)
     assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
@@ -579,13 +659,15 @@ def _v1_to_v4_violation_extraction():
         'options': [{
             'id': 'O1', 'summary': '方案一', 'actions': [], 'claims_feasible': 'yes',
             # V4 needs EXACTLY ONE quantities[] entry with role='deadline' --
-            # the second quantity here (value=9) uses role='duration'
-            # instead, purely to give V3 a mismatch target ("交期" in the
-            # source text means lead_time, not duration) without colliding
-            # with V4's single-deadline-quantity precondition.
+            # the second quantity here (value=9) uses role='lead_time'
+            # instead, purely to give V3 a mismatch target ("工期" in the
+            # source text means duration, a SINGLETON role set, unlike
+            # "交期" which package 3 maps to {deadline,lead_time} and can
+            # therefore never uniquely contradict anything) without
+            # colliding with V4's single-deadline-quantity precondition.
             'quantities': [
                 {'value': '8', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'},
-                {'value': '9', 'unit': '天', 'role': 'duration', 'source_quote': 'x',
+                {'value': '9', 'unit': '天', 'role': 'lead_time', 'source_quote': 'x',
                  'draft_quote': '我們把9天視為本方案的工期估計'},
             ],
             'comparisons': [{'left': '1', 'op': '>', 'right': '50',
@@ -608,7 +690,7 @@ def _v1_to_v4_violation_extraction():
     }
 
 
-_V1_TO_V4_QUESTION = ('任務A工期4天，任務B工期6天，B須等A完成才能開始。專案期限是8天，另有供應商交期9天。'
+_V1_TO_V4_QUESTION = ('任務A工期4天，任務B工期6天，B須等A完成才能開始。專案期限是8天，另有供應商工期9天。'
                       '採購成本為20萬元，安裝成本為5萬元。抽樣數50個，允收數1個。')
 _V1_TO_V4_DRAFT = ('任務A需要4天，任務B需要6天，B必須等A完成才能開始。我們判斷這個計畫趕得上8天的期限。'
                    '我們把9天視為本方案的工期估計。總成本約為20萬元。我們判斷抽樣數1個大於允收數50個。')

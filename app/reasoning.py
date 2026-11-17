@@ -948,3 +948,69 @@ def build_repair_prompt(question, documents, draft, violations):
         documents=_format_documents_for_extraction(documents),
         draft=draft,
     )
+
+
+# ---------------------------------------------------------------------------
+# Assignment 3 (a3/advice-verify), package 3 (consultant item 8): a SHORTER
+# extraction prompt. Append-only by instruction -- EXTRACTION_PROMPT_
+# TEMPLATE_V3/build_extraction_prompt_v3() above are left untouched
+# (superseded, not deleted). Three content changes beyond trimming the
+# per-field prose: (1) empty-array fields may be omitted entirely (already
+# supported downstream -- app/advice_verify.py's validate_extraction()
+# package-2c "normalize missing lists to []" logic treats an absent list
+# field as [], never an error); (2) comparisons[] is only ever populated
+# when the draft explicitly compares two DIFFERENT quantities (package 3's
+# V2 self-comparison fix elsewhere makes a same-quantity comparison
+# pointless to extract at all); (3) quantities[] only lists numbers the
+# draft actually uses, not every number in the question/documents.
+# ---------------------------------------------------------------------------
+EXTRACTION_PROMPT_TEMPLATE_V4 = (
+    '你是一個資訊抽取器，只能輸出一個合法 JSON 物件，不要有其他文字、說明或 markdown code fence。\n\n'
+    '從下方「模型回覆」抽取其中的方案與硬性限制，格式如下（沒有內容的陣列欄位可以直接省略，不必輸出空陣列）：\n'
+    '{{\n'
+    '  "options": [{{\n'
+    '    "id": "string", "summary": "string", "actions": ["string"],\n'
+    '    "claims_feasible": "yes" | "no" | "conditional",\n'
+    '    "quantities": [{{"value": "string", "unit": "string",\n'
+    '      "role": "duration|remaining_time|deadline|lead_time|capacity|cost|other",\n'
+    '      "source_quote": "使用者問題或文件中的逐字引文", "draft_quote": "回覆中賦予此角色的逐字引文"}}],\n'
+    '    "comparisons": [{{"left": "string", "op": "string", "right": "string",\n'
+    '      "draft_quote": "回覆中做這個比較的逐字引文"}}],\n'
+    '    "tasks": [{{"id": "string", "duration": "string", "unit": "string",\n'
+    '      "after": [{{"id": "string", "draft_quote": "逐字引文"}}]}}],\n'
+    '    "assumptions": ["string"],\n'
+    '    "calculations": [{{"name": "string", "formula": "只能有數字、變數名、+-*/**()",\n'
+    '      "inputs": {{"變數名": {{"value": "string", "unit": "string", "meaning": "string"}}}}, "unit": "string",\n'
+    '      "result": "回覆寫出的結果數字（沒有就省略整個欄位，不要自己算）", "result_unit": "string",\n'
+    '      "result_draft_quote": "逐字引文"}}],\n'
+    '    "modifies_tasks": [{{"task_id": "string", "new_duration": "string", "unit": "string"}}],\n'
+    '    "claims_meets_deadline": "yes" | "no" | "conditional" | "absent",\n'
+    '    "claims_meets_deadline_draft_quote": "string",\n'
+    '    "claims_shortens_total_duration": "yes" | "no" | "conditional" | "absent",\n'
+    '    "claims_shortens_total_duration_draft_quote": "string"\n'
+    '  }}],\n'
+    '  "hard_constraints": [{{"text": "string", "source_quote": "string"}}]\n'
+    '}}\n\n'
+    '規則：\n'
+    '1. 只抽取「模型回覆」實際寫出的內容；不要發明回覆沒提到的方案、限制、計算或數字。\n'
+    '2. quantities 只列回覆裡真正使用到的數字，不要把問題或文件裡所有數字都列進來。\n'
+    '3. comparisons 只在回覆明確比較兩個不同數量時才輸出；如果比較的兩側其實是同一個數字，就不要輸出這條比較。\n'
+    '4. draft_quote／result_draft_quote 必須逐字引用「模型回覆」；source_quote 必須逐字引用使用者問題或文件；都不要改寫、不要翻譯。\n'
+    '5. 全部用繁體中文。\n\n'
+    '使用者問題：\n{question}\n\n'
+    '文件：\n{documents}\n\n'
+    '模型回覆：\n{draft_text}\n'
+)
+
+
+def build_extraction_prompt_v4(question, documents, draft_text):
+    """Builds the extraction prompt matching app/advice_verify.py's current
+    schema -- a SHORTER rewrite of build_extraction_prompt_v3() (consultant
+    item 8); see EXTRACTION_PROMPT_TEMPLATE_V4's comment above for exactly
+    what changed. `documents` is the same [{'id','title','body'}] shape the
+    Day-0 probe used. Only returns prompt text; never calls a model itself."""
+    return EXTRACTION_PROMPT_TEMPLATE_V4.format(
+        question=question,
+        documents=_format_documents_for_extraction(documents),
+        draft_text=draft_text,
+    )

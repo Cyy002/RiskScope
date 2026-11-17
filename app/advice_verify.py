@@ -76,7 +76,7 @@ authorized-reuse list.
 from __future__ import annotations
 import json
 import re
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from . import binding as binding_mod, ledger as ledger_mod
 
@@ -394,9 +394,23 @@ def _clean_option(opt, path, per_item, dropped):
     COMPLETE task set, so a partial set could silently produce a wrong
     total. If any tasks[] entry is dropped, ALL of that option's tasks and
     modifies_tasks are dropped; if any modifies_tasks[] entry is dropped,
-    all of its modifies_tasks are dropped (V4 then sees no data and can
-    only emit UNKNOWN / no record -- never a verdict built on partial
-    data)."""
+    all of its modifies_tasks are dropped.
+
+    Package 3 fix (Codex review R3): when the cascade clears
+    modifies_tasks (either branch -- a dropped task OR a dropped
+    modification itself), `cleaned['_modifies_tasks_incomplete']` is set to
+    True. This is an INTERNAL marker (leading underscore, never part of
+    the public extraction schema) that verify_v4_critical_path() checks
+    before ever computing anything: previously, clearing modifies_tasks to
+    [] was indistinguishable from "this option never claimed a
+    modification at all", so V4 silently fell back to the UNMODIFIED
+    baseline schedule and could judge a claims_meets_deadline/claims_
+    shortens_total_duration claim using durations the draft never actually
+    proposed (real Codex repro: a legitimate "A: 10d -> 3d" entry was
+    dropped alongside one malformed sibling entry, and V4 then judged the
+    claim against A's ORIGINAL 10-day duration). With the marker set, V4
+    emits UNKNOWN(MISSING_DATA) for any 'yes' claim instead of ever
+    touching baseline."""
     cleaned = dict(opt)
     for name in _ITEM_LIST_FIELDS:
         items = opt.get(name)
@@ -419,6 +433,8 @@ def _clean_option(opt, path, per_item, dropped):
             if (name, i) not in per_item:
                 dropped.append({'path': f'{path}.{name}[{i}]', 'reason': reason})
         cleaned[name] = []
+    if cascade:
+        cleaned['_modifies_tasks_incomplete'] = True
     return cleaned
 
 
@@ -618,6 +634,63 @@ def _unit_factor(unit):
     return entry[1] if entry else None
 
 
+#: Package 3 fix (Codex review R1): a calculation's formula must only ever
+#: contain digits, variable names and +-*/**() per the extraction prompt's
+#: own instructions -- a formula containing a comparison operator is not a
+#: calculation at all, it is a mis-extracted comparisons[] entry (real
+#: example from SMOKE_2c: formula="總工期 > 最終交期"). Detected and routed to
+#: UNKNOWN(OUT_OF_SCOPE) BEFORE ever calling binding.verify_calculation(),
+#: which only evaluates arithmetic and would otherwise reject it as
+#: REJECTED_BINDING/ARITHMETIC_FAILED for the wrong reason.
+_FORMULA_COMPARISON_RE = re.compile(r'[<>=]')
+
+
+def _binding_recompute_scale(raw_value, unit):
+    """`raw_value` is app.binding.verify_calculation()'s own OUTPUT scale
+    for `unit`'s dimension: elementary (元) for money/amount_wan (binding's
+    _numeric() always collapses those regardless of declared unit -- see
+    reasoning.py's module docstring: "涉及金額的計算結果，系統內部一律以「元」為
+    基本單位計算"), or already the DECLARED unit's own scale for every other
+    dimension. Package 3 fix (Codex review R1): returns (display_value,
+    canonical_value) as Decimals, BOTH internally consistent -- `display`
+    is what a human would write next to `unit` (e.g. 25 for "萬元", never
+    binding's raw 250000); `canonical` is `display * unit's ledger factor`
+    (e.g. 250000 for money; for time, the SAME day-equivalent scale
+    app/ledger.py's own `canonical` field already uses), so two canonical
+    values of the SAME dimension are always directly comparable regardless
+    of which unit either was originally written in (package 3 fix, Codex
+    review R2 -- see verify_v2_comparisons()). Returns (None, None) when
+    `raw_value` is unparseable or `unit` has no known ledger factor."""
+    try:
+        v = Decimal(str(raw_value))
+    except (InvalidOperation, TypeError):
+        return None, None
+    factor = _unit_factor(unit)
+    if not factor:
+        return None, None
+    dim = _unit_dimension(unit)
+    if dim in ('money', 'amount_wan'):
+        return v / factor, v
+    return v, v * factor
+
+
+def _declared_scale(raw_value, unit):
+    """`raw_value` is already in the DISPLAY scale implied by writing it
+    next to `unit` (e.g. a model's literal claimed result "30" alongside
+    result_unit "萬元" means 30萬元 -- no binding.py money-collapse to
+    reverse, unlike _binding_recompute_scale()). Returns (display_value,
+    canonical_value) as Decimals, or (None, None) when unparseable or
+    `unit` has no known ledger factor."""
+    try:
+        v = Decimal(str(raw_value).replace(',', ''))
+    except (InvalidOperation, TypeError):
+        return None, None
+    factor = _unit_factor(unit)
+    if not factor:
+        return None, None
+    return v, v * factor
+
+
 def _calc_inputs_to_binding(inputs):
     """Adapts this module's extraction schema (task spec: inputs[var] =
     {'value','unit','meaning'}) to app.binding.verify_calculation()'s own
@@ -640,25 +713,39 @@ def _calc_inputs_to_binding(inputs):
 
 def verify_v1_calculations(option, ldg, draft_text=''):
     """Runs every options[].calculations[] entry through
-    binding.verify_calculation(). Status/claim -> verdict table (second
-    package revision -- ARITHMETIC_FAILED is NO LONGER a VIOLATION, because
-    "the formula could not be evaluated" proves nothing about whether the
-    draft's own conclusion was wrong; and a claimed `result` is now cross-
-    checked against the recomputed value instead of being ignored):
+    binding.verify_calculation(). Status/claim -> verdict table (package 3
+    revision, consultant ruling + Codex review -- REJECTED_BINDING is NO
+    LONGER a VIOLATION either: a binding rejection proves the EXTRACTION's
+    grounding failed -- e.g. a declared `meaning` that doesn't gram-overlap
+    the source label/context, or an ambiguous/ungrounded input -- not that
+    the draft's own conclusion is wrong (real SMOKE_2c example: a sound
+    "交期是30天" draft got REJECTED_BINDING purely because the extraction
+    model wrote the input's `meaning` as "生產天數" instead of something
+    overlapping the source text). The ONLY way V1 can ever produce a
+    VIOLATION is the draft's own CLAIMED `result` disagreeing with a
+    recomputation of the draft's own stated inputs by more than
+    V1_RESULT_TOLERANCE, with draft support for that claim):
 
-      REJECTED_BINDING                                -> VIOLATION
+      formula contains a comparison operator (>,<,=,!=)   -> UNKNOWN(OUT_OF_SCOPE)
+        (not a calculation at all -- a mis-extracted comparisons[] entry;
+        never even reaches binding.verify_calculation())
+      REJECTED_BINDING                                -> UNKNOWN(AMBIGUOUS)
       UNVERIFIED_ASSUMED_INPUT                         -> UNKNOWN(MISSING_DATA)
       ARITHMETIC_FAILED                                -> UNKNOWN(AMBIGUOUS)
       INPUTS_BOUND_AND_ARITHMETIC_CHECKED, no `result` -> PASS
       INPUTS_BOUND_AND_ARITHMETIC_CHECKED, `result` given:
         result/result_unit dimension unresolvable or mismatched with
           calc['unit']'s dimension                     -> UNKNOWN(AMBIGUOUS)
-        relative difference (both converted to the same canonical unit)
+        relative difference (both converted to the same canonical unit --
+          see _binding_recompute_scale()/_declared_scale(), package 3 fix
+          for Codex review R1's "25萬元 became 250000.0萬元" bug)
           <= V1_RESULT_TOLERANCE                        -> PASS
         relative difference > V1_RESULT_TOLERANCE:
           `result_draft_quote` found in `draft_text` (+ the claimed number
             itself; see _draft_supports()) -> VIOLATION (evidence lists
-            both the recomputed and claimed values)
+            both the recomputed and claimed values, each as a self-
+            consistent (display_value, display_unit) pair -- never a
+            canonical number paired with a mismatched declared unit)
           not found (including draft_text='', the default)
             -> UNKNOWN(AMBIGUOUS), evidence notes draft_support=False
             -- a VIOLATION must never depend on an extraction-model claim
@@ -668,26 +755,34 @@ def verify_v1_calculations(option, ldg, draft_text=''):
     sets it for a plain calculation; this function does not add it either).
 
     Returns (results, verified_values) where verified_values maps a
-    calculation's `name` -> its recomputed numeric value, for every
-    INPUTS_BOUND_AND_ARITHMETIC_CHECKED calculation (PASS or VIOLATION on
-    the result check) -- V2 uses this to let a comparison cite an already-
-    verified calculation result by name."""
+    calculation's `name` -> {'canonical','dimension','display','unit'} for
+    every INPUTS_BOUND_AND_ARITHMETIC_CHECKED calculation (package 3 fix
+    for Codex review R2: previously a bare float with no unit/dimension,
+    which made verify_v2_comparisons() silently drop the ledger-equivalent
+    unit conversion a literal comparison side would have gotten -- see that
+    function's docstring) -- V2 uses this to let a comparison cite an
+    already-verified calculation result by name."""
     results = []
     verified_values = {}
     for calc in option.get('calculations') or []:
         if not isinstance(calc, dict):
             continue
         name = calc.get('name')
-        claim = f"方案 {option.get('id')} 的計算「{name}」：{calc.get('formula')}"
+        formula = calc.get('formula')
         option_id = option.get('id')
-        binding_calc = {'name': name, 'formula': calc.get('formula'),
+        claim = f"方案 {option_id} 的計算「{name}」：{formula}"
+        if isinstance(formula, str) and _FORMULA_COMPARISON_RE.search(formula):
+            results.append(_record('V1', option_id, claim, 'UNKNOWN', 'OUT_OF_SCOPE',
+                                    [{'reason': 'formula_contains_comparison_operator', 'formula': formula}]))
+            continue
+        binding_calc = {'name': name, 'formula': formula,
                          'inputs': _calc_inputs_to_binding(calc.get('inputs')), 'unit': calc.get('unit')}
         outcome = binding_mod.verify_calculation(binding_calc, ldg)
         base_evidence = {'tool': 'binding.verify_calculation', 'status': outcome['status'],
                           'inputs': outcome['inputs'], 'issues': outcome['issues'], 'value': outcome['value']}
         status = outcome['status']
         if status == 'REJECTED_BINDING':
-            results.append(_record('V1', option_id, claim, 'VIOLATION', None, [base_evidence]))
+            results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS', [base_evidence]))
             continue
         if status == 'UNVERIFIED_ASSUMED_INPUT':
             results.append(_record('V1', option_id, claim, 'UNKNOWN', 'MISSING_DATA', [base_evidence]))
@@ -696,8 +791,11 @@ def verify_v1_calculations(option, ldg, draft_text=''):
             results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS', [base_evidence]))
             continue
         # status == 'INPUTS_BOUND_AND_ARITHMETIC_CHECKED'
+        calc_dim = _unit_dimension(calc.get('unit'))
+        recomputed_display, recomputed_canonical = _binding_recompute_scale(outcome['value'], calc.get('unit'))
         if isinstance(name, str) and name:
-            verified_values[name] = outcome['value']
+            verified_values[name] = {'canonical': recomputed_canonical, 'dimension': calc_dim,
+                                      'display': recomputed_display, 'unit': calc.get('unit')}
         claimed = calc.get('result')
         if claimed is None or (isinstance(claimed, str) and not claimed.strip()):
             results.append(_record('V1', option_id, claim, 'PASS', None, [base_evidence]))
@@ -708,30 +806,24 @@ def verify_v1_calculations(option, ldg, draft_text=''):
             results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
                                     [base_evidence, {'claimed_result': claimed, 'parse_error': True}]))
             continue
-        calc_dim = _unit_dimension(calc.get('unit'))
         result_dim = _unit_dimension(calc.get('result_unit'))
-        if calc_dim is None or result_dim is None or calc_dim != result_dim:
+        if calc_dim is None or result_dim is None or calc_dim != result_dim or recomputed_canonical is None:
             results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
                                     [base_evidence, {'recomputed_unit': calc.get('unit'), 'claimed_unit': calc.get('result_unit')}]))
             continue
-        # app/binding.py's own _numeric() ALWAYS collapses a money/amount_wan
-        # dimension input down to its elementary ("元"/single-unit) value
-        # regardless of any declared unit (see reasoning.py's module
-        # docstring: "涉及金額的計算結果，系統內部一律以「元」為基本單位計算") --
-        # so outcome['value'] for those dimensions is already elementary,
-        # and must NOT be multiplied by calc['unit']'s factor a second time.
-        # Every other dimension trusts the formula's declared `unit` as-is.
-        if calc_dim in ('money', 'amount_wan'):
-            recomputed_canonical = Decimal(str(outcome['value']))
-        else:
-            recomputed_canonical = Decimal(str(outcome['value'])) * _unit_factor(calc.get('unit'))
-        claimed_canonical = claimed_dec * _unit_factor(calc.get('result_unit'))
+        claimed_display, claimed_canonical = _declared_scale(claimed, calc.get('result_unit'))
+        if claimed_canonical is None:
+            results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
+                                    [base_evidence, {'recomputed_unit': calc.get('unit'), 'claimed_unit': calc.get('result_unit')}]))
+            continue
         if recomputed_canonical == 0:
             exceeds = claimed_canonical != 0
         else:
             exceeds = abs(claimed_canonical - recomputed_canonical) / abs(recomputed_canonical) > V1_RESULT_TOLERANCE
-        diff_evidence = [base_evidence, {'recomputed_value': outcome['value'], 'recomputed_unit': calc.get('unit'),
-                                          'claimed_value': claimed, 'claimed_unit': calc.get('result_unit')}]
+        diff_evidence = [base_evidence, {'recomputed_value': str(recomputed_display), 'recomputed_unit': calc.get('unit'),
+                                          'claimed_value': claimed, 'claimed_unit': calc.get('result_unit'),
+                                          'recomputed_canonical_value': str(recomputed_canonical),
+                                          'claimed_canonical_value': str(claimed_canonical), 'dimension': calc_dim}]
         if not exceeds:
             results.append(_record('V1', option_id, claim, 'PASS', None, diff_evidence))
             continue
@@ -745,7 +837,12 @@ def verify_v1_calculations(option, ldg, draft_text=''):
 
 # ---------------------------------------------------------------------------
 # V2: comparisons -- literal/grounded recomputation of a stated claim
-# (unchanged in this revision)
+# Package 3 fixes (Codex review R2 + consultant items 3/4): V1-verified
+# values now carry their own dimension (see verify_v1_calculations()); the
+# dimension check also catches ONE side having a dimension while the other
+# has none; identical left/right resolution is UNKNOWN (self-comparison)
+# instead of a trivially-true/false VIOLATION/PASS; both sides' numbers
+# must appear within draft_quote itself, not merely somewhere in draft_text.
 # ---------------------------------------------------------------------------
 _OPS = {
     '>': lambda a, b: a > b, '<': lambda a, b: a < b,
@@ -756,17 +853,34 @@ _OPS = {
 
 
 def _resolve_comparison_side(text, ldg, verified_calc_values):
-    """Resolves one side of a comparison to (Decimal value, dimension, evidence).
-    Dimension is None when the value came from an already-V1-verified
-    calculation (a bare number with no ledger unit of its own) -- see
-    verify_v2_comparisons()'s dimension-check for how that is handled.
-    Returns (None, None, []) when the side cannot be grounded at all."""
+    """Resolves one side of a comparison to (Decimal canonical value,
+    dimension, evidence). Returns (None, None, []) when the side cannot be
+    grounded at all. Package 3 fix (Codex review R2): a side resolved via
+    an already-V1-verified calculation now carries that calculation's REAL
+    dimension (verify_v1_calculations() stores {'canonical','dimension',
+    'display','unit'} per name, not a bare float) -- previously this
+    returned dimension=None unconditionally, which both lost the ledger-
+    equivalent unit conversion a literal comparison side would have gotten
+    AND (combined with the old `if left_dim and right_dim` check) silently
+    skipped the dimension check entirely whenever either side was a V1
+    result, letting e.g. a 3-week calculation result be compared directly
+    against a 2-week LITERAL's 14-day canonical value."""
     text = (text or '').strip()
     if text in verified_calc_values:
-        value = verified_calc_values[text]
-        if value is None:
+        entry = verified_calc_values[text]
+        if isinstance(entry, dict):
+            canonical = entry.get('canonical')
+            if canonical is None:
+                return None, None, []
+            return canonical, entry.get('dimension'), [{'source': 'V1_verified_calculation', 'name': text,
+                                                          'value': str(entry.get('display')),
+                                                          'unit': entry.get('unit'), 'dimension': entry.get('dimension')}]
+        if entry is None:
             return None, None, []
-        return Decimal(str(value)), None, [{'source': 'V1_verified_calculation', 'name': text, 'value': value}]
+        try:
+            return Decimal(str(entry)), None, [{'source': 'V1_verified_calculation', 'name': text, 'value': entry}]
+        except (InvalidOperation, TypeError):
+            return None, None, []
     m = ledger_mod._NUM_UNIT.search(text)
     if m:
         value_str, unit = m.group(1), m.group(2)
@@ -784,25 +898,62 @@ def _resolve_comparison_side(text, ldg, verified_calc_values):
     return None, None, []
 
 
+def _same_resolved_quantity(left_text, left_ev, right_text, right_ev):
+    """True when both comparison sides resolved to the literal SAME
+    quantity -- either the identical raw text (the real SMOKE_2c bug: the
+    extraction put the same literal string, e.g. "5天", on both sides) or
+    the same (value[+unit]) evidence from Ledger.grounds()/a V1 result.
+    Comparing a quantity to itself is vacuous regardless of the stated
+    `op` -- consultant item 4."""
+    lt, rt = (left_text or '').strip(), (right_text or '').strip()
+    if lt and lt == rt:
+        return True
+    left_vals = {e.get('value') for e in left_ev if isinstance(e, dict) and e.get('value') is not None}
+    right_vals = {e.get('value') for e in right_ev if isinstance(e, dict) and e.get('value') is not None}
+    return bool(left_vals) and left_vals == right_vals
+
+
+def _draft_quote_contains_numbers(draft_text, draft_quote, *numbers):
+    """Stricter than _draft_supports(): every value in `numbers` must be
+    literally findable WITHIN `draft_quote` itself (not merely somewhere
+    else in `draft_text`) -- consultant item 4: "左右數字都須在 draft_quote
+    內，否則 UNKNOWN"."""
+    if not _draft_supports(draft_text, draft_quote):
+        return False
+    norm_quote = _normalize_for_match(draft_quote)
+    for n in numbers:
+        if n is None:
+            continue
+        norm_n = _normalize_for_match(str(n))
+        if norm_n and norm_n not in norm_quote:
+            return False
+    return True
+
+
 def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text=''):
     """For each options[].comparisons[] {'left','op','right','draft_quote'?}:
     resolves both sides (grounded ledger quantity by value+unit, or an
     already-V1-verified calculation result referenced by name) and
     recomputes `left op right` deterministically.
-      both sides grounded, same dimension (or one/both are bare verified-
-        calculation numbers), comparison holds   -> PASS
-      ... comparison does not hold:
-        `draft_quote` is draft-supported (_draft_supports(), with `left`
-          and `right` as the "numbers" that must also appear -- third
-          package revision, consultant fix 1c)    -> VIOLATION
+      either side ungrounded                      -> UNKNOWN(MISSING_DATA)
+      both sides resolve to the literal SAME quantity (same text, or same
+        grounded value+unit -- _same_resolved_quantity(), package 3 fix for
+        Codex review's real "5 < 5"/"9 < 9" self-comparison bug)
+                                                     -> UNKNOWN(AMBIGUOUS)
+      both grounded but dimensions differ (including one side having a
+        dimension and the other none -- package 3 fix for Codex review R2)
+        and not convertible                        -> UNKNOWN(AMBIGUOUS)
+      `op` not recognized                          -> UNKNOWN(AMBIGUOUS)
+      comparison holds                             -> PASS
+      comparison does not hold:
+        both `left` and `right`'s own numbers are literally within
+          `draft_quote` itself (_draft_quote_contains_numbers(), package 3
+          fix for consultant item 4 -- previously only required them
+          somewhere in the whole draft_text)         -> VIOLATION
         not draft-supported (including draft_text='', the default)
           -> UNKNOWN(AMBIGUOUS), evidence notes draft_support=False --
           a VIOLATION must never depend on a comparison claim the draft
-          itself never actually made
-      either side ungrounded, OR both grounded but dimensions differ and
-        are not convertible                       -> UNKNOWN
-          (MISSING_DATA when a side is simply ungrounded; AMBIGUOUS when
-          both are grounded but not comparable, or `op` is not recognized)"""
+          itself never actually made"""
     verified_calc_values = verified_calc_values or {}
     results = []
     for comp in option.get('comparisons') or []:
@@ -816,7 +967,11 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text='')
         if left_val is None or right_val is None:
             results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'MISSING_DATA', evidence))
             continue
-        if left_dim and right_dim and left_dim != right_dim and {left_dim, right_dim} != {'money', 'amount_wan'}:
+        if _same_resolved_quantity(left_text, left_ev, right_text, right_ev):
+            results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
+                                    evidence + [{'self_comparison': True}]))
+            continue
+        if (left_dim or right_dim) and left_dim != right_dim and {left_dim, right_dim} != {'money', 'amount_wan'}:
             results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence))
             continue
         fn = _OPS.get((op or '').strip())
@@ -826,7 +981,7 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text='')
         if fn(left_val, right_val):
             results.append(_record('V2', option.get('id'), claim, 'PASS', None, evidence))
             continue
-        if _draft_supports(draft_text, comp.get('draft_quote'), left_text, right_text):
+        if _draft_quote_contains_numbers(draft_text, comp.get('draft_quote'), left_text, right_text):
             results.append(_record('V2', option.get('id'), claim, 'VIOLATION', None, evidence))
         else:
             results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
@@ -835,25 +990,47 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text='')
 
 
 # ---------------------------------------------------------------------------
-# V3: time-quantity role check -- second package revision: resolved per
-# CLAUSE (not the whole label+context window), and a role word separated
-# from the target number by another quantity within the same clause is
-# discarded rather than counted.
+# V3: time-quantity role check -- package 3 revision (consultant item 5 +
+# Codex review R7):
+#   - only quantities that actually ground to a TIME dimension (time/hour/
+#     minute) are V3's concern at all -- a role word like "deadline" wrongly
+#     assigned to a count/money/etc quantity (real SMOKE_2c example: "3000
+#     件" labelled role=deadline) is no longer even checked, let alone
+#     flagged.
+#   - role words now map to SETS of compatible roles, not a single role:
+#     "交期" alone is genuinely compatible with either deadline or lead_time
+#     (removed from a forced single choice); "需要" removed entirely (too
+#     generic, real source of false role assignments).
+#   - a RELATIVE deadline phrase ("N天後到期"/"距離截止N天"/"距離到期N天") is
+#     compatible with EITHER deadline or remaining_time, never a conflict
+#     between them (Codex review R7's real "9天後到期" vs "剩餘9天" case).
+#   - the verdict is now computed from the UNION of every role implied by
+#     every valid role word across every grounded hit, via one fixed table
+#     (see verify_v3_time_roles()'s docstring) rather than requiring every
+#     hit to agree on exactly one role.
 # ---------------------------------------------------------------------------
-#: Generic (domain-agnostic) role keywords, grouped by the role they imply.
+#: Role keywords, each mapping to the SET of roles it is compatible with.
 #: Full text (task requirement to list in full here):
 #:   remaining_time: 剩餘、尚餘、還有
 #:   deadline:       期限、截止、到期、須於
-#:   duration:       工期、耗時、需要、所需
-#:   lead_time:      交期、前置時間
+#:   duration:       工期、耗時、所需
+#:   lead_time:      前置時間
+#:   deadline OR lead_time: 交期
 _V3_ROLE_WORDS = {
-    '剩餘': 'remaining_time', '尚餘': 'remaining_time', '還有': 'remaining_time',
-    '期限': 'deadline', '截止': 'deadline', '到期': 'deadline', '須於': 'deadline',
-    '工期': 'duration', '耗時': 'duration', '需要': 'duration', '所需': 'duration',
-    '交期': 'lead_time', '前置時間': 'lead_time',
+    '剩餘': {'remaining_time'}, '尚餘': {'remaining_time'}, '還有': {'remaining_time'},
+    '期限': {'deadline'}, '截止': {'deadline'}, '到期': {'deadline'}, '須於': {'deadline'},
+    '工期': {'duration'}, '耗時': {'duration'}, '所需': {'duration'},
+    '交期': {'deadline', 'lead_time'}, '前置時間': {'lead_time'},
 }
 _V3_ROLES_CHECKED = {'duration', 'remaining_time', 'deadline', 'lead_time'}
 _V3_ROLE_WORD_RE = re.compile('|'.join(sorted(_V3_ROLE_WORDS, key=len, reverse=True)))
+#: Compound phrases expressing a RELATIVE deadline (Codex review R7) -- the
+#: SAME number is simultaneously "how much time is left" and "when it's
+#: due", so finding one of these anywhere in the clause adds BOTH
+#: deadline and remaining_time to that clause's role set (on top of
+#: whatever the plain single-character words above already contribute),
+#: never treated as a conflict between the two.
+_V3_RELATIVE_DEADLINE_COMPOUNDS = ('後到期', '後截止', '距離截止', '距離到期', '距离截止', '距离到期')
 #: Clause delimiters (fullwidth + halfwidth) used to isolate "the sentence
 #: fragment that actually contains this number" out of a quantity's
 #: label+context -- a role word in a DIFFERENT clause must never be
@@ -892,15 +1069,22 @@ def _has_other_number_strictly_between(clause, pos_a, pos_b):
 
 
 def _roles_in_clause(clause, number_span):
-    """Role words in `clause` that are NOT separated from the target
-    number (at `number_span`) by another quantity. Returns a set (0, 1, or
-    >1 distinct roles -- the caller decides what each count means)."""
+    """Union of every role implied by `clause` that is usable for the
+    target number at `number_span`: every relative-deadline compound
+    phrase found anywhere in the clause (position-independent -- it
+    describes the whole clause's single number by construction), plus
+    every single-word role word that is NOT separated from the number by
+    another quantity. Returns a set (possibly empty, possibly containing
+    more than one role even from a single word, e.g. "交期")."""
     num_start = number_span[0]
     roles = set()
+    for compound in _V3_RELATIVE_DEADLINE_COMPOUNDS:
+        if compound in clause:
+            roles |= {'deadline', 'remaining_time'}
     for m in _V3_ROLE_WORD_RE.finditer(clause):
         if _has_other_number_strictly_between(clause, m.start(), num_start):
             continue
-        roles.add(_V3_ROLE_WORDS[m.group(0)])
+        roles |= _V3_ROLE_WORDS[m.group(0)]
     return roles
 
 
@@ -912,33 +1096,32 @@ def _resolve_role_for_hit(hit):
 
 def verify_v3_time_roles(option, ldg, draft_text=''):
     """For each quantity in options[].quantities[] whose declared `role` is
-    one of duration/remaining_time/deadline/lead_time, finds its source(s)
-    via Ledger.grounds(value, unit) (never the model's own source_quote).
-    For EACH grounded hit independently: the hit's label+context is split
-    into clauses (see _clause_containing()) and only the clause containing
-    that literal number is examined; within that clause, a role word
-    separated from the number by another quantity (_has_other_number_
-    strictly_between()) is discarded.
-      zero grounded sources                              -> UNKNOWN(MISSING_DATA)
-      any hit resolves to 0 or >1 roles in its own clause -> UNKNOWN(AMBIGUOUS)
-        (no usable role word for that source, or that source's own clause
-        itself names more than one conflicting role)
-      every hit resolves to exactly one role, but hits disagree with each
-        other                                             -> UNKNOWN(AMBIGUOUS)
-      every hit resolves to the SAME one role (one grounded source, or
-        several that all agree -- e.g. the same literal quantity mentioned
-        once in the question and once in a document):
-        that role == the claimed role                      -> PASS
-        that role != the claimed role:
-          `q['draft_quote']` (a field SEPARATE from `source_quote` -- see
-            _check_quantity()'s docstring) is draft-supported
-            (_draft_supports(), with `value` as the "number" that must
-            also appear -- third package revision, consultant fix 1c)
-                                                             -> VIOLATION
-          not draft-supported (including draft_text='', the default)
-            -> UNKNOWN(AMBIGUOUS), evidence notes draft_support=False --
-            a VIOLATION must never depend on a role claim the draft
-            itself never actually made for this quantity"""
+    one of duration/remaining_time/deadline/lead_time AND whose unit
+    actually grounds to a TIME dimension (time/hour/minute -- package 3
+    fix: a non-time quantity, e.g. a count or money value mislabelled with
+    a time-ish role, is skipped entirely, no record at all), finds its
+    source(s) via Ledger.grounds(value, unit) (never the model's own
+    source_quote). For EACH grounded hit, `_resolve_role_for_hit()` gives
+    the set of roles that hit's own clause is compatible with; `union` is
+    the union of those sets across every hit. Decision table (package 3
+    revision, consultant item 5's exact rule):
+      zero grounded sources                         -> UNKNOWN(MISSING_DATA)
+      declared role in `union` AND len(union) == 1   -> PASS
+      declared role in `union` AND len(union) > 1    -> UNKNOWN(AMBIGUOUS)
+        (the source text is compatible with the declared role but does not
+        uniquely pin it down -- e.g. "交期" alone, or a relative-deadline
+        phrase per Codex review R7 -- never a VIOLATION on an untestable
+        ambiguity, but not a confident PASS either, since we cannot
+        confirm the draft meant exactly that one role)
+      declared role NOT in `union` AND len(union) == 1:
+        `q['draft_quote']` draft-supported (_draft_supports(), `value` as
+          the number that must also appear)          -> VIOLATION
+        not draft-supported (including draft_text='', the default)
+                                                       -> UNKNOWN(AMBIGUOUS)
+      declared role NOT in `union` AND (len(union) > 1 OR union is empty)
+                                                       -> UNKNOWN(AMBIGUOUS)
+        (no usable role word at all, or the words found conflict with each
+        other -- never enough to confidently contradict the declared role)"""
     results = []
     for q in option.get('quantities') or []:
         if not isinstance(q, dict):
@@ -947,31 +1130,29 @@ def verify_v3_time_roles(option, ldg, draft_text=''):
         if role not in _V3_ROLES_CHECKED:
             continue
         value, unit = q.get('value'), q.get('unit')
+        if _unit_dimension(unit) not in ('time', 'hour', 'minute'):
+            continue
         claim = f"方案 {option.get('id')} 聲稱 {value}{unit or ''} 的角色是 {role}"
         hits = ldg.grounds(value, unit)
         if not hits:
             results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'MISSING_DATA', []))
             continue
-        per_hit_roles = [_resolve_role_for_hit(h) for h in hits]
-        if any(len(r) != 1 for r in per_hit_roles):
-            results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
-                                    [_quantity_evidence(h) for h in hits]))
-            continue
-        resolved = {next(iter(r)) for r in per_hit_roles}
-        if len(resolved) != 1:
-            results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
-                                    [_quantity_evidence(h) for h in hits]))
-            continue
-        actual_role = next(iter(resolved))
+        union = set()
+        for h in hits:
+            union |= _resolve_role_for_hit(h)
         evidence = [_quantity_evidence(h) for h in hits]
-        if actual_role == role:
+        if role in union and len(union) == 1:
             results.append(_record('V3', option.get('id'), claim, 'PASS', None, evidence))
-            continue
-        if _draft_supports(draft_text, q.get('draft_quote'), value):
-            results.append(_record('V3', option.get('id'), claim, 'VIOLATION', None, evidence))
+        elif role in union:
+            results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence))
+        elif len(union) == 1:
+            if _draft_supports(draft_text, q.get('draft_quote'), value):
+                results.append(_record('V3', option.get('id'), claim, 'VIOLATION', None, evidence))
+            else:
+                results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
+                                        evidence + [{'draft_support': False}]))
         else:
-            results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
-                                    evidence + [{'draft_support': False}]))
+            results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence))
     return results
 
 
@@ -990,6 +1171,21 @@ def verify_v3_time_roles(option, ldg, draft_text=''):
 #: V4 withholds judgment entirely rather than compute a number that assumes
 #: away a real-world constraint the text itself raised.
 _V4_RESOURCE_WORDS = ('同一人', '同一台', '人力不足', '資源限制', '不能同時', '無法並行', '重疊', '部分重疊')
+
+#: Absolute tolerance for V4's critical-path float comparisons (package 3
+#: fix, Codex review R6): app/binding.py's critical_path() computes in
+#: native Python floats internally (not modified here, per instruction),
+#: so a chain of additions can accumulate IEEE-754 binary noise far below
+#: any realistic schedule precision (the textbook example: 0.1+0.2 ==
+#: 0.30000000000000004). Comparing that noisy float, converted straight to
+#: Decimal, with a strict `>` against an EXACT Decimal deadline would
+#: misjudge "exactly on time" as "late" purely from that representational
+#: artifact. 1e-9 is far below any real-world duration/deadline precision
+#: this project's units (days/weeks/months/years/hours/minutes) would ever
+#: need, and far above the ~1e-15-relative noise floats actually exhibit
+#: at these magnitudes -- so it absorbs the noise without masking any
+#: genuine overage.
+V4_SCHEDULE_TOLERANCE = Decimal('1e-9')
 
 
 def _ground_quantity_lenient(value, unit, ldg):
@@ -1057,21 +1253,34 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
                                                                  -> AMBIGUOUS
       - every options[].modifies_tasks[] entry must reference a real task id
         and have a groundable new_duration                     -> MISSING_DATA
+      - package 3 fix (Codex review R3): the option's `_modifies_tasks_
+        incomplete` internal marker (set by validate_extraction()'s
+        _clean_option() whenever a malformed modifies_tasks entry -- or a
+        malformed task that cascades into clearing modifies_tasks too --
+        was dropped) must NOT be set. A dropped modification is NEVER
+        treated as "no modification was claimed"; computing anything
+        against the unmodified baseline in this case would judge a claim
+        using durations the draft never actually proposed. -> MISSING_DATA
 
     When preconditions hold, durations/deadline are converted to Ledger's
     canonical unit and handed to binding.critical_path() twice -- once for
-    the baseline tasks, once with modifies_tasks applied (if any). Then,
-    independently per claim:
+    the baseline tasks, once with modifies_tasks applied (if any). Every
+    comparison against `deadline`/0 below uses V4_SCHEDULE_TOLERANCE
+    (package 3 fix, Codex review R6) instead of a strict `>`, so IEEE-754
+    float noise from binding.py's internal arithmetic (e.g. 0.1+0.2 !=
+    0.3) can never turn an exact on-time/on-float result into a false
+    VIOLATION. Then, independently per claim:
       claims_meets_deadline == 'yes':
-        adjusted total > deadline AND claims_meets_deadline_draft_quote is
-          draft-supported                                      -> VIOLATION
-        adjusted total > deadline but NOT draft-supported       -> UNKNOWN(AMBIGUOUS)
-        adjusted total <= deadline                              -> PASS
+        adjusted total exceeds deadline by more than the tolerance AND
+          claims_meets_deadline_draft_quote is draft-supported -> VIOLATION
+        ... but NOT draft-supported                             -> UNKNOWN(AMBIGUOUS)
+        adjusted total does not exceed deadline (within tolerance) -> PASS
       claims_shortens_total_duration == 'yes':
         no modifies_tasks given at all (nothing to judge)       -> UNKNOWN(AMBIGUOUS)
-        EVERY modified task had positive float (slack) in the BASELINE
-          critical path (so adjusting only them cannot shorten the
-          project) AND the draft_quote is draft-supported        -> VIOLATION
+        EVERY modified task had (more than tolerance of) positive float
+          (slack) in the BASELINE critical path (so adjusting only them
+          cannot shorten the project) AND the draft_quote is
+          draft-supported                                       -> VIOLATION
         ... same condition but NOT draft-supported               -> UNKNOWN(AMBIGUOUS)
         otherwise                                                -> PASS
 
@@ -1093,6 +1302,15 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
         return results
 
     generic_claim = f'方案 {option_id} 的關鍵路徑／期限可行性'
+    if option.get('_modifies_tasks_incomplete'):
+        incomplete_evidence = [{'modifies_tasks_incomplete': True}]
+        if claims_deadline == 'yes':
+            results.append(_record('V4', option_id, f'方案 {option_id} 聲稱趕得上期限',
+                                    'UNKNOWN', 'MISSING_DATA', incomplete_evidence))
+        if claims_shorten == 'yes':
+            results.append(_record('V4', option_id, f'方案 {option_id} 聲稱可縮短總工期',
+                                    'UNKNOWN', 'MISSING_DATA', incomplete_evidence))
+        return results
     hit_words = [w for w in _V4_RESOURCE_WORDS if w in ((question or '') + '\n' + _documents_text(documents))]
     if hit_words:
         results.append(_record('V4', option_id, generic_claim, 'UNKNOWN', 'AMBIGUOUS',
@@ -1184,7 +1402,7 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
 
     if claims_deadline == 'yes':
         claim = f'方案 {option_id} 聲稱趕得上期限'
-        if Decimal(str(adjusted_cp['total'])) > deadline:
+        if Decimal(str(adjusted_cp['total'])) - deadline > V4_SCHEDULE_TOLERANCE:
             if _draft_supports(draft_text, option.get('claims_meets_deadline_draft_quote')):
                 results.append(_record('V4', option_id, claim, 'VIOLATION', None, tool_evidence))
             else:
@@ -1198,7 +1416,7 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
         if not modifies:
             results.append(_record('V4', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
                                     [{'claims_shortens_total_duration': 'yes_but_no_modifies_tasks'}]))
-        elif all(baseline_cp['float'].get(m.get('task_id'), 0) > 0 for m in modifies):
+        elif all(Decimal(str(baseline_cp['float'].get(m.get('task_id'), 0))) > V4_SCHEDULE_TOLERANCE for m in modifies):
             if _draft_supports(draft_text, option.get('claims_shortens_total_duration_draft_quote')):
                 results.append(_record('V4', option_id, claim, 'VIOLATION', None, tool_evidence))
             else:

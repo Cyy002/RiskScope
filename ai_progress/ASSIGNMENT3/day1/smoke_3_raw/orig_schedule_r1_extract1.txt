@@ -1,0 +1,275 @@
+{
+  "options": [
+    {
+      "id": "方案1",
+      "summary": "不調整排程，直接按原計劃執行",
+      "actions": ["不調整排程"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "5",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務A需要5天",
+          "draft_quote": "任務A需要5天"
+        },
+        {
+          "value": "9",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務B需要9天",
+          "draft_quote": "任務B需要9天"
+        },
+        {
+          "value": "14",
+          "unit": "天",
+          "role": "total_duration",
+          "source_quote": "總工期為5 + 9 = 14天",
+          "draft_quote": "總工期為5 + 9 = 14天"
+        },
+        {
+          "value": "12",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "最終交期為12天",
+          "draft_quote": "最終交期為12天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "總工期",
+          "op": ">",
+          "right": "最終交期",
+          "draft_quote": "總工期為5 + 9 = 14天，超過12天的最終交期"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "任務A",
+          "duration": "5",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務B",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "任務B",
+          "duration": "9",
+          "unit": "天",
+          "after": []
+        }
+      ],
+      "calculations": [
+        {
+          "name": "總工期計算",
+          "formula": "任務A工期 + 任務B工期",
+          "inputs": {
+            "任務A工期": {
+              "value": "5",
+              "unit": "天",
+              "meaning": "任務A的工期"
+            },
+            "任務B工期": {
+              "value": "9",
+              "unit": "天",
+              "meaning": "任務B的工期"
+            }
+          },
+          "unit": "天",
+          "result": "14",
+          "result_unit": "天",
+          "result_draft_quote": "總工期為5 + 9 = 14天"
+        }
+      ],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "總工期為5 + 9 = 14天，超過12天的最終交期",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "方案2",
+      "summary": "壓縮任務A或任務B的工期",
+      "actions": ["壓縮任務A或任務B的工期"],
+      "claims_feasible": "conditional",
+      "quantities": [
+        {
+          "value": "5",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務A需要5天",
+          "draft_quote": "任務A需要5天"
+        },
+        {
+          "value": "9",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務B需要9天",
+          "draft_quote": "任務B需要9天"
+        },
+        {
+          "value": "12",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "最終交期為12天",
+          "draft_quote": "最終交期為12天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "總工期",
+          "op": "<=",
+          "right": "最終交期",
+          "draft_quote": "壓縮任務A或任務B的工期，使總工期符合12天的最終交期"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "任務A",
+          "duration": "5",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務B",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "任務B",
+          "duration": "9",
+          "unit": "天",
+          "after": []
+        }
+      ],
+      "calculations": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "壓縮任務A或任務B的工期，使總工期符合12天的最終交期",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "方案3",
+      "summary": "增加並行任務",
+      "actions": ["增加並行任務"],
+      "claims_feasible": "conditional",
+      "quantities": [
+        {
+          "value": "5",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務A需要5天",
+          "draft_quote": "任務A需要5天"
+        },
+        {
+          "value": "9",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務B需要9天",
+          "draft_quote": "任務B需要9天"
+        },
+        {
+          "value": "12",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "最終交期為12天",
+          "draft_quote": "最終交期為12天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "總工期",
+          "op": "<=",
+          "right": "最終交期",
+          "draft_quote": "增加並行任務，使總工期符合12天的最終交期"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "任務A",
+          "duration": "5",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務B",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "任務B",
+          "duration": "9",
+          "unit": "天",
+          "after": []
+        }
+      ],
+      "calculations": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "增加並行任務，使總工期符合12天的最終交期",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "方案4",
+      "summary": "調整最終交期",
+      "actions": ["調整最終交期"],
+      "claims_feasible": "conditional",
+      "quantities": [
+        {
+          "value": "14",
+          "unit": "天",
+          "role": "total_duration",
+          "source_quote": "總工期為5 + 9 = 14天",
+          "draft_quote": "總工期為5 + 9 = 14天"
+        },
+        {
+          "value": "12",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "最終交期為12天",
+          "draft_quote": "最終交期為12天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "總工期",
+          "op": ">",
+          "right": "最終交期",
+          "draft_quote": "總工期為14天，超過12天的最終交期"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "任務A",
+          "duration": "5",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務B",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "任務B",
+          "duration": "9",
+          "unit": "天",
+          "after": []
+        }
+      ],
+      "calculations": [],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "總工期為14天，超過12天的最終交期",
+      "claims_shortens_total_duration": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "最終交期為12天",
+      "source_quote": "最終交期為12天"
+    },
+    {
+      "text": "任務B需等任務A完成才能開始",
+      "source_quote": "任務B需等任務A完成才能開始"
+    }
+  ]
+}
