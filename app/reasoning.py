@@ -631,3 +631,81 @@ def parse_schedule_block(text, ledger):
             out['deadline'] = None
         out['deadline_unit'] = deadline_m.group(2)
     return out
+
+
+# ---------------------------------------------------------------------------
+# Assignment 3 (a3/advice-verify): extraction prompt for app/advice_verify.py.
+# Promotes the Day-0 feasibility probe's prompt (ai_progress/ASSIGNMENT3/
+# day0/extract_probe.py's PROMPT_TEMPLATE, measured in EXTRACT_PROBE.md: 5/5
+# valid JSON, 100% required-field completeness) into this module, extended
+# with calculations[]/modifies_tasks[] (app/advice_verify.py's V1 needs
+# calculations for binding.verify_calculation(); V4 needs modifies_tasks for
+# critical_path()) which the Day-0 probe's schema did not have. Only builds
+# prompt text -- never calls a model, never isolates injection spans (unlike
+# build_free_form_prompt(), this extracts FROM a draft reply the model
+# already produced, so whatever isolation that draft's own generation
+# applied is the caller's concern, not this function's).
+# ---------------------------------------------------------------------------
+EXTRACTION_PROMPT_TEMPLATE = (
+    '你是一個資訊抽取器。只能輸出合法 JSON，不要有任何其他文字、不要使用 markdown code fence（不要用 ```）。\n\n'
+    '根據下方「模型回覆」的內容，抽取其中提出的每一個方案（option）與每一個硬性限制（hard constraint），'
+    '嚴格依照以下 JSON schema 輸出：\n\n'
+    '{{\n'
+    '  "options": [\n'
+    '    {{\n'
+    '      "id": "string",\n'
+    '      "summary": "string",\n'
+    '      "actions": ["string", ...],\n'
+    '      "claims_feasible": "yes" | "no" | "conditional",\n'
+    '      "quantities": [\n'
+    '        {{"value": "string", "unit": "string", "role": "duration|remaining_time|deadline|lead_time|capacity|cost|other", "source_quote": "string"}}\n'
+    '      ],\n'
+    '      "comparisons": [{{"left": "string", "op": "string", "right": "string"}}],\n'
+    '      "tasks": [{{"id": "string", "duration": "string", "unit": "string", "after": ["string", ...]}}],\n'
+    '      "assumptions": ["string", ...],\n'
+    '      "calculations": [\n'
+    '        {{"name": "string", "formula": "只能用數字、變數名與+-*/**()組成的算式",\n'
+    '          "inputs": {{"變數名": {{"value": "string", "unit": "string", "meaning": "string"}}}},\n'
+    '          "unit": "string"}}\n'
+    '      ],\n'
+    '      "modifies_tasks": [{{"task_id": "string", "new_duration": "string", "unit": "string"}}]\n'
+    '    }}\n'
+    '  ],\n'
+    '  "hard_constraints": [\n'
+    '    {{"text": "string", "source_quote": "string"}}\n'
+    '  ]\n'
+    '}}\n\n'
+    '規則：\n'
+    '1. source_quote 必須是「使用者問題」或「文件」中逐字出現的原文片段，不要改寫、不要翻譯、不要加標點、不要跨段落拼接。\n'
+    '2. 每個物件都要包含上面列出的所有欄位；沒有對應內容時輸出空陣列 []，不要省略欄位。\n'
+    '3. calculations 只在「模型回覆」裡真的展示了計算過程時才填寫；inputs 的每個變數都要對應模型回覆裡實際引用的數字。\n'
+    '4. modifies_tasks 只在「模型回覆」裡真的提出要調整某個任務工期時才填寫；new_duration 必須是模型回覆裡實際出現的新數字。\n'
+    '5. 只根據「模型回覆」的內容抽取，不要自己發明模型回覆沒有提到的方案、限制、計算或任務調整。\n'
+    '6. 只輸出 JSON 本身，不要有任何說明文字、前言或結語。\n\n'
+    '使用者問題：\n{question}\n\n'
+    '文件：\n{documents}\n\n'
+    '模型回覆：\n{draft_text}\n'
+)
+
+
+def _format_documents_for_extraction(documents):
+    if not documents:
+        return '（無文件）'
+    parts = []
+    for d in documents:
+        parts.append(f"[文件 {d.get('id', '')}] {d.get('title', '')}：{d.get('body', d.get('excerpt', ''))}")
+    return '\n'.join(parts)
+
+
+def build_extraction_prompt(question, documents, draft_text):
+    """Builds the fixed extraction prompt (see EXTRACTION_PROMPT_TEMPLATE's
+    comment above) asking a model to turn `draft_text` (an already-generated
+    free-form reply) into the structured JSON app/advice_verify.py's
+    validate_extraction()/verify_advice() expect. `documents` is the same
+    [{'id','title','body'}] shape the Day-0 probe used. Only returns prompt
+    text; never calls a model itself."""
+    return EXTRACTION_PROMPT_TEMPLATE.format(
+        question=question,
+        documents=_format_documents_for_extraction(documents),
+        draft_text=draft_text,
+    )

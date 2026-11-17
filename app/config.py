@@ -104,3 +104,27 @@ def free_form_reply_timeout_seconds() -> float:
         except ValueError:
             pass
     return FREE_FORM_TIMEOUT_DEFAULTS_BY_MODEL.get(OLLAMA_MODEL, 180.0)
+
+
+# ---------------------------------------------------------------------------
+# Assignment 3 (a3/advice-verify): feature flag and budget constants for the
+# tool-feedback-driven advice verification/limited-repair flow
+# (app/advice_verify.py). Defined here only -- nothing in this package reads
+# them yet (not wired into app/chat.py's chat_turn(), per ai_progress/
+# ASSIGNMENT3/day0/CALL_CHAIN.md's approved insertion point); a later
+# package wires the flag and budgets into the actual call path.
+# ---------------------------------------------------------------------------
+#: Off by default; set RS_ADVICE_VERIFY=1/true/yes/on to enable. A plain
+#: module-level constant (same pattern as OLLAMA_URL/OLLAMA_MODEL above) so
+#: a test can monkeypatch.setattr(config, 'RS_ADVICE_VERIFY', True) exactly
+#: like existing tests already patch those.
+RS_ADVICE_VERIFY = os.getenv('RS_ADVICE_VERIFY', '').strip().lower() in ('1', 'true', 'yes', 'on')
+#: Maximum number of "verify -> limited repair -> re-verify" rounds before
+#: giving up and falling back to the existing deterministic_text path.
+ADVICE_MAX_REPAIR_ROUNDS = 2
+#: Hard ceiling on how many additional Ollama calls one chat turn's advice-
+#: verification/repair cycle may make (on top of the existing extraction/
+#: reply calls), so a pathological repair loop cannot run away.
+ADVICE_MAX_LLM_CALLS = 6
+#: Wall-clock budget (seconds) for the whole advice-verification/repair cycle.
+ADVICE_BUDGET_SECONDS = 180
