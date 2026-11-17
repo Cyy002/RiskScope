@@ -1,0 +1,281 @@
+{
+  "options": [
+    {
+      "id": "option1",
+      "summary": "按目前排程執行",
+      "actions": ["執行任務A和任務B的現有排程"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "5",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務A需要5天",
+          "draft_quote": "任務A需要5天"
+        },
+        {
+          "value": "9",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務B需要9天",
+          "draft_quote": "任務B需要9天"
+        },
+        {
+          "value": "14",
+          "unit": "天",
+          "role": "total_duration",
+          "source_quote": "總工期為14天",
+          "draft_quote": "總工期為14天"
+        },
+        {
+          "value": "12",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "最終交期是12天",
+          "draft_quote": "最終交期是12天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "14",
+          "op": ">",
+          "right": "12",
+          "draft_quote": "14天 > 12天"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "taskA",
+          "duration": "5",
+          "unit": "天",
+          "after": [
+            {
+              "id": "taskB",
+              "draft_quote": "任務B必須等任務A完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "taskB",
+          "duration": "9",
+          "unit": "天",
+          "after": [
+            {
+              "id": "taskA",
+              "draft_quote": "任務B必須等任務A完成才能開始"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["任務A和B為專案總排程中唯一的工作"],
+      "calculations": [
+        {
+          "name": "總工期",
+          "formula": "任務A的工期 + 任務B的工期",
+          "inputs": {
+            "任務A的工期": {
+              "value": "5",
+              "unit": "天",
+              "meaning": "任務A的持續時間"
+            },
+            "任務B的工期": {
+              "value": "9",
+              "unit": "天",
+              "meaning": "任務B的持續時間"
+            }
+          },
+          "unit": "天",
+          "result": "14",
+          "result_unit": "天",
+          "result_draft_quote": "總工期為14天"
+        }
+      ],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "目前排程無法在12天內完成"
+    },
+    {
+      "id": "option2",
+      "summary": "調整任務A或B的工期",
+      "actions": ["縮短任務A或B的工期"],
+      "claims_feasible": "conditional",
+      "quantities": [
+        {
+          "value": "5",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務A需要5天",
+          "draft_quote": "任務A需要5天"
+        },
+        {
+          "value": "9",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務B需要9天",
+          "draft_quote": "任務B需要9天"
+        },
+        {
+          "value": "12",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "最終交期是12天",
+          "draft_quote": "最終交期是12天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "5",
+          "op": "+",
+          "right": "9",
+          "draft_quote": "若能縮短任務A或B的工期，可能達成12天目標"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "taskA",
+          "duration": "5",
+          "unit": "天",
+          "after": [
+            {
+              "id": "taskB",
+              "draft_quote": "任務B必須等任務A完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "taskB",
+          "duration": "9",
+          "unit": "天",
+          "after": [
+            {
+              "id": "taskA",
+              "draft_quote": "任務B必須等任務A完成才能開始"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["能縮短任務A或B的工期"],
+      "calculations": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "若能縮短任務A或B的工期，可能達成12天目標"
+    },
+    {
+      "id": "option3",
+      "summary": "增加資源或並行執行",
+      "actions": ["增加資源", "並行執行"],
+      "claims_feasible": "conditional",
+      "quantities": [
+        {
+          "value": "5",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務A需要5天",
+          "draft_quote": "任務A需要5天"
+        },
+        {
+          "value": "9",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務B需要9天",
+          "draft_quote": "任務B需要9天"
+        },
+        {
+          "value": "12",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "最終交期是12天",
+          "draft_quote": "最終交期是12天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "5",
+          "op": "+",
+          "right": "9",
+          "draft_quote": "若任務B可以部分並行執行，或增加人手縮短任務A的時間，可能達成目標"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "taskA",
+          "duration": "5",
+          "unit": "天",
+          "after": [
+            {
+              "id": "taskB",
+              "draft_quote": "任務B必須等任務A完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "taskB",
+          "duration": "9",
+          "unit": "天",
+          "after": [
+            {
+              "id": "taskA",
+              "draft_quote": "任務B必須等任務A完成才能開始"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["任務B可以部分並行執行", "增加人手縮短任務A的時間"],
+      "calculations": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "若任務B可以部分並行執行，或增加人手縮短任務A的時間，可能達成目標"
+    },
+    {
+      "id": "option4",
+      "summary": "與供應商協商延長交期",
+      "actions": ["協商延長交期"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "12",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "最終交期是12天",
+          "draft_quote": "最終交期是12天"
+        }
+      ],
+      "comparisons": [],
+      "tasks": [
+        {
+          "id": "taskA",
+          "duration": "5",
+          "unit": "天",
+          "after": [
+            {
+              "id": "taskB",
+              "draft_quote": "任務B必須等任務A完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "taskB",
+          "duration": "9",
+          "unit": "天",
+          "after": [
+            {
+              "id": "taskA",
+              "draft_quote": "任務B必須等任務A完成才能開始"
+            }
+          ]
+        }
+      ],
+      "assumptions": [],
+      "calculations": [],
+      "claims_meets_deadline": "absent",
+      "claims_meets_deadline_draft_quote": ""
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "最終交期：12天",
+      "source_quote": "最終交期是12天"
+    },
+    {
+      "text": "任務A → 任務B",
+      "source_quote": "任務B必須等任務A完成才能開始"
+    }
+  ]
+}

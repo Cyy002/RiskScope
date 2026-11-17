@@ -1,0 +1,211 @@
+{
+  "options": [
+    {
+      "id": "方案1",
+      "summary": "直接採購，不考慮其他費用",
+      "actions": ["直接採購"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "19",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "供應商報價的設備費為19萬元",
+          "draft_quote": "設備費 = 19 萬元"
+        },
+        {
+          "value": "34",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "安裝費為34萬元",
+          "draft_quote": "安裝費 = 34 萬元"
+        },
+        {
+          "value": "53",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "部門核定的預算上限是57萬元",
+          "draft_quote": "總支出為 19 + 34 = 53 萬元"
+        },
+        {
+          "value": "57",
+          "unit": "萬元",
+          "role": "budget",
+          "source_quote": "部門核定的預算上限是57萬元",
+          "draft_quote": "預算上限為 57 萬元"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "53",
+          "op": "<",
+          "right": "57",
+          "draft_quote": "53 萬元 < 57 萬元 ⇒ 在預算內"
+        }
+      ],
+      "calculations": [
+        {
+          "name": "總支出計算",
+          "formula": "設備費 + 安裝費",
+          "inputs": {
+            "設備費": {
+              "value": "19",
+              "unit": "萬元",
+              "meaning": "設備費"
+            },
+            "安裝費": {
+              "value": "34",
+              "unit": "萬元",
+              "meaning": "安裝費"
+            }
+          },
+          "unit": "萬元",
+          "result": "53",
+          "result_unit": "萬元",
+          "result_draft_quote": "總支出為 19 + 34 = 53 萬元"
+        },
+        {
+          "name": "預算比較",
+          "formula": "總支出 < 預算上限",
+          "inputs": {
+            "總支出": {
+              "value": "53",
+              "unit": "萬元",
+              "meaning": "總支出"
+            },
+            "預算上限": {
+              "value": "57",
+              "unit": "萬元",
+              "meaning": "部門核定的預算上限"
+            }
+          },
+          "unit": "萬元",
+          "result": "53 < 57",
+          "result_unit": "萬元",
+          "result_draft_quote": "53 萬元 < 57 萬元 ⇒ 在預算內"
+        }
+      ],
+      "claims_meets_deadline": "absent",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "方案2",
+      "summary": "納入稅金與運費後採購",
+      "actions": ["納入稅金與運費後採購"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "19",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "供應商報價的設備費為19萬元",
+          "draft_quote": "設備費 = 19 萬元"
+        },
+        {
+          "value": "34",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "安裝費為34萬元",
+          "draft_quote": "安裝費 = 34 萬元"
+        },
+        {
+          "value": "5",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "若為 5 萬元",
+          "draft_quote": "若為 5 萬元，總支出為 59 萬元（超出預算）"
+        },
+        {
+          "value": "59",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "若為 5 萬元",
+          "draft_quote": "若為 5 萬元，總支出為 59 萬元（超出預算）"
+        },
+        {
+          "value": "57",
+          "unit": "萬元",
+          "role": "budget",
+          "source_quote": "部門核定的預算上限是57萬元",
+          "draft_quote": "預算上限為 57 萬元"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "59",
+          "op": ">",
+          "right": "57",
+          "draft_quote": "若為 5 萬元，總支出為 59 萬元（超出預算）"
+        }
+      ],
+      "calculations": [
+        {
+          "name": "總支出計算",
+          "formula": "設備費 + 安裝費 + 稅金與運費",
+          "inputs": {
+            "設備費": {
+              "value": "19",
+              "unit": "萬元",
+              "meaning": "設備費"
+            },
+            "安裝費": {
+              "value": "34",
+              "unit": "萬元",
+              "meaning": "安裝費"
+            },
+            "稅金與運費": {
+              "value": "5",
+              "unit": "萬元",
+              "meaning": "稅金與運費"
+            }
+          },
+          "unit": "萬元",
+          "result": "59",
+          "result_unit": "萬元",
+          "result_draft_quote": "若為 5 萬元，總支出為 59 萬元（超出預算）"
+        }
+      ],
+      "claims_meets_deadline": "absent",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "方案3",
+      "summary": "與供應商協商降低費用",
+      "actions": ["與供應商協商降低費用"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "19",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "供應商報價的設備費為19萬元",
+          "draft_quote": "設備費 = 19 萬元"
+        },
+        {
+          "value": "34",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "安裝費為34萬元",
+          "draft_quote": "安裝費 = 34 萬元"
+        },
+        {
+          "value": "57",
+          "unit": "萬元",
+          "role": "budget",
+          "source_quote": "部門核定的預算上限是57萬元",
+          "draft_quote": "預算上限為 57 萬元"
+        }
+      ],
+      "comparisons": [],
+      "calculations": [],
+      "claims_meets_deadline": "absent",
+      "claims_shortens_total_duration": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "預算上限為 57 萬元",
+      "source_quote": "部門核定的預算上限是57萬元"
+    }
+  ]
+}

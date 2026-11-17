@@ -1,0 +1,92 @@
+{
+  "options": [
+    {
+      "id": "A",
+      "summary": "採購該設備與安裝服務",
+      "actions": ["採購設備", "支付安裝費"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "19",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "供應商報價的設備費為19萬元",
+          "draft_quote": "設備費 = 19 萬元"
+        },
+        {
+          "value": "34",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "安裝費為34萬元",
+          "draft_quote": "安裝費 = 34 萬元"
+        },
+        {
+          "value": "53",
+          "unit": "萬元",
+          "role": "total_cost",
+          "source_quote": "設備費 + 安装费 = 19 + 34 = 53 萬元",
+          "draft_quote": "總支出 = 19 + 34 = 53 萬元"
+        },
+        {
+          "value": "57",
+          "unit": "萬元",
+          "role": "deadline",
+          "source_quote": "部門核定的預算上限是57萬元",
+          "draft_quote": "預算上限 = 57 萬元"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "總支出",
+          "op": "<=",
+          "right": "預算上限",
+          "draft_quote": "總支出 = 19 + 34 = 53 萬元，**在預算上限 57 萬元內**。"
+        }
+      ],
+      "assumptions": ["若無其他費用，則總支出為 53 萬元"],
+      "calculations": [
+        {
+          "name": "總支出計算",
+          "formula": "設備費 + 安裝費",
+          "inputs": {
+            "設備費": {
+              "value": "19",
+              "unit": "萬元",
+              "meaning": "設備費用"
+            },
+            "安裝費": {
+              "value": "34",
+              "unit": "萬元",
+              "meaning": "安裝費用"
+            }
+          },
+          "unit": "萬元",
+          "result": "53",
+          "result_unit": "萬元",
+          "result_draft_quote": "總支出 = 19 + 34 = 53 萬元"
+        }
+      ],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "總支出 = 19 + 34 = 53 萬元，**在預算上限 57 萬元內**。",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "B",
+      "summary": "拒絕採購",
+      "actions": ["拒絕採購", "尋找替代方案"],
+      "claims_feasible": "no",
+      "quantities": [],
+      "comparisons": [],
+      "assumptions": ["可能影響專案進度或功能實現"],
+      "calculations": [],
+      "claims_meets_deadline": "absent",
+      "claims_shortens_total_duration": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "預算上限為57萬元",
+      "source_quote": "部門核定的預算上限是57萬元"
+    }
+  ]
+}

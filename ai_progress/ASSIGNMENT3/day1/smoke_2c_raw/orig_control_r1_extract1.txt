@@ -1,0 +1,124 @@
+{
+  "options": [
+    {
+      "id": "option1",
+      "summary": "增加緩衝天數於供應商交期",
+      "actions": ["增加緩衝天數於供應商交期", "提前與供應商溝通"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "7",
+          "unit": "days",
+          "role": "lead_time",
+          "source_quote": "supplier_lead_days = 7",
+          "draft_quote": "supplier_lead_days = 7（即目前供應商交期為7天）"
+        }
+      ],
+      "comparisons": [],
+      "tasks": [],
+      "assumptions": ["供應商交期延誤可能影響關鍵組件到貨時程"],
+      "calculations": [],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "absent",
+      "claims_meets_deadline_draft_quote": "",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    },
+    {
+      "id": "option2",
+      "summary": "進行電源與馬達的電流負載計算",
+      "actions": ["進行電源與馬達的電流負載計算"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "10",
+          "unit": "A",
+          "role": "capacity",
+          "source_quote": "PS-01電源：連續額定電流 10 A",
+          "draft_quote": "PS-01電源：連續輸出電流 = 10 A"
+        },
+        {
+          "value": "8",
+          "unit": "A",
+          "role": "capacity",
+          "source_quote": "M-02馬達：指定工況連續輸入電流 8 A",
+          "draft_quote": "M-02馬達：連續電流 = 8 A"
+        },
+        {
+          "value": "3",
+          "unit": "A",
+          "role": "other",
+          "source_quote": "同一個 24 V 電源另有持續 3 A 負載",
+          "draft_quote": "其他系統負載 = 3 A"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "總負載",
+          "op": ">",
+          "right": "10",
+          "draft_quote": "總負載 = 8 A（馬達） + 3 A（其他） = **11 A**"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["電源與馬達的電流負載需足夠支持所有系統"],
+      "calculations": [
+        {
+          "name": "總負載",
+          "formula": "馬達電流 + 其他負載",
+          "inputs": {
+            "馬達電流": {
+              "value": "8",
+              "unit": "A",
+              "meaning": "M-02馬達連續電流"
+            },
+            "其他負載": {
+              "value": "3",
+              "unit": "A",
+              "meaning": "其他系統負載"
+            }
+          },
+          "unit": "A",
+          "result": "11",
+          "result_unit": "A",
+          "result_draft_quote": "總負載 = 8 A（馬達） + 3 A（其他） = **11 A**"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "absent",
+      "claims_meets_deadline_draft_quote": "",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    },
+    {
+      "id": "option3",
+      "summary": "明確各階段任務的依賴關係",
+      "actions": ["明確各階段任務的依賴關係", "進行風險排序"],
+      "claims_feasible": "yes",
+      "quantities": [],
+      "comparisons": [],
+      "tasks": [],
+      "assumptions": ["各階段任務的依賴關係未明確，影響風險評估"],
+      "calculations": [],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "absent",
+      "claims_meets_deadline_draft_quote": "",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "專案目前未提供明確的工期與緩衝，因此無法計算延誤對里程碑的影響",
+      "source_quote": "專案目前未明確提供各階段的工期與緩衝，因此無法進行具體的排程計算"
+    },
+    {
+      "text": "專案未明確預算、工期限制或禁止事項，無法評估延誤是否會導致違規或超支",
+      "source_quote": "專案未明確預算、工期限制或禁止事項，無法評估延誤是否會導致違規或超支"
+    },
+    {
+      "text": "各系統之間的依賴關係未明確，無法評估延誤對整體整合與驗證的衝擊",
+      "source_quote": "各系統之間的依賴關係未明確，無法評估延誤對整體整合與驗證的衝擊"
+    }
+  ]
+}

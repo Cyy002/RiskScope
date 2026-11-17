@@ -162,7 +162,7 @@ def main():
     head_sha = export_tree(head_ref, work / 'head')
     base_rows = run_tree(work / 'base', work)
     head_rows = run_tree(work / 'head', work)
-    lines = ['# Flag-off 等價證明（Assignment 3 package 2b）', '',
+    lines = [f'# Flag-off 等價證明（Assignment 3；head = {head_ref}）', '',
              f'- base：`{base_ref}` = `{base_sha}`（advice-verify 尚未接入 chat.py）',
              f'- head：`{head_ref}` = `{head_sha}`',
              '- 方法：兩個 ref 以 `git archive` 匯出到暫存目錄，各自在獨立 Python 程序中、RS_ADVICE_VERIFY 關閉、'

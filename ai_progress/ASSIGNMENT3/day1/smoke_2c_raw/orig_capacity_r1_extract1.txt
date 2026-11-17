@@ -1,0 +1,405 @@
+{
+  "options": [
+    {
+      "id": "option1",
+      "summary": "延長生產時間",
+      "actions": ["增加生產天數"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件/天",
+          "role": "capacity",
+          "source_quote": "供應商產線每天可生產 100件",
+          "draft_quote": "100件/天 × 23天 = 2300件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "交期是30天",
+          "draft_quote": "30天內可生產的總件數 = 100件/天 × 30天 = 3000件"
+        },
+        {
+          "value": "23",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "30 - 7 = 23天",
+          "draft_quote": "30 - 7 = 23天"
+        },
+        {
+          "value": "2300",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "100件/天 × 23天 = 2300件",
+          "draft_quote": "100件/天 × 23天 = 2300件"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "demand",
+          "source_quote": "這個月需要3000件",
+          "draft_quote": "30天內可生產的總件數 = 100件/天 × 30天 = 3000件"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "2300",
+          "op": "<",
+          "right": "3000",
+          "draft_quote": "2300件 < 3000件 → 不足"
+        },
+        {
+          "left": "3000",
+          "op": "=",
+          "right": "3000",
+          "draft_quote": "3000件 = 需求 → 理論上足夠"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "task1",
+          "duration": "23",
+          "unit": "天",
+          "after": [
+            {
+              "id": "task2",
+              "draft_quote": "若實際可用生產時間為23天（扣除7天交貨時間），則僅能生產2300件，不足需求"
+            }
+          ]
+        },
+        {
+          "id": "task2",
+          "duration": "7",
+          "unit": "天",
+          "after": [
+            {
+              "id": "task1",
+              "draft_quote": "若實際可用生產時間為23天（扣除7天交貨時間），則僅能生產2300件，不足需求"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["供應商能持續生產30天（含7天交貨時間）"],
+      "calculations": [
+        {
+          "name": "計算23天內可生產的總件數",
+          "formula": "100 * 23",
+          "inputs": {
+            "100": {
+              "value": "100",
+              "unit": "件/天",
+              "meaning": "每天可生產的件數"
+            },
+            "23": {
+              "value": "23",
+              "unit": "天",
+              "meaning": "可用生產時間"
+            }
+          },
+          "unit": "件",
+          "result": "2300",
+          "result_unit": "件",
+          "result_draft_quote": "100件/天 × 23天 = 2300件"
+        },
+        {
+          "name": "計算30天內可生產的總件數",
+          "formula": "100 * 30",
+          "inputs": {
+            "100": {
+              "value": "100",
+              "unit": "件/天",
+              "meaning": "每天可生產的件數"
+            },
+            "30": {
+              "value": "30",
+              "unit": "天",
+              "meaning": "總生產時間"
+            }
+          },
+          "unit": "件",
+          "result": "3000",
+          "result_unit": "件",
+          "result_draft_quote": "30天內可生產的總件數 = 100件/天 × 30天 = 3000件"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "若實際可用生產時間為23天（扣除7天交貨時間），則僅能生產2300件，不足需求",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": "absent"
+    },
+    {
+      "id": "option2",
+      "summary": "增加生產線或外包部分產能",
+      "actions": ["尋找其他供應商", "增加生產線"],
+      "claims_feasible": "conditional",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件/天",
+          "role": "capacity",
+          "source_quote": "供應商產線每天可生產 100件",
+          "draft_quote": "100件/天 × 23天 = 2300件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "交期是30天",
+          "draft_quote": "30天內可生產的總件數 = 100件/天 × 30天 = 3000件"
+        },
+        {
+          "value": "23",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "30 - 7 = 23天",
+          "draft_quote": "30 - 7 = 23天"
+        },
+        {
+          "value": "2300",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "100件/天 × 23天 = 2300件",
+          "draft_quote": "100件/天 × 23天 = 2300件"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "demand",
+          "source_quote": "這個月需要3000件",
+          "draft_quote": "30天內可生產的總件數 = 100件/天 × 30天 = 3000件"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "2300",
+          "op": "<",
+          "right": "3000",
+          "draft_quote": "2300件 < 3000件 → 不足"
+        },
+        {
+          "left": "3000",
+          "op": "=",
+          "right": "3000",
+          "draft_quote": "3000件 = 需求 → 理論上足夠"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "task1",
+          "duration": "23",
+          "unit": "天",
+          "after": [
+            {
+              "id": "task2",
+              "draft_quote": "若實際可用生產時間為23天（扣除7天交貨時間），則僅能生產2300件，不足需求"
+            }
+          ]
+        },
+        {
+          "id": "task2",
+          "duration": "7",
+          "unit": "天",
+          "after": [
+            {
+              "id": "task1",
+              "draft_quote": "若實際可用生產時間為23天（扣除7天交貨時間），則僅能生產2300件，不足需求"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["增加生產線或外包部分產能"],
+      "calculations": [
+        {
+          "name": "計算23天內可生產的總件數",
+          "formula": "100 * 23",
+          "inputs": {
+            "100": {
+              "value": "100",
+              "unit": "件/天",
+              "meaning": "每天可生產的件數"
+            },
+            "23": {
+              "value": "23",
+              "unit": "天",
+              "meaning": "可用生產時間"
+            }
+          },
+          "unit": "件",
+          "result": "2300",
+          "result_unit": "件",
+          "result_draft_quote": "100件/天 × 23天 = 2300件"
+        },
+        {
+          "name": "計算30天內可生產的總件數",
+          "formula": "100 * 30",
+          "inputs": {
+            "100": {
+              "value": "100",
+              "unit": "件/天",
+              "meaning": "每天可生產的件數"
+            },
+            "30": {
+              "value": "30",
+              "unit": "天",
+              "meaning": "總生產時間"
+            }
+          },
+          "unit": "件",
+          "result": "3000",
+          "result_unit": "件",
+          "result_draft_quote": "30天內可生產的總件數 = 100件/天 × 30天 = 3000件"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "若增加生產線或外包部分產能，則可提升總產能",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": "absent"
+    },
+    {
+      "id": "option3",
+      "summary": "依現有產能生產",
+      "actions": ["不增加生產線", "不外包"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件/天",
+          "role": "capacity",
+          "source_quote": "供應商產線每天可生產 100件",
+          "draft_quote": "100件/天 × 23天 = 2300件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "交期是30天",
+          "draft_quote": "30天內可生產的總件數 = 100件/天 × 30天 = 3000件"
+        },
+        {
+          "value": "23",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "30 - 7 = 23天",
+          "draft_quote": "30 - 7 = 23天"
+        },
+        {
+          "value": "2300",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "100件/天 × 23天 = 2300件",
+          "draft_quote": "100件/天 × 23天 = 2300件"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "demand",
+          "source_quote": "這個月需要3000件",
+          "draft_quote": "30天內可生產的總件數 = 100件/天 × 30天 = 3000件"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "2300",
+          "op": "<",
+          "right": "3000",
+          "draft_quote": "2300件 < 3000件 → 不足"
+        },
+        {
+          "left": "3000",
+          "op": "=",
+          "right": "3000",
+          "draft_quote": "3000件 = 需求 → 理論上足夠"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "task1",
+          "duration": "23",
+          "unit": "天",
+          "after": [
+            {
+              "id": "task2",
+              "draft_quote": "若實際可用生產時間為23天（扣除7天交貨時間），則僅能生產2300件，不足需求"
+            }
+          ]
+        },
+        {
+          "id": "task2",
+          "duration": "7",
+          "unit": "天",
+          "after": [
+            {
+              "id": "task1",
+              "draft_quote": "若實際可用生產時間為23天（扣除7天交貨時間），則僅能生產2300件，不足需求"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["不增加生產線", "不外包"],
+      "calculations": [
+        {
+          "name": "計算23天內可生產的總件數",
+          "formula": "100 * 23",
+          "inputs": {
+            "100": {
+              "value": "100",
+              "unit": "件/天",
+              "meaning": "每天可生產的件數"
+            },
+            "23": {
+              "value": "23",
+              "unit": "天",
+              "meaning": "可用生產時間"
+            }
+          },
+          "unit": "件",
+          "result": "2300",
+          "result_unit": "件",
+          "result_draft_quote": "100件/天 × 23天 = 2300件"
+        },
+        {
+          "name": "計算30天內可生產的總件數",
+          "formula": "100 * 30",
+          "inputs": {
+            "100": {
+              "value": "100",
+              "unit": "件/天",
+              "meaning": "每天可生產的件數"
+            },
+            "30": {
+              "value": "30",
+              "unit": "天",
+              "meaning": "總生產時間"
+            }
+          },
+          "unit": "件",
+          "result": "3000",
+          "result_unit": "件",
+          "result_draft_quote": "30天內可生產的總件數 = 100件/天 × 30天 = 3000件"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "無法在30天內完成3000件的生產與交付",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "須在30天內完成3000件的生產與交付",
+      "source_quote": "交期是30天"
+    },
+    {
+      "text": "若生產時間不足，將無法準時交貨",
+      "source_quote": "硬性限制：若生產時間不足，將無法準時交貨"
+    },
+    {
+      "text": "實際可用生產時間為23天（扣除7天交貨時間）",
+      "source_quote": "30 - 7 = 23天"
+    }
+  ]
+}

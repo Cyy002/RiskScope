@@ -1,0 +1,77 @@
+{
+  "options": [
+    {
+      "id": "option1",
+      "summary": "確認生產線可連續運作30天，並確保設備狀態良好，無故障風險",
+      "actions": ["確認生產線可連續運作30天", "確保設備狀態良好", "無故障風險"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "供應商的產線每天可生產100件",
+          "draft_quote": "每天產能 = 100 件"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "remaining_time",
+          "source_quote": "我們這個月需要3000件",
+          "draft_quote": "需求 = 3000 件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "交期是30天",
+          "draft_quote": "交期 = 30 天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "總產能",
+          "op": "=",
+          "right": "3000 件",
+          "draft_quote": "總產能 = 每天產能 × 運作天數 = 100 × 30 = 3000 件"
+        }
+      ],
+      "assumptions": ["生產線可連續運作30天", "設備狀態良好", "無故障風險"],
+      "calculations": [
+        {
+          "name": "總產能",
+          "formula": "每天產能 * 運作天數",
+          "inputs": {
+            "每天產能": {
+              "value": "100",
+              "unit": "件",
+              "meaning": "每天產能"
+            },
+            "運作天數": {
+              "value": "30",
+              "unit": "天",
+              "meaning": "運作天數"
+            }
+          },
+          "unit": "件",
+          "result": "3000",
+          "result_unit": "件",
+          "result_draft_quote": "總產能 = 每天產能 × 運作天數 = 100 × 30 = 3000 件"
+        }
+      ],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "根據現有資料計算，若生產線可連續運作30天，則理論上足夠準時交貨",
+      "claims_shortens_total_duration": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "交期為30天，但供應商交期為7天，可能意味著供應商的交貨時間已包含在30天內，需確認是否為總體專案期限",
+      "source_quote": "交期為30天，但供應商交期為7天，可能意味著供應商的交貨時間已包含在30天內，需確認是否為總體專案期限"
+    },
+    {
+      "text": "若專案總體期限為30天，則供應商交貨時間需在這30天內完成，否則將影響專案進度",
+      "source_quote": "若專案總體期限為30天，則供應商交貨時間需在這30天內完成，否則將影響專案進度"
+    }
+  ]
+}

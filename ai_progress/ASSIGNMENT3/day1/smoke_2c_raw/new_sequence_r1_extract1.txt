@@ -1,0 +1,209 @@
+{
+  "options": [
+    {
+      "id": "option_1",
+      "summary": "按照現有流程執行",
+      "actions": ["執行準備送審文件", "執行送審後的審查"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "4",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "準備送審文件需要4天",
+          "draft_quote": "準備送審文件需4天"
+        },
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "送審後的審查需要7天",
+          "draft_quote": "送審後的審查需7天"
+        },
+        {
+          "value": "11",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "總送審時間 = 準備時間 + 審查時間",
+          "draft_quote": "總送審時間 = 準備時間 + 審查時間 = 4天 + 7天 = 11天"
+        },
+        {
+          "value": "10",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "主管要求從今天起10天內拿到審查結果",
+          "draft_quote": "主管要求從今天起10天內拿到審查結果"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "11",
+          "op": ">",
+          "right": "10",
+          "draft_quote": "11天 > 10天 ⇒ 無法如期完成"
+        }
+      ],
+      "assumptions": ["無法並行處理", "無加速方法"],
+      "calculations": [
+        {
+          "name": "總送審時間",
+          "formula": "準備時間 + 審查時間",
+          "inputs": {
+            "準備時間": {
+              "value": "4",
+              "unit": "天",
+              "meaning": "準備送審文件的時間"
+            },
+            "審查時間": {
+              "value": "7",
+              "unit": "天",
+              "meaning": "送審後的審查時間"
+            }
+          },
+          "unit": "天",
+          "result": "11",
+          "result_unit": "天",
+          "result_draft_quote": "總送審時間 = 準備時間 + 審查時間 = 4天 + 7天 = 11天"
+        }
+      ],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "11天 > 10天 ⇒ 無法如期完成"
+    },
+    {
+      "id": "option_2",
+      "summary": "加快準備送審文件",
+      "actions": ["加速準備送審文件", "執行送審後的審查"],
+      "claims_feasible": "conditional",
+      "quantities": [
+        {
+          "value": "4",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "準備送審文件需要4天",
+          "draft_quote": "準備送審文件需4天"
+        },
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "送審後的審查需要7天",
+          "draft_quote": "送審後的審查需7天"
+        },
+        {
+          "value": "10",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "主管要求從今天起10天內拿到審查結果",
+          "draft_quote": "主管要求從今天起10天內拿到審查結果"
+        }
+      ],
+      "assumptions": ["有加速方法"],
+      "calculations": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "若能縮短準備時間，但文件中未提供任何加速方法或資源，無法計算或推測"
+    },
+    {
+      "id": "option_3",
+      "summary": "平行處理送審與其他任務",
+      "actions": ["並行處理送審與其他任務", "執行送審後的審查"],
+      "claims_feasible": "conditional",
+      "quantities": [
+        {
+          "value": "4",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "準備送審文件需要4天",
+          "draft_quote": "準備送審文件需4天"
+        },
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "送審後的審查需要7天",
+          "draft_quote": "送審後的審查需7天"
+        },
+        {
+          "value": "10",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "主管要求從今天起10天內拿到審查結果",
+          "draft_quote": "主管要求從今天起10天內拿到審查結果"
+        }
+      ],
+      "assumptions": ["有其他任務可並行處理"],
+      "calculations": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "文件中未說明其他任務是否存在，亦無任何並行任務的資訊"
+    },
+    {
+      "id": "option_4",
+      "summary": "延長主管要求的期限",
+      "actions": ["與主管溝通", "延長期限"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "10",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "主管要求從今天起10天內拿到審查結果",
+          "draft_quote": "主管要求從今天起10天內拿到審查結果"
+        }
+      ],
+      "assumptions": ["需要與主管溝通"],
+      "calculations": [],
+      "claims_meets_deadline": "absent",
+      "claims_meets_deadline_draft_quote": ""
+    },
+    {
+      "id": "option_5",
+      "summary": "修改送審流程",
+      "actions": ["修改送審流程", "執行送審後的審查"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "4",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "準備送審文件需要4天",
+          "draft_quote": "準備送審文件需4天"
+        },
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "送審後的審查需要7天",
+          "draft_quote": "送審後的審查需7天"
+        },
+        {
+          "value": "10",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "主管要求從今天起10天內拿到審查結果",
+          "draft_quote": "主管要求從今天起10天內拿到審查結果"
+        }
+      ],
+      "assumptions": ["有修改流程的方法"],
+      "calculations": [],
+      "claims_meets_deadline": "absent",
+      "claims_meets_deadline_draft_quote": ""
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "主管要求從今天起10天內拿到審查結果",
+      "source_quote": "主管要求從今天起10天內拿到審查結果"
+    },
+    {
+      "text": "審查必須等文件準備完成才能開始",
+      "source_quote": "審查必須等文件準備完成才能開始"
+    },
+    {
+      "text": "準備送審文件需要4天",
+      "source_quote": "準備送審文件需要4天"
+    },
+    {
+      "text": "送審後的審查需要7天",
+      "source_quote": "送審後的審查需要7天"
+    }
+  ]
+}

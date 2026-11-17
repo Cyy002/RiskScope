@@ -1,0 +1,80 @@
+{
+  "options": [
+    {
+      "id": "1",
+      "summary": "增加緩衝時間",
+      "actions": ["在專案排程中增加供應商交期的緩衝時間"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "7",
+          "unit": "days",
+          "role": "lead_time",
+          "source_quote": "supplier_lead_days = 7",
+          "draft_quote": "supplier_lead_days = 7（供應商交期為7天，但未說明是否包含延誤）"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "task1",
+          "duration": "unknown",
+          "unit": "days",
+          "after": [
+            {
+              "id": "task2",
+              "draft_quote": "在專案排程中增加供應商交期的緩衝時間，避免因延誤影響整體進度。"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["需重新排程，可能影響其他任務的進度"],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "在專案排程中增加供應商交期的緩衝時間，避免因延誤影響整體進度。"
+    },
+    {
+      "id": "2",
+      "summary": "尋找備選供應商",
+      "actions": ["若供應商延誤嚴重，可考慮尋找備選供應商"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "7",
+          "unit": "days",
+          "role": "lead_time",
+          "source_quote": "supplier_lead_days = 7",
+          "draft_quote": "supplier_lead_days = 7（供應商交期為7天，但未說明是否包含延誤）"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "task1",
+          "duration": "unknown",
+          "unit": "days",
+          "after": [
+            {
+              "id": "task2",
+              "draft_quote": "若供應商延誤嚴重，可考慮尋找備選供應商，但需評估時間與成本。"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["需評估時間與成本"],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "若供應商延誤嚴重，可考慮尋找備選供應商，但需評估時間與成本。"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "專案各階段存在依賴關係，不可擅自修改",
+      "source_quote": "專案各階段存在依賴關係，不可擅自修改"
+    },
+    {
+      "text": "未提供工期，無法計算延誤影響",
+      "source_quote": "未提供工期，無法計算延誤影響"
+    },
+    {
+      "text": "預算與期限未明確，無法評估延誤的財務與時間成本",
+      "source_quote": "預算與期限未明確，無法評估延誤的財務與時間成本"
+    }
+  ]
+}
