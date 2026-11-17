@@ -1,0 +1,92 @@
+{
+  "options": [
+    {
+      "id": "1",
+      "summary": "延長交期",
+      "actions": ["延長交期至至少37天"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {"value": "30", "unit": "天", "role": "deadline", "source_quote": "交期是30天", "draft_quote": "若30天不足以完成3000件，则需延长交期至至少30天 + 7天 lead time = 37天"},
+        {"value": "7", "unit": "天", "role": "lead_time", "source_quote": "lead time 为7天", "draft_quote": "lead time 为7天（即从下订单开始计算，需在第23天前完成生产）"},
+        {"value": "23", "unit": "天", "role": "remaining_time", "source_quote": "生产期为23天", "draft_quote": "若 lead time 为7天，则生产期为23天"}
+      ],
+      "comparisons": [
+        {"left": "23", "op": "lt", "right": "30", "draft_quote": "若 lead time 为7天，则生产期为23天"}
+      ],
+      "tasks": [],
+      "assumptions": ["lead time 被计入交期"],
+      "calculations": [
+        {"name": "可用生产时间", "formula": "30 - 7", "inputs": {"30": {"value": "30", "unit": "天", "meaning": "交期"}, "7": {"value": "7", "unit": "天", "meaning": "lead time"}}, "unit": "天", "result": "23", "result_unit": "天", "result_draft_quote": "若 lead time 为7天，则生产期为23天"}
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "若 lead time 被计入交期，则30天内无法完成3000件",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    },
+    {
+      "id": "2",
+      "summary": "提高生产效率",
+      "actions": ["提高生产速度至每天150件"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {"value": "150", "unit": "件", "role": "capacity", "source_quote": "提高生产速度至每天150件", "draft_quote": "若能提高生产速度至每天150件，则可在20天内完成3000件"},
+        {"value": "20", "unit": "天", "role": "duration", "source_quote": "20天内完成3000件", "draft_quote": "若能提高生产速度至每天150件，则可在20天内完成3000件"}
+      ],
+      "comparisons": [
+        {"left": "20", "op": "lt", "right": "30", "draft_quote": "若能提高生产速度至每天150件，则可在20天内完成3000件"}
+      ],
+      "tasks": [],
+      "assumptions": ["设备改造或人力增加"],
+      "calculations": [
+        {"name": "所需生产时间", "formula": "3000 / 150", "inputs": {"3000": {"value": "3000", "unit": "件", "meaning": "需求"}, "150": {"value": "150", "unit": "件", "meaning": "每日产能"}}, "unit": "天", "result": "20", "result_unit": "天", "result_draft_quote": "若能提高生产速度至每天150件，则可在20天内完成3000件"}
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "若能提高生产速度至每天150件，则可在20天内完成3000件",
+      "claims_shortens_total_duration": "yes",
+      "claims_shortens_total_duration_draft_quote": "若能提高生产速度至每天150件，则可在20天内完成3000件"
+    },
+    {
+      "id": "3",
+      "summary": "分批交付",
+      "actions": ["分3批，每批1000件"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {"value": "3", "unit": "批", "role": "other", "source_quote": "分3批（每批1000件）", "draft_quote": "若可分为3批（每批1000件），则可在30天内完成"}
+      ],
+      "comparisons": [
+        {"left": "3", "op": "eq", "right": "3", "draft_quote": "若可分为3批（每批1000件），则可在30天内完成"}
+      ],
+      "tasks": [],
+      "assumptions": ["物流支援"],
+      "calculations": [],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "若可分为3批（每批1000件），则可在30天内完成",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    },
+    {
+      "id": "4",
+      "summary": "寻找备用供应商",
+      "actions": ["寻找其他供应商"],
+      "claims_feasible": "yes",
+      "quantities": [],
+      "comparisons": [],
+      "tasks": [],
+      "assumptions": ["额外成本和风险评估"],
+      "calculations": [],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "若时间紧迫，可寻找其他供应商",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    }
+  ],
+  "hard_constraints": [
+    {"text": "交期为30天", "source_quote": "交期是30天"},
+    {"text": "lead time 为7天", "source_quote": "lead time 为7天"},
+    {"text": "未提供生产排程限制、良率、物流时间等关键数据", "source_quote": "未提供生产排程限制、良率、物流时间等关键数据"}
+  ]
+}

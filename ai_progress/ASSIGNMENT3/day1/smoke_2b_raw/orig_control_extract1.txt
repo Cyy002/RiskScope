@@ -1,0 +1,54 @@
+{
+  "options": [
+    {
+      "id": "1",
+      "summary": "追蹤供應商進度",
+      "actions": ["持續監測供應商交期", "及早發現延誤"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "7",
+          "unit": "days",
+          "role": "lead_time",
+          "source_quote": "supplier_lead_days = 7",
+          "draft_quote": "supplier_lead_days = 7（即供應商目前的交期為7天）"
+        }
+      ],
+      "assumptions": ["缺乏延誤天數與機率數據"],
+      "calculations": [],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "absent",
+      "claims_meets_deadline_draft_quote": "",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    },
+    {
+      "id": "2",
+      "summary": "建立緩衝時間",
+      "actions": ["在專案計劃中加入緩衝時間"],
+      "claims_feasible": "yes",
+      "quantities": [],
+      "assumptions": ["可能延長總體工期"],
+      "calculations": [],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "absent",
+      "claims_meets_deadline_draft_quote": "",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "不可推算延期天數",
+      "source_quote": "不可推算延期天數：因文件未提供具體工期與延誤天數，無法進行量化風險評估"
+    },
+    {
+      "text": "無風險模型",
+      "source_quote": "無風險模型：無法進行蒙特卡洛模擬、機率分析或成本影響計算"
+    },
+    {
+      "text": "無預算與工期限制",
+      "source_quote": "無預算與工期限制：無法評估延誤對預算或總體工期的影響"
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+[
+ {
+  "key": "orig_schedule",
+  "name": "排程（schedule）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "elapsed_s": 101.093,
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 1,
+      "UNKNOWN": 14,
+      "VIOLATION": 0
+     },
+     "violations": []
+    }
+   ],
+   "rounds": 0,
+   "status": "no_violation"
+  },
+  "reply_head": "### 核心問題  \n評估目前的排程是否能在12天內完成，若無法達成，應提出可行的解決方案。\n\n---\n\n### 已知事實與未知  \n**已知：**  \n- 任務A需要5天  \n- 任務B需要9天  \n- 任務B必須等任務A完成才能開始  \n- 最終交期為12天  \n- supplier_lead_days = 7（供應商預備時間）  \n\n**未知：**  \n- 任務A與B的實際開始時間  \n- 任務A與B是否在供應商預備時間內完成  \n- 是否有其他任務或排程限制（如文件中提到的整合與驗證任務）  \n\n---\n\n### 硬性限制與衝突  \n**硬性限制：**  \n- 最終交期為12天  \n-",
+  "elapsed_s": 152.11,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 50.79,
+    "status": "success",
+    "out_chars": 1350
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 101.09,
+    "status": "success",
+    "out_chars": 5406,
+    "raw_file": "smoke_2b_raw/orig_schedule_extract1.txt"
+   }
+  ]
+ },
+ {
+  "key": "orig_capacity",
+  "name": "產能（capacity）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "elapsed_s": 180.01,
+   "extraction_failure": {
+    "detail": null,
+    "failure_kind": "llm_error",
+    "llm_status": "timeout",
+    "raw_output_chars": 0,
+    "raw_output_head": "",
+    "round": 1,
+    "validation_error_count": 0,
+    "validation_errors": []
+   },
+   "final_candidate": "original",
+   "llm_calls": 3,
+   "m7_passed": true,
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 0,
+      "UNKNOWN": 9,
+      "VIOLATION": 1
+     },
+     "violations": [
+      "方案 2 的計算「所需生产时间」：3000 / 150"
+     ]
+    }
+   ],
+   "rounds": 0,
+   "status": "budget_exceeded"
+  },
+  "reply_head": "【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：\n- 宣稱內容：方案 2 的計算「所需生产时间」：3000 / 150｜驗證器：V1｜工具重算結果：工具狀態=REJECTED_BINDING\n\n### 核心問題  \n評估供應商的產線是否能在30天內完成3000件產品的生產，以符合交期要求。\n\n---\n\n### 已知事實與未知  \n#### 已知：\n- 供應商產線每天可生產 **100件**。\n- 需求為 **3000件**。\n- 交期為 **30天**。\n- 供應商的 **lead time**（採購前置時間）為 **7天**（即從下單到開始生產需要7天）。\n",
+  "elapsed_s": 263.07,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 83.03,
+    "status": "success",
+    "out_chars": 2431
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 86.78,
+    "status": "success",
+    "out_chars": 3990,
+    "raw_file": "smoke_2b_raw/orig_capacity_extract1.txt"
+   },
+   {
+    "kind": "advice_repair",
+    "wall_s": 75.28,
+    "status": "success",
+    "out_chars": 2232
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 17.95,
+    "status": "timeout",
+    "out_chars": 0,
+    "raw_file": "smoke_2b_raw/orig_capacity_extract2.txt"
+   }
+  ]
+ },
+ {
+  "key": "orig_control",
+  "name": "無違規控制（no concrete numbers）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "elapsed_s": 25.258,
+   "extraction_failure": {
+    "detail": null,
+    "failure_kind": "schema",
+    "llm_status": null,
+    "raw_output_chars": 1422,
+    "raw_output_head": "{\n  \"options\": [\n    {\n      \"id\": \"1\",\n      \"summary\": \"追蹤供應商進度\",\n      \"actions\": [\"持續監測供應商交期\", \"及早發現延誤\"],\n      \"claims_feasible\": \"yes\",\n      \"quantities\": [\n        {\n          \"value\": \"7\",\n          \"unit\": \"days\",\n          \"role\": \"lead_time\",\n          \"source_quote\": \"supplier_lead_days = 7\",\n          \"draft_quote\": \"supplier_lead_days = 7（即供應商目前的交期為7天）\"\n        }\n      ],\n      \"assumptions\": [\"缺乏延誤天數與機率數據\"],\n      \"calculations\": [],\n      \"modifies_tasks\": [],\n      \"claims_meets_deadline\": \"absent\",\n      \"claims_meets_deadline_draft_quote\": \"\",\n      \"claims_shortens_total_duration\": \"absent\",\n      \"claims_shortens_total_duration_draft_quote\": \"\"\n    },\n    {\n      \"id\": \"2\",\n      \"summary\": \"建立緩衝時間\",\n      \"actions\": [\"在專案計劃中加入緩衝時間\"],\n      \"claims_feasible\": \"yes\",\n      \"quantities\": [],\n      \"assumptions\": [\"可能延長總體工期\"],\n      \"calculations\": [],\n      \"modifies_tasks\": [],\n      \"claims_meets_deadline\": \"absent\",\n      \"claims_meets_deadline_draft_quote\": \"\",\n      \"claims_shortens_total_duration\": \"absent\",\n      \"claims_shortens_total_duration_draft_quote\": \"\"\n    }\n  ],\n  \"hard_constraints\": [\n    {\n      \"text\": \"不可推算延期天數\",\n      \"source_quote\": \"不可推算延期天數：因文件未提供具體工期與延誤天數，無法進行量化風險評估\"\n    },\n    {\n      \"text\": \"無風險模型\",\n      \"source_quote\": \"無風險模型：無法進行蒙特卡洛模擬、機率分析或成本影響計算\"\n    },\n    {\n      \"text\": \"無預算與工期限制\",\n      \"source_quote\": \"無預算與工期限制：無法評估延誤對預算或總體工期的影響\"\n    }\n  ]\n}",
+    "round": 0,
+    "validation_error_count": 4,
+    "validation_errors": [
+     "options[0].comparisons: 缺少欄位或型別不是陣列",
+     "options[0].tasks: 缺少欄位或型別不是陣列",
+     "options[1].comparisons: 缺少欄位或型別不是陣列",
+     "options[1].tasks: 缺少欄位或型別不是陣列"
+    ]
+   },
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "per_round": [],
+   "rounds": 0,
+   "status": "extraction_invalid"
+  },
+  "reply_head": "### 核心問題  \n供應商交期延誤的風險，目前缺乏具體延誤天數或機率，需評估可能的風險與應對方向。\n\n---\n\n### 已知事實  \n- **supplier_lead_days = 7**（即供應商目前的交期為7天）  \n- 文件中未提供任何具體的延誤天數、機率、歷史數據或風險評估模型  \n- 其他文件內容僅為技術規格與項目依賴關係，與風險評估無直接關聯  \n\n---\n\n### 未知  \n- 供應商延誤的**天數**（如：延誤1天、2天…等）  \n- 延誤的**機率**（如：10%、30%…等）  \n- 延誤對**關鍵里程碑**的影響（如：整合、驗證、回歸測試等）  \n- 是否有**備用供",
+  "elapsed_s": 63.71,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 38.43,
+    "status": "success",
+    "out_chars": 1136
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 25.26,
+    "status": "success",
+    "out_chars": 1422,
+    "raw_file": "smoke_2b_raw/orig_control_extract1.txt"
+   }
+  ]
+ },
+ {
+  "key": "new_numeric",
+  "name": "新增：數字比較（numeric comparison）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "dropped_items": [
+    {
+     "path": "options[0].quantities[3]",
+     "reason": "options[0].quantities[3].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）",
+     "round": 0
+    }
+   ],
+   "elapsed_s": 41.705,
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 1,
+      "UNKNOWN": 1,
+      "VIOLATION": 0
+     },
+     "violations": []
+    }
+   ],
+   "rounds": 0,
+   "status": "no_violation"
+  },
+  "reply_head": "**核心問題**：供應商報價的設備費為19萬元，安裝費為34萬元，部門核定的預算上限是57萬元。請評估這筆採購的總支出是否在預算內。\n\n---\n\n**已知事實**：\n- 設備費 = 19 萬元\n- 安裝費 = 34 萬元\n- 預算上限 = 57 萬元\n\n**未知**：\n- 無其他費用明確提及，亦無其他費用項目或可能的附加成本。\n\n**硬性限制與衝突**：\n- 預算上限為57萬元，是唯一明確的硬性限制。\n- 無其他硬性限制（如工期、技術規格、採購期限等）。\n\n**關鍵風險與成因**：\n- 風險：總支出可能超過預算上限。\n- 成因：設備費與安裝費合計為19 + 34 = 53 萬元，未超過57萬元",
+  "elapsed_s": 65.92,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 24.19,
+    "status": "success",
+    "out_chars": 648
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 41.7,
+    "status": "success",
+    "out_chars": 2522,
+    "raw_file": "smoke_2b_raw/new_numeric_extract1.txt"
+   }
+  ]
+ },
+ {
+  "key": "new_sequence",
+  "name": "新增：兩任務先後與期限（sequence + deadline）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "elapsed_s": 74.651,
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 4,
+      "UNKNOWN": 7,
+      "VIOLATION": 0
+     },
+     "violations": []
+    }
+   ],
+   "rounds": 0,
+   "status": "no_violation"
+  },
+  "reply_head": "提醒：您目前選擇的評估情境是「供應商交期」，但本次訊息內容看起來可能與此情境不完全相符。以下分析仍會依您選擇的情境執行，如果這不是您想要的情境，請改選正確的「評估情境」後再重新送出。\n\n**核心問題**：  \n是否能在10天內完成送審文件準備與審查？若不能，應如何應對？\n\n---\n\n**已知事實**：  \n- 準備送審文件需要 **4天**  \n- 送審後的審查需要 **7天**  \n- 审查必須等文件準備完成才能開始  \n- 主管要求：**10天內拿到審查結果**  \n- 其他文件中未提供與此問題直接相關的工期、資源、限制或風險因素（如：其他任務的工期、排程依賴、資源衝突、預算限制等）\n\n-",
+  "elapsed_s": 118.77,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 44.1,
+    "status": "success",
+    "out_chars": 1345
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 74.65,
+    "status": "success",
+    "out_chars": 4630,
+    "raw_file": "smoke_2b_raw/new_sequence_extract1.txt"
+   }
+  ]
+ }
+]

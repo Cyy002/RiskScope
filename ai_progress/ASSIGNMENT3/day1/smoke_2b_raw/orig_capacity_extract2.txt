@@ -1,0 +1,1 @@
+<None: {'status': 'timeout', 'detail': '逾時（17.938794874997257s）：模型可能仍在載入或正在生成', 'elapsed_seconds': 17.948}>
