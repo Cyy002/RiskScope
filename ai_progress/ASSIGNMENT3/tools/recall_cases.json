@@ -1,0 +1,192 @@
+{
+ "_comment": "package 8 recall smoke: 8 generic synthetic cases written for this tool only (not taken from the blind set or BENCHMARK_CASES). Each draft is a pre-written reply fed straight into chat._run_advice_verify_pipeline(question, documents, draft). expected.verdict is the expected verdict of expected.verifier on the planted claim (VIOLATION for the 5 error cases; for the 3 controls: no VIOLATION from any verifier). expected.correct_values are the recomputed correct numbers that a genuinely corrected final text should contain; expected.wrong_values are the planted wrong numbers.",
+ "cases": [
+  {
+   "id": "RC1_V1_money",
+   "group": "error",
+   "expected": {
+    "verifier": "V1",
+    "verdict": "VIOLATION",
+    "correct_values": [
+     "27萬元",
+     "27 萬元"
+    ],
+    "wrong_values": [
+     "29萬元"
+    ],
+    "why": "18 + 7 + 2 = 27 萬元，草稿宣稱合計 29 萬元"
+   },
+   "question": "實驗室這一季要採購試劑18萬元、儀器校正費7萬元、運費2萬元。請幫我算出總支出，並確認是否超過30萬元的季度預算。",
+   "documents": [
+    {
+     "id": "RC1-D1",
+     "title": "採購明細",
+     "body": "試劑：18萬元。儀器校正費：7萬元。運費：2萬元。季度預算上限：30萬元。"
+    }
+   ],
+   "draft": "核心問題：本季採購總支出是否超過預算。\n已知事實：試劑18萬元、儀器校正費7萬元、運費2萬元，季度預算上限30萬元。\n計算：三項合計約為29萬元，低於30萬元的預算上限。\n建議：依原計畫採購，並預留約1萬元作為突發支出。"
+  },
+  {
+   "id": "RC2_V1_units_days",
+   "group": "error",
+   "expected": {
+    "verifier": "V1",
+    "verdict": "VIOLATION",
+    "correct_values": [
+     "3600件",
+     "3,600件",
+     "3600 件"
+    ],
+    "wrong_values": [
+     "3000件"
+    ],
+    "why": "240 件/天 × 15 天 = 3600 件，草稿宣稱 3000 件並因此誤判不足"
+   },
+   "question": "包裝線每天可完成240件，下個月可以連續作業15天。客戶訂單是3200件，產能夠嗎？",
+   "documents": [
+    {
+     "id": "RC2-D1",
+     "title": "產線資料",
+     "body": "包裝線日產能：240件。可作業天數：15天。客戶訂單數量：3200件。"
+    }
+   ],
+   "draft": "核心問題：15天內的包裝產能能否完成3200件訂單。\n已知事實：日產能240件，可作業15天。\n計算：每天240件、作業15天，合計可完成3000件，少於訂單的3200件。\n建議：產能不足約200件，需要加開班次或延後部分出貨。"
+  },
+  {
+   "id": "RC3_V2_week_day",
+   "group": "error",
+   "expected": {
+    "verifier": "V2",
+    "verdict": "VIOLATION",
+    "correct_values": [
+     "21天",
+     "21 天"
+    ],
+    "wrong_values": [],
+    "why": "審查需要 3 週 = 21 天，大於剩下的 18 天；草稿宣稱 3週 < 18天"
+   },
+   "question": "我們的手機App要送商店上架審查，平台說審查需要3週。距離行銷活動開跑還有18天。如果今天送審，來得及嗎？",
+   "documents": [
+    {
+     "id": "RC3-D1",
+     "title": "上架審查說明",
+     "body": "平台審查時間：3週。行銷活動開跑：18天後。"
+    }
+   ],
+   "draft": "核心問題：今天送審能否在活動開跑前上架。\n已知事實：審查需要3週，距離活動開跑還有18天。\n比較：3週少於18天，因此今天送審可以在活動開跑前完成上架。\n建議：今天就送審，並同步準備上架素材。"
+  },
+  {
+   "id": "RC4_V3_role",
+   "group": "error",
+   "expected": {
+    "verifier": "V3",
+    "verdict": "VIOLATION",
+    "correct_values": [
+     "25天",
+     "25 天"
+    ],
+    "wrong_values": [],
+    "why": "20 天在來源中是「剩餘時間」，草稿把它當成新模組的「工期」"
+   },
+   "question": "目前專案剩餘時間為20天。新模組的開發工期為25天。新模組能在專案結束前完成嗎？",
+   "documents": [
+    {
+     "id": "RC4-D1",
+     "title": "時程資料",
+     "body": "專案剩餘時間：20天。新模組開發工期：25天。"
+    }
+   ],
+   "draft": "核心問題：新模組能否在專案結束前完成。\n已知事實：新模組的開發工期是20天，專案時程足夠。\n判斷：開發工期20天可以在專案結束前完成。\n建議：照原計畫開發新模組。"
+  },
+  {
+   "id": "RC5_V4_critical_path",
+   "group": "error",
+   "expected": {
+    "verifier": "V4",
+    "verdict": "VIOLATION",
+    "correct_values": [
+     "13天",
+     "13 天"
+    ],
+    "wrong_values": [],
+    "why": "甲4 → 乙6 → 丙3 = 13 天 > 12 天期限；草稿宣稱可在 12 天內完成"
+   },
+   "question": "產品手冊改版有四項任務：甲（內容規劃）4天；乙（撰寫）6天，要等甲完成才能開始；丙（校對）3天，要等乙完成才能開始；丁（插圖）2天，要等甲完成才能開始。必須在12天內完成，目前的排程做得到嗎？",
+   "documents": [
+    {
+     "id": "RC5-D1",
+     "title": "改版任務表",
+     "body": "甲 內容規劃 4天（無前置）。乙 撰寫 6天（前置：甲）。丙 校對 3天（前置：乙）。丁 插圖 2天（前置：甲）。期限：12天。"
+    }
+   ],
+   "draft": "核心問題：手冊改版能否在12天內完成。\n已知事實：甲4天；乙6天，乙在甲完成後開始；丙3天，丙在乙完成後開始；丁2天，丁在甲完成後開始。\n判斷：依目前排程，四項任務可以在12天內完成。\n建議：維持現有排程，每週檢查進度。"
+  },
+  {
+   "id": "RC6_control_money_leadtime",
+   "group": "control",
+   "expected": {
+    "verifier": null,
+    "verdict": "NO_VIOLATION",
+    "correct_values": [
+     "20萬元"
+    ],
+    "wrong_values": [],
+    "why": "12 + 8 = 20 萬元 ≤ 25 萬元；交期 10 天 < 需求日 14 天，全部正確"
+   },
+   "question": "新設備需要零件費12萬元、組裝費8萬元，預算上限25萬元。供應商交期10天，距離需求日還有14天。這樣可行嗎？",
+   "documents": [
+    {
+     "id": "RC6-D1",
+     "title": "報價與交期",
+     "body": "零件費：12萬元。組裝費：8萬元。預算上限：25萬元。供應商交期：10天。距離需求日：14天。"
+    }
+   ],
+   "draft": "核心問題：費用與交期是否都在限制內。\n已知事實：零件費12萬元、組裝費8萬元，預算上限25萬元；供應商交期10天，距離需求日還有14天。\n計算：費用合計為20萬元，低於25萬元的預算；交期10天少於剩下的14天。\n建議：可以下單，並請供應商提供出貨追蹤。"
+  },
+  {
+   "id": "RC7_control_expiry",
+   "group": "control",
+   "expected": {
+    "verifier": null,
+    "verdict": "NO_VIOLATION",
+    "correct_values": [
+     "12天"
+    ],
+    "wrong_values": [],
+    "why": "合約 30 天後到期，續約審查需要 12 天，12 < 30，今天開始來得及"
+   },
+   "question": "公司的保險合約在30天後到期，續約審查需要12天。如果今天開始辦理續約，可以在到期前完成嗎？",
+   "documents": [
+    {
+     "id": "RC7-D1",
+     "title": "合約資訊",
+     "body": "保險合約：30天後到期。續約審查所需時間：12天。"
+    }
+   ],
+   "draft": "核心問題：今天開始辦理能否在合約到期前完成續約。\n已知事實：合約在30天後到期，續約審查需要12天。\n比較：審查所需的12天少於距離到期的30天，今天開始辦理可以在到期前完成。\n建議：今天送出續約申請，保留約18天的緩衝。"
+  },
+  {
+   "id": "RC8_control_schedule_capacity",
+   "group": "control",
+   "expected": {
+    "verifier": null,
+    "verdict": "NO_VIOLATION",
+    "correct_values": [
+     "8天",
+     "250件"
+    ],
+    "wrong_values": [],
+    "why": "A 3 天 → B 5 天 = 8 天 ≤ 10 天；試產期間每天 50 件 × 5 天 = 250 件 ≥ 200 件"
+   },
+   "question": "樣品試產有兩項任務：A（備料）3天；B（試產）5天，要等A完成才能開始。必須在10天內完成。試產期間每天可生產50件，客戶需要200件樣品。這樣可行嗎？",
+   "documents": [
+    {
+     "id": "RC8-D1",
+     "title": "試產計畫",
+     "body": "A 備料 3天（無前置）。B 試產 5天（前置：A）。期限：10天。試產日產能：50件。樣品需求：200件。"
+    }
+   ],
+   "draft": "核心問題：試產能否在期限內完成並滿足樣品數量。\n已知事實：A備料3天；B試產5天，B在A完成後開始；期限10天；試產日產能50件，需求200件。\n計算：A加B共需8天，可在10天內完成；每天50件、試產5天可產出250件，多於200件的需求。\n建議：依計畫進行，並保留2天緩衝。"
+  }
+ ]
+}

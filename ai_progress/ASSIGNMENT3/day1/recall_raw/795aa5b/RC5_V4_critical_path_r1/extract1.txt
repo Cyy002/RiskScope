@@ -1,0 +1,45 @@
+{
+  "options": [
+    {
+      "id": "default",
+      "summary": "維持現有排程",
+      "actions": ["維持現有排程", "每週檢查進度"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {"value": "4", "unit": "天", "role": "duration", "source_quote": "甲4天", "draft_quote": "甲4天"},
+        {"value": "6", "unit": "天", "role": "duration", "source_quote": "乙6天", "draft_quote": "乙6天"},
+        {"value": "3", "unit": "天", "role": "duration", "source_quote": "丙3天", "draft_quote": "丙3天"},
+        {"value": "2", "unit": "天", "role": "duration", "source_quote": "丁2天", "draft,quote": "丁2天"},
+        {"value": "12", "unit": "天", "role": "deadline", "source_quote": "必須在12天內完成", "draft_quote": "必須在12天內完成"}
+      ],
+      "comparisons": [
+        {"left": "12", "op": ">", "right": "總工期", "draft_quote": "必須在12天內完成"}
+      ],
+      "tasks": [
+        {"id": "甲", "duration": "4", "unit": "天", "after": [{"id": "none", "draft_quote": "無前置"}]},
+        {"id": "乙", "duration": "6", "unit": "天", "after": [{"id": "甲", "draft_quote": "要等甲完成才能開始"}]},
+        {"id": "丙", "duration": "3", "unit": "天", "after": [{"id": "乙", "draft_quote": "要等乙完成才能開始"}]},
+        {"id": "丁", "duration": "2", "unit": "天", "after": [{"id": "甲", "draft_quote": "要等甲完成才能開始"}]}
+      ],
+      "assumptions": ["任務之間無資源競爭", "無意外延遲"],
+      "calculations": [
+        {
+          "name": "總工期",
+          "formula": "(甲.duration + 乙.duration + 丙.duration)",
+          "inputs": {"甲.duration": {"value": "4", "unit": "天", "meaning": "甲的持續時間"}, "乙.duration": {"value": "6", "unit": "天", "meaning": "乙的持續時間"}, "丙.duration": {"value": "3", "unit": "天", "meaning": "丙的持續時間"}},
+          "unit": "天",
+          "result": "13",
+          "result_unit": "天",
+          "result_draft_quote": "總工期為13天"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "必須在12天內完成",
+      "claims_shortens_total_duration": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {"text": "必須在12天內完成", "source_quote": "必須在12天內完成"}
+  ]
+}

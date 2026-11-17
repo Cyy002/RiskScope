@@ -1,0 +1,165 @@
+{
+ "case": "RC4_V3_role",
+ "wall_s": 23.71,
+ "error": null,
+ "outcome": {
+  "status": "no_violation",
+  "final_text": "核心問題：新模組能否在專案結束前完成。\n已知事實：新模組的開發工期是20天，專案時程足夠。\n判斷：開發工期20天可以在專案結束前完成。\n建議：照原計畫開發新模組。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 0,
+  "llm_calls": 1,
+  "elapsed_s": 23.707,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 2,
+     "VIOLATION": 0,
+     "UNKNOWN": 4
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [],
+  "stop_reason": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 23.7,
+   "status": "success",
+   "out_chars": 1479,
+   "raw_file": "extract1.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "default",
+     "claim": "方案 default 的比較聲稱：20 < 25",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "前專案剩餘時間為",
+       "value": "20天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC4-D1",
+       "label": "",
+       "value": "20天",
+       "ref": "q3"
+      },
+      {
+       "source_id": "user_turn_1",
+       "label": "模組的開發工期為",
+       "value": "25天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC4-D1",
+       "label": "",
+       "value": "25天",
+       "ref": "q4"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 20天 的角色是 remaining_time",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "前專案剩餘時間為",
+       "value": "20天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC4-D1",
+       "label": "",
+       "value": "20天",
+       "ref": "q3"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 25天 的角色是 lead_time",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "模組的開發工期為",
+       "value": "25天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC4-D1",
+       "label": "",
+       "value": "25天",
+       "ref": "q4"
+      },
+      {
+       "draft_support": false
+      }
+     ]
+    },
+    {
+     "verifier": "V4",
+     "option_id": "default",
+     "claim": "方案 default 的關鍵路徑／期限可行性",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "missing_predecessor": "project_end",
+       "task_id": "new_module"
+      }
+     ]
+    },
+    {
+     "verifier": "V5",
+     "option_id": "default",
+     "claim": "方案自述假設「開發工期為20天」疑似涉及放寬約束「專案剩餘時間為20天」",
+     "verdict": "UNKNOWN",
+     "reason_code": "OUT_OF_SCOPE",
+     "evidence": [
+      {
+       "assumption": "開發工期為20天",
+       "hard_constraint": "專案剩餘時間為20天",
+       "hard_constraint_status": "has_source"
+      }
+     ]
+    },
+    {
+     "verifier": "V5",
+     "option_id": "default",
+     "claim": "方案自述假設「開發工期為20天」疑似涉及放寬約束「新模組開發工期為25天」",
+     "verdict": "UNKNOWN",
+     "reason_code": "OUT_OF_SCOPE",
+     "evidence": [
+      {
+       "assumption": "開發工期為20天",
+       "hard_constraint": "新模組開發工期為25天",
+       "hard_constraint_status": "has_source"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
