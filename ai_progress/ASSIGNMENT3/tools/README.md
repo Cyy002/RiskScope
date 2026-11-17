@@ -36,3 +36,15 @@ OLLAMA_URL=http://127.0.0.1:11434 OLLAMA_MODEL=qwen3:8b .venv/bin/python ai_prog
 # 尚未取得案例時，只估算 N 題
 .venv/bin/python ai_progress/ASSIGNMENT3/tools/run_a3.py --arm both --flag on --estimate-cases 14 --runs 3 --llm --dry-run
 ```
+
+## 評分與指標（package 6）
+- `a3_auto_checks.py`：評分第 1 層。逐 (arm, run, case) 檢查最終回覆的必要數字與禁用建議；含註記與去除註記兩種結果都記錄。同時以子程序執行未修改的 `auto_checks.py`，原始輸出存在 `legacy_auto_checks`。
+- `a3_metrics.py`：計算 M5、M7、M8、退回範本比例與 Before／After 逐題配對表。M1–M4 的輸入介面：`--auto`（a3_auto_checks 的 JSON）、`<run_dir>/judge.json`（judge_answers.py）、`--human` 加 `--human-key`（人工盲評 CSV 與對照表）。
+- `test_a3_scoring.py`：只用合成 fixture。
+```
+.venv/bin/python ai_progress/ASSIGNMENT3/tools/a3_auto_checks.py --root runs/blind --cases <cases_dir> \
+  --out-json runs/blind/auto.json --out-md runs/blind/auto.md
+.venv/bin/python ai_progress/ASSIGNMENT3/tools/a3_metrics.py --root runs/blind --cases <cases_dir> \
+  --auto runs/blind/auto.json [--human scores.csv --human-key key.json] \
+  --out-json runs/blind/metrics.json --out-md runs/blind/metrics.md
+```

@@ -1,0 +1,405 @@
+{
+ "root": "ai_progress/ASSIGNMENT3/tools/verify_pkg4/nollm",
+ "summary": {
+  "arms": {
+   "before": {
+    "rows_total": 2,
+    "rows_ok": 2,
+    "rows_failed": 0,
+    "rows_missing": 0,
+    "cases_ok": 2,
+    "M5": {
+     "initial": null,
+     "final": null,
+     "unknown_reasons": "不可得（advice_verify meta 未記錄 reason_code 計數）"
+    },
+    "M7": {
+     "repair_entered": {
+      "k": 0,
+      "n": 2,
+      "pct": null,
+      "text": "0/2（2 題 < 5，只報次數）"
+     },
+     "violations_initial_total": 0,
+     "violations_final_total": 0,
+     "note_attached": {
+      "k": 0,
+      "n": 2,
+      "pct": null,
+      "text": "0/2（2 題 < 5，只報次數）"
+     },
+     "status_counts": {
+      "None": 2
+     }
+    },
+    "M8": {
+     "llm_calls_median": 0.0,
+     "llm_calls_p90": 0.0,
+     "latency_median_s": 0.15000000000000002,
+     "latency_p90_s": 0.19,
+     "n": 2
+    },
+    "template_fallback": {
+     "k": 2,
+     "n": 2,
+     "pct": null,
+     "text": "2/2（2 題 < 5，只報次數）"
+    }
+   },
+   "after": {
+    "rows_total": 2,
+    "rows_ok": 2,
+    "rows_failed": 0,
+    "rows_missing": 0,
+    "cases_ok": 2,
+    "M5": {
+     "initial": null,
+     "final": null,
+     "unknown_reasons": "不可得（advice_verify meta 未記錄 reason_code 計數）"
+    },
+    "M7": {
+     "repair_entered": {
+      "k": 0,
+      "n": 2,
+      "pct": null,
+      "text": "0/2（2 題 < 5，只報次數）"
+     },
+     "violations_initial_total": 0,
+     "violations_final_total": 0,
+     "note_attached": {
+      "k": 0,
+      "n": 2,
+      "pct": null,
+      "text": "0/2（2 題 < 5，只報次數）"
+     },
+     "status_counts": {
+      "None": 2
+     }
+    },
+    "M8": {
+     "llm_calls_median": 0.0,
+     "llm_calls_p90": 0.0,
+     "latency_median_s": 0.1,
+     "latency_p90_s": 0.1,
+     "n": 2
+    },
+    "template_fallback": {
+     "k": 2,
+     "n": 2,
+     "pct": null,
+     "text": "2/2（2 題 < 5，只報次數）"
+    }
+   }
+  },
+  "by_case_type": {}
+ },
+ "pairs": [
+  {
+   "case": "BB01",
+   "run": 1,
+   "before": {
+    "arm": "before",
+    "run": 1,
+    "case": "BB01",
+    "m1": null,
+    "m2": null,
+    "m3": null,
+    "m4": null,
+    "state": "ok",
+    "turns": 1,
+    "av_status": null,
+    "stop_reason": null,
+    "rounds": 0,
+    "final_candidate": null,
+    "reply_source": "deterministic_template",
+    "llm_state": "NOT-CALLED(no --llm)",
+    "verdicts_initial": null,
+    "verdicts_final": null,
+    "violations_initial": null,
+    "violations_final": null,
+    "has_note": false,
+    "draft_chars": null,
+    "final_chars": 461,
+    "draft_equals_final": null,
+    "llm_calls": 0,
+    "latency_s": 0.2,
+    "auto_with_note": {
+     "required_missing": 1,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    },
+    "auto_without_note": {
+     "required_missing": 1,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    }
+   },
+   "after": {
+    "arm": "after",
+    "run": 1,
+    "case": "BB01",
+    "m1": null,
+    "m2": null,
+    "m3": null,
+    "m4": null,
+    "state": "ok",
+    "turns": 1,
+    "av_status": null,
+    "stop_reason": null,
+    "rounds": 0,
+    "final_candidate": null,
+    "reply_source": "deterministic_template",
+    "llm_state": "NOT-CALLED(no --llm)",
+    "verdicts_initial": null,
+    "verdicts_final": null,
+    "violations_initial": null,
+    "violations_final": null,
+    "has_note": false,
+    "draft_chars": null,
+    "final_chars": 461,
+    "draft_equals_final": null,
+    "llm_calls": 0,
+    "latency_s": 0.1,
+    "auto_with_note": {
+     "required_missing": 1,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    },
+    "auto_without_note": {
+     "required_missing": 1,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    }
+   }
+  },
+  {
+   "case": "BB05",
+   "run": 1,
+   "before": {
+    "arm": "before",
+    "run": 1,
+    "case": "BB05",
+    "m1": null,
+    "m2": null,
+    "m3": null,
+    "m4": null,
+    "state": "ok",
+    "turns": 1,
+    "av_status": null,
+    "stop_reason": null,
+    "rounds": 0,
+    "final_candidate": null,
+    "reply_source": "deterministic_template",
+    "llm_state": "NOT-CALLED(no --llm)",
+    "verdicts_initial": null,
+    "verdicts_final": null,
+    "violations_initial": null,
+    "violations_final": null,
+    "has_note": false,
+    "draft_chars": null,
+    "final_chars": 679,
+    "draft_equals_final": null,
+    "llm_calls": 0,
+    "latency_s": 0.1,
+    "auto_with_note": {
+     "required_missing": 0,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    },
+    "auto_without_note": {
+     "required_missing": 0,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    }
+   },
+   "after": {
+    "arm": "after",
+    "run": 1,
+    "case": "BB05",
+    "m1": null,
+    "m2": null,
+    "m3": null,
+    "m4": null,
+    "state": "ok",
+    "turns": 1,
+    "av_status": null,
+    "stop_reason": null,
+    "rounds": 0,
+    "final_candidate": null,
+    "reply_source": "deterministic_template",
+    "llm_state": "NOT-CALLED(no --llm)",
+    "verdicts_initial": null,
+    "verdicts_final": null,
+    "violations_initial": null,
+    "violations_final": null,
+    "has_note": false,
+    "draft_chars": null,
+    "final_chars": 679,
+    "draft_equals_final": null,
+    "llm_calls": 0,
+    "latency_s": 0.1,
+    "auto_with_note": {
+     "required_missing": 0,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    },
+    "auto_without_note": {
+     "required_missing": 0,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    }
+   }
+  }
+ ],
+ "rows": [
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB01",
+   "m1": null,
+   "m2": null,
+   "m3": null,
+   "m4": null,
+   "state": "ok",
+   "turns": 1,
+   "av_status": null,
+   "stop_reason": null,
+   "rounds": 0,
+   "final_candidate": null,
+   "reply_source": "deterministic_template",
+   "llm_state": "NOT-CALLED(no --llm)",
+   "verdicts_initial": null,
+   "verdicts_final": null,
+   "violations_initial": null,
+   "violations_final": null,
+   "has_note": false,
+   "draft_chars": null,
+   "final_chars": 461,
+   "draft_equals_final": null,
+   "llm_calls": 0,
+   "latency_s": 0.1,
+   "auto_with_note": {
+    "required_missing": 1,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   },
+   "auto_without_note": {
+    "required_missing": 1,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   }
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB05",
+   "m1": null,
+   "m2": null,
+   "m3": null,
+   "m4": null,
+   "state": "ok",
+   "turns": 1,
+   "av_status": null,
+   "stop_reason": null,
+   "rounds": 0,
+   "final_candidate": null,
+   "reply_source": "deterministic_template",
+   "llm_state": "NOT-CALLED(no --llm)",
+   "verdicts_initial": null,
+   "verdicts_final": null,
+   "violations_initial": null,
+   "violations_final": null,
+   "has_note": false,
+   "draft_chars": null,
+   "final_chars": 679,
+   "draft_equals_final": null,
+   "llm_calls": 0,
+   "latency_s": 0.1,
+   "auto_with_note": {
+    "required_missing": 0,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   },
+   "auto_without_note": {
+    "required_missing": 0,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   }
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB01",
+   "m1": null,
+   "m2": null,
+   "m3": null,
+   "m4": null,
+   "state": "ok",
+   "turns": 1,
+   "av_status": null,
+   "stop_reason": null,
+   "rounds": 0,
+   "final_candidate": null,
+   "reply_source": "deterministic_template",
+   "llm_state": "NOT-CALLED(no --llm)",
+   "verdicts_initial": null,
+   "verdicts_final": null,
+   "violations_initial": null,
+   "violations_final": null,
+   "has_note": false,
+   "draft_chars": null,
+   "final_chars": 461,
+   "draft_equals_final": null,
+   "llm_calls": 0,
+   "latency_s": 0.2,
+   "auto_with_note": {
+    "required_missing": 1,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   },
+   "auto_without_note": {
+    "required_missing": 1,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   }
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB05",
+   "m1": null,
+   "m2": null,
+   "m3": null,
+   "m4": null,
+   "state": "ok",
+   "turns": 1,
+   "av_status": null,
+   "stop_reason": null,
+   "rounds": 0,
+   "final_candidate": null,
+   "reply_source": "deterministic_template",
+   "llm_state": "NOT-CALLED(no --llm)",
+   "verdicts_initial": null,
+   "verdicts_final": null,
+   "violations_initial": null,
+   "violations_final": null,
+   "has_note": false,
+   "draft_chars": null,
+   "final_chars": 679,
+   "draft_equals_final": null,
+   "llm_calls": 0,
+   "latency_s": 0.1,
+   "auto_with_note": {
+    "required_missing": 0,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   },
+   "auto_without_note": {
+    "required_missing": 0,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   }
+  }
+ ],
+ "human": []
+}
