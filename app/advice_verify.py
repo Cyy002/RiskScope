@@ -74,6 +74,7 @@ imports (read-only use of) app.ledger / app.binding, per the task's
 authorized-reuse list.
 """
 from __future__ import annotations
+import json
 import re
 from decimal import Decimal
 
@@ -341,11 +342,98 @@ def _check_hard_constraint(hc, path, errors, haystack):
     return {**hc, 'has_source': has_source, 'status': 'has_source' if has_source else 'model_asserted'}
 
 
+#: Per-option item lists whose entries are validated (and, when malformed,
+#: dropped) one by one -- package 2b "item-level fail-closed".
+_ITEM_LIST_FIELDS = ('quantities', 'comparisons', 'tasks', 'calculations', 'modifies_tasks')
+
+
+def _split_option_errors(opt, path):
+    """Runs the unchanged _check_option() on one option and partitions its
+    error strings into (option_level_errors, {(list_name, index): [errors]}).
+    An error belongs to an item when its path starts with
+    `{path}.{list_name}[{index}]`; everything else (missing/mistyped
+    option-level field, a list field that is not an array at all) is
+    option-level and invalidates the whole option."""
+    errors = []
+    _check_option(opt, path, errors)
+    item_re = re.compile(re.escape(path) + r'\.(' + '|'.join(_ITEM_LIST_FIELDS) + r')\[(\d+)\]')
+    option_level, per_item = [], {}
+    for e in errors:
+        m = item_re.match(e)
+        if m:
+            per_item.setdefault((m.group(1), int(m.group(2))), []).append(e)
+        else:
+            option_level.append(e)
+    return option_level, per_item
+
+
+def _clean_option(opt, path, per_item, dropped):
+    """Returns a shallow copy of `opt` with every malformed item removed
+    from its item lists, appending one dropped_items record per removal.
+    CPM integrity rule: V4 recomputes a critical path over the option's
+    COMPLETE task set, so a partial set could silently produce a wrong
+    total. If any tasks[] entry is dropped, ALL of that option's tasks and
+    modifies_tasks are dropped; if any modifies_tasks[] entry is dropped,
+    all of its modifies_tasks are dropped (V4 then sees no data and can
+    only emit UNKNOWN / no record -- never a verdict built on partial
+    data)."""
+    cleaned = dict(opt)
+    for name in _ITEM_LIST_FIELDS:
+        items = opt.get(name)
+        kept = []
+        for i, item in enumerate(items):
+            errs = per_item.get((name, i))
+            if errs:
+                dropped.append({'path': f'{path}.{name}[{i}]', 'reason': '；'.join(errs)})
+            else:
+                kept.append(item)
+        cleaned[name] = kept
+    cascade = []
+    if any(k[0] == 'tasks' for k in per_item):
+        cascade = [('tasks', '同方案有任務被丟棄，要徑計算需要完整任務集合'),
+                   ('modifies_tasks', '同方案有任務被丟棄，要徑計算需要完整任務集合')]
+    elif any(k[0] == 'modifies_tasks' for k in per_item):
+        cascade = [('modifies_tasks', '同方案有 modifies_tasks 項目被丟棄，調整後要徑需要完整調整集合')]
+    for name, reason in cascade:
+        for i, item in enumerate(opt.get(name)):
+            if (name, i) not in per_item:
+                dropped.append({'path': f'{path}.{name}[{i}]', 'reason': reason})
+        cleaned[name] = []
+    return cleaned
+
+
 def validate_extraction(obj, question='', documents=None):
     """Validates the extraction JSON shape (see module docstring for the
-    full current schema). Returns {'valid': bool, 'errors': [str,...],
-    'options': obj.get('options', []) (pass-through, unmodified),
-    'hard_constraints': [each hard_constraint dict + 'has_source'/'status']}.
+    full current schema).
+
+    Package 2b -- item-level fail-closed. Only two conditions make the
+    extraction STRUCTURALLY invalid as a whole: `obj` is not a JSON object,
+    or `options` is not an array. Every other problem only drops the
+    smallest enclosing item:
+      - an options[i] entry that is not an object or has a missing/mistyped
+        option-level field (id/summary/actions/claims_feasible/assumptions,
+        a non-array item list, a bad claims_* value) -> that option is
+        dropped;
+      - a malformed quantities/comparisons/tasks/calculations/modifies_tasks
+        entry -> only that entry is dropped (see _clean_option() for the
+        tasks/modifies_tasks completeness cascade);
+      - a malformed hard_constraints[i] -> that constraint is dropped; a
+        non-array hard_constraints -> treated as [] (recorded as dropped).
+    Dropped items never reach any verifier, so they can never produce a
+    verdict. Each drop is recorded in `dropped_items` as {'path','reason'}.
+
+    Returns {
+      'valid': bool -- STRICT (unchanged meaning): True only when there
+               were no errors at all (nothing dropped);
+      'structurally_valid': bool -- the package-2b gate described above;
+      'errors': [str,...] -- every problem found, dropped or not;
+      'dropped_items': [{'path','reason'},...];
+      'input_option_count': int -- len(options) before dropping;
+      'options': the options that survived (the original list object,
+                 unmodified, when nothing was dropped; otherwise cleaned
+                 shallow copies -- `obj` itself is never mutated);
+      'hard_constraints': [each surviving hard_constraint dict +
+                           'has_source'/'status']}.
 
     hard_constraints classification (task requirement): a constraint's
     `source_quote` counts as "has_source" only when it is literally
@@ -354,30 +442,126 @@ def validate_extraction(obj, question='', documents=None):
     it is marked 'model_asserted'. Callers (V5) must never treat a
     'model_asserted' constraint as grounding evidence for a VIOLATION.
 
-    Never guesses a missing/malformed field: every problem becomes one
-    entry in `errors`, and `valid` is False whenever `errors` is non-empty.
-    Does not mutate `obj`."""
+    Never guesses a missing/malformed field."""
     documents = documents or []
     if not isinstance(obj, dict):
-        return {'valid': False, 'errors': ['extraction JSON 必須是物件'], 'options': [], 'hard_constraints': []}
-    errors = []
+        return {'valid': False, 'structurally_valid': False, 'errors': ['extraction JSON 必須是物件'],
+                'dropped_items': [], 'input_option_count': 0, 'options': [], 'hard_constraints': []}
+    errors, dropped = [], []
     options = obj.get('options')
     if not isinstance(options, list):
-        errors.append('options: 缺少欄位或型別不是陣列')
-        options = []
+        return {'valid': False, 'structurally_valid': False, 'errors': ['options: 缺少欄位或型別不是陣列'],
+                'dropped_items': [], 'input_option_count': 0, 'options': [], 'hard_constraints': []}
+    surviving, any_drop = [], False
     for i, opt in enumerate(options):
-        _check_option(opt, f'options[{i}]', errors)
+        path = f'options[{i}]'
+        option_level, per_item = _split_option_errors(opt, path)
+        errors += option_level + [e for errs in per_item.values() for e in errs]
+        if option_level:
+            dropped.append({'path': path, 'reason': '；'.join(option_level)})
+            any_drop = True
+            continue
+        if per_item:
+            surviving.append(_clean_option(opt, path, per_item, dropped))
+            any_drop = True
+        else:
+            surviving.append(opt)
     hcs = obj.get('hard_constraints')
     if not isinstance(hcs, list):
         errors.append('hard_constraints: 缺少欄位或型別不是陣列')
+        dropped.append({'path': 'hard_constraints', 'reason': 'hard_constraints: 缺少欄位或型別不是陣列'})
         hcs = []
     doc_texts = [
         _normalize_for_match(d.get('body') or d.get('excerpt') or '')
         for d in documents if isinstance(d, dict)
     ]
     haystack = _normalize_for_match(question) + '\n' + '\n'.join(doc_texts)
-    checked_hcs = [_check_hard_constraint(hc, f'hard_constraints[{i}]', errors, haystack) for i, hc in enumerate(hcs)]
-    return {'valid': len(errors) == 0, 'errors': errors, 'options': options, 'hard_constraints': checked_hcs}
+    checked_hcs = []
+    for i, hc in enumerate(hcs):
+        hc_errors = []
+        checked = _check_hard_constraint(hc, f'hard_constraints[{i}]', hc_errors, haystack)
+        if hc_errors:
+            errors += hc_errors
+            dropped.append({'path': f'hard_constraints[{i}]', 'reason': '；'.join(hc_errors)})
+        else:
+            checked_hcs.append(checked)
+    return {'valid': len(errors) == 0, 'structurally_valid': True, 'errors': errors,
+            'dropped_items': dropped, 'input_option_count': len(options),
+            'options': surviving if any_drop else options, 'hard_constraints': checked_hcs}
+
+
+# ---------------------------------------------------------------------------
+# Raw extraction-output parsing (package 2b; pure text handling, no model)
+# ---------------------------------------------------------------------------
+_THINK_BLOCK_RE = re.compile(r'<think\b[^>]*>.*?</think\s*>', re.S | re.I)
+_FENCE_RE = re.compile(r'```[ \t]*(?:json)?[ \t]*\r?\n?(.*?)```', re.S | re.I)
+
+
+def _top_level_object_spans(text):
+    """Yields (start, end) of every brace-balanced top-level {...} span in
+    `text`, in order. String-aware (braces inside JSON string literals,
+    including escaped quotes, are ignored). An unbalanced trailing span
+    (e.g. truncated output) is never yielded."""
+    depth, start, in_str, esc = 0, None, False, False
+    for i, ch in enumerate(text):
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == '\\':
+                esc = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"' and depth > 0:
+            in_str = True
+        elif ch == '{':
+            if depth == 0:
+                start = i
+            depth += 1
+        elif ch == '}' and depth > 0:
+            depth -= 1
+            if depth == 0:
+                yield start, i + 1
+
+
+def parse_extraction_output(raw):
+    """Turns a model's raw extraction reply into a JSON object without ever
+    guessing content. Steps: (1) remove every <think>...</think> block;
+    (2) if markdown code fences are present, search the fenced bodies
+    first (in order), then the whole remaining text; (3) in each searched
+    text, take the first brace-balanced top-level {...} span that parses
+    as a JSON object. A reply whose whole body is a JSON array/scalar is
+    reported as failure_kind 'schema' ("not an object").
+
+    Returns {'obj': dict|None, 'failure_kind': None|'json_parse'|'schema',
+             'detail': str|None}."""
+    if not isinstance(raw, str):
+        return {'obj': None, 'failure_kind': 'json_parse', 'detail': '抽取輸出不是字串'}
+    text = _THINK_BLOCK_RE.sub('', raw).strip()
+    if not text:
+        return {'obj': None, 'failure_kind': 'json_parse', 'detail': '移除 <think> 區塊後為空'}
+    fenced = [m.group(1) for m in _FENCE_RE.finditer(text)]
+    for candidate in fenced + [text]:
+        stripped = candidate.strip()
+        if stripped[:1] == '[':
+            try:
+                whole = json.loads(stripped)
+            except ValueError:
+                whole = None
+            if whole is not None and not isinstance(whole, dict):
+                return {'obj': None, 'failure_kind': 'schema', 'detail': 'extraction JSON 必須是物件（收到陣列）'}
+        for s, e in _top_level_object_spans(candidate):
+            try:
+                obj = json.loads(candidate[s:e])
+            except ValueError:
+                continue
+            if isinstance(obj, dict):
+                return {'obj': obj, 'failure_kind': None, 'detail': None}
+    has_open = '{' in text
+    detail = ('找不到可解析的完整頂層 JSON 物件（括號未閉合，可能被截斷）'
+              if has_open and not any(True for _ in _top_level_object_spans(text))
+              else '找不到可解析的完整頂層 JSON 物件')
+    return {'obj': None, 'failure_kind': 'json_parse', 'detail': detail}
 
 
 # ---------------------------------------------------------------------------
@@ -1058,23 +1242,32 @@ def verify_advice(extraction, question='', documents=None, draft_text=''):
     package-1 callers) is the model's original free-form draft reply the
     extraction was itself derived from -- see _draft_supports() and the
     module docstring for why some VIOLATIONs require it. Returns:
-      {'valid_extraction': bool, 'validation_errors': [...],
+      {'valid_extraction': bool, 'failure_kind': None|'schema',
+       'validation_errors': [...], 'dropped_items': [{'path','reason'}...],
        'hard_constraints': [...annotated with has_source/status...],
        'results': [verdict dicts...], 'summary': summarize(...)}
-    Never calls a model; never mutates its arguments. When the extraction
-    fails schema validation, no verifier runs at all (fail-closed, same
-    philosophy app/chat.py's M7 already uses) -- `results` is empty and
-    `summary` reflects zero checks."""
+    Never calls a model; never mutates its arguments.
+
+    Package 2b: the whole extraction is invalid (no verifier runs at all,
+    `results` empty, failure_kind 'schema') only when validate_extraction()
+    reports it STRUCTURALLY invalid (not an object / options not an array)
+    or when options[] was non-empty but every option had to be dropped
+    (nothing left to verify). Otherwise V1-V5 run on the surviving,
+    cleaned options only -- dropped items never produce a verdict --
+    and `validation_errors`/`dropped_items` list what was removed."""
     documents = documents or []
     validation = validate_extraction(extraction, question, documents)
-    if not validation['valid']:
-        return {'valid_extraction': False, 'validation_errors': validation['errors'],
+    all_dropped = validation['input_option_count'] > 0 and not validation['options']
+    if not validation['structurally_valid'] or all_dropped:
+        return {'valid_extraction': False, 'failure_kind': 'schema',
+                'validation_errors': validation['errors'], 'dropped_items': validation['dropped_items'],
                 'hard_constraints': [], 'results': [], 'summary': summarize([])}
     ldg = ledger_mod.build_ledger([question or ''], documents)
     results = []
     for option in validation['options']:
         results += verify_option(option, ldg, validation['hard_constraints'], question, documents, draft_text)
-    return {'valid_extraction': True, 'validation_errors': [],
+    return {'valid_extraction': True, 'failure_kind': None,
+            'validation_errors': validation['errors'], 'dropped_items': validation['dropped_items'],
             'hard_constraints': validation['hard_constraints'],
             'results': results, 'summary': summarize(results)}
 

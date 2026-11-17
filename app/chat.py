@@ -1739,6 +1739,28 @@ def _advice_verify_skip_outcome(reason, draft_text):
             'per_round': [], 'final_candidate': 'original'}
 
 
+#: Package 2b diagnostic limits (flag-on 'advice_verify' meta only).
+_ADVICE_DIAG_MAX_ITEMS = 10
+_ADVICE_DIAG_RAW_CHARS = 2000
+
+
+def _advice_verify_diag_fields(outcome, include_raw):
+    """Package 2b: the diagnostic part of the 'advice_verify' meta.
+    `extraction_failure` (failure_kind json_parse/schema/llm_error, first
+    10 validation_errors, detail) and `dropped_items` (first 10) go to both
+    result_json and the HTTP response; the raw extraction output head
+    (first 2000 chars) is persisted ONLY in result_json (include_raw=True),
+    never returned to the client."""
+    fields = {}
+    failure = outcome.get('extraction_failure')
+    if failure:
+        fields['extraction_failure'] = dict(failure) if include_raw else {
+            k: v for k, v in failure.items() if k not in ('raw_output_head',)}
+    if outcome.get('dropped_items'):
+        fields['dropped_items'] = list(outcome['dropped_items'])
+    return fields
+
+
 def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_text):
     """The full extract -> verify -> (limited repair)* -> downgrade pipeline
     (task sections B/4/5). Never called unless config.RS_ADVICE_VERIFY is
@@ -1776,6 +1798,11 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
     start = time.monotonic()
     llm_calls = 0
     per_round = []
+    # Package 2b diagnostics: the most recent failed extraction attempt
+    # (any round) and every item validate_extraction() dropped (first
+    # _ADVICE_DIAG_MAX_ITEMS). Both only ever reach the flag-on
+    # 'advice_verify' meta -- see chat_turn().
+    diag_state = {'extraction_failure': None, 'dropped_items': []}
 
     def budget_left():
         return config.ADVICE_BUDGET_SECONDS - (time.monotonic() - start)
@@ -1788,20 +1815,38 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
         llm_calls += 1
         return call_ollama(prompt, timeout=budget_left())
 
-    def extract_and_verify(text):
+    def record_failure(round_index, failure_kind, raw, detail=None, validation_errors=(), llm_status=None):
+        diag_state['extraction_failure'] = {
+            'round': round_index, 'failure_kind': failure_kind, 'detail': detail, 'llm_status': llm_status,
+            'validation_errors': list(validation_errors)[:_ADVICE_DIAG_MAX_ITEMS],
+            'validation_error_count': len(validation_errors),
+            'raw_output_head': (raw or '')[:_ADVICE_DIAG_RAW_CHARS],
+            'raw_output_chars': len(raw or ''),
+        }
+
+    def extract_and_verify(text, round_index):
         if not can_call():
             return None
         extraction_prompt = reasoning.build_extraction_prompt_v3(prompt_question, extraction_documents, text)
-        raw, _diag = do_call(extraction_prompt)
+        raw, call_diag = do_call(extraction_prompt)
         if raw is None:
+            record_failure(round_index, 'llm_error', None, llm_status=(call_diag or {}).get('status'))
             return None
-        parsed = _parse_json_object(raw)
-        if parsed is None:
+        parsed = advice_verify.parse_extraction_output(raw)
+        if parsed['obj'] is None:
+            record_failure(round_index, parsed['failure_kind'], raw, detail=parsed['detail'])
             return None
-        validation = advice_verify.validate_extraction(parsed, prompt_question, extraction_documents)
-        if not validation['valid']:
+        verified = advice_verify.verify_advice(parsed['obj'], prompt_question, extraction_documents, text)
+        dropped = verified.get('dropped_items') or []
+        if not verified.get('valid_extraction'):
+            record_failure(round_index, verified.get('failure_kind') or 'schema', raw,
+                           validation_errors=verified.get('validation_errors') or [])
             return None
-        return advice_verify.verify_advice(parsed, prompt_question, extraction_documents, text)
+        for d in dropped:
+            if len(diag_state['dropped_items']) >= _ADVICE_DIAG_MAX_ITEMS:
+                break
+            diag_state['dropped_items'].append({'round': round_index, **d})
+        return verified
 
     def elapsed():
         return round(time.monotonic() - start, 3)
@@ -1817,15 +1862,16 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
                 'trusted_values': _advice_verify_trusted_values(chosen['result']),
                 'rounds': max(0, len(per_round) - 1), 'llm_calls': llm_calls, 'elapsed_s': elapsed(),
                 'per_round': per_round,
-                'final_candidate': 'original' if final_index == 0 else f'round{final_index}'}
+                'final_candidate': 'original' if final_index == 0 else f'round{final_index}',
+                **diag_state}
 
     candidates = [{'text': draft_text, 'result': None}]
-    verify0 = extract_and_verify(draft_text)
+    verify0 = extract_and_verify(draft_text, 0)
     if verify0 is None:
         status = 'budget_exceeded' if not can_call() else 'extraction_invalid'
         return {'status': status, 'final_text': draft_text, 'note': None, 'trusted_values': set(),
                 'rounds': 0, 'llm_calls': llm_calls, 'elapsed_s': elapsed(), 'per_round': per_round,
-                'final_candidate': 'original'}
+                'final_candidate': 'original', **diag_state}
     candidates[0]['result'] = verify0
     per_round.append(_advice_verify_round_summary(verify0))
     if _advice_verify_violation_count(verify0) == 0:
@@ -1841,7 +1887,7 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
         if new_text is None:
             status = 'budget_exceeded' if not can_call() else 'downgraded'
             return finish(status, candidates, _best_advice_verify_candidate_index(candidates))
-        verify_r = extract_and_verify(new_text)
+        verify_r = extract_and_verify(new_text, _round_num)
         candidates.append({'text': new_text, 'result': verify_r})
         if verify_r is None:
             # Repair round's re-extraction failed (bad JSON, or the budget
@@ -1974,6 +2020,7 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
     # nor prefix appears anywhere below) for the motor_upgrade/`check`
     # branch, the final `else` branch, and whenever the flag is off.
     advice_verify_meta = None
+    advice_verify_meta_stored = None
     advice_note_to_preserve = None
     if check:
         # motor_upgrade (or any future focus with a real deterministic
@@ -2029,6 +2076,8 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
             advice_verify_meta = {k: advice_outcome[k] for k in
                                    ('status', 'rounds', 'llm_calls', 'elapsed_s', 'per_round', 'final_candidate')}
             advice_verify_meta['m7_passed'] = trustworthy
+            advice_verify_meta_stored = {**advice_verify_meta, **_advice_verify_diag_fields(advice_outcome, True)}
+            advice_verify_meta.update(_advice_verify_diag_fields(advice_outcome, False))
         if trustworthy:
             llm_text, reply_diag = candidate_text, {'status': 'success'}
             if soft_flags:
@@ -2076,10 +2125,12 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
     # above -- advice_verify_meta stays None for every other case, flag off
     # included), per the task's explicit "flag 關閉時不得出現此鍵" requirement.
     advice_verify_fields = {'advice_verify': advice_verify_meta} if advice_verify_meta is not None else {}
+    advice_verify_stored_fields = ({'advice_verify': advice_verify_meta_stored}
+                                   if advice_verify_meta is not None else {})
     stored = {k: v for k, v in result.items() if k != 'analysis_id'}
     with transaction(conn):
         conn.execute('UPDATE analyses SET result_json=? WHERE id=?',
-                     (dumps({**stored, 'reply': reply, 'reply_source': reply_source, **advice_verify_fields}),
+                     (dumps({**stored, 'reply': reply, 'reply_source': reply_source, **advice_verify_stored_fields}),
                       result['analysis_id']))
     return {**result, 'reply': reply, 'reply_source': reply_source,
             'user_supplied_accepted_this_turn': newly_accepted, 'user_supplied_rejected_this_turn': rejected,
