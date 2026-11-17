@@ -709,3 +709,86 @@ def build_extraction_prompt(question, documents, draft_text):
         documents=_format_documents_for_extraction(documents),
         draft_text=draft_text,
     )
+
+
+# ---------------------------------------------------------------------------
+# Assignment 3 (a3/advice-verify), second package revision: extraction
+# prompt matching app/advice_verify.py's current schema. Append-only by
+# instruction -- EXTRACTION_PROMPT_TEMPLATE/build_extraction_prompt() above
+# are left untouched (superseded, not deleted) rather than edited in place.
+# Adds: calculations[].result/result_unit/result_draft_quote (so V1 can
+# cross-check a claimed result against the recomputation and require draft
+# support for any resulting VIOLATION); tasks[].after[] as edge objects
+# carrying their own draft_quote (so V4 can confirm the dependency graph
+# itself was actually stated in the draft); options[].claims_meets_deadline/
+# claims_shortens_total_duration (+ their own draft_quote fields), which
+# replace claims_feasible as V4's VIOLATION trigger.
+# ---------------------------------------------------------------------------
+EXTRACTION_PROMPT_TEMPLATE_V2 = (
+    '你是一個資訊抽取器。只能輸出合法 JSON，不要有任何其他文字、不要使用 markdown code fence（不要用 ```）。\n\n'
+    '根據下方「模型回覆」的內容，抽取其中提出的每一個方案（option）與每一個硬性限制（hard constraint），'
+    '嚴格依照以下 JSON schema 輸出：\n\n'
+    '{{\n'
+    '  "options": [\n'
+    '    {{\n'
+    '      "id": "string",\n'
+    '      "summary": "string",\n'
+    '      "actions": ["string", ...],\n'
+    '      "claims_feasible": "yes" | "no" | "conditional",\n'
+    '      "quantities": [\n'
+    '        {{"value": "string", "unit": "string", "role": "duration|remaining_time|deadline|lead_time|capacity|cost|other", "source_quote": "string"}}\n'
+    '      ],\n'
+    '      "comparisons": [{{"left": "string", "op": "string", "right": "string"}}],\n'
+    '      "tasks": [{{"id": "string", "duration": "string", "unit": "string",\n'
+    '                 "after": [{{"id": "string", "draft_quote": "逐字引用模型回覆中說明這個先後關係的原文片段"}}]}}],\n'
+    '      "assumptions": ["string", ...],\n'
+    '      "calculations": [\n'
+    '        {{"name": "string", "formula": "只能用數字、變數名與+-*/**()組成的算式",\n'
+    '          "inputs": {{"變數名": {{"value": "string", "unit": "string", "meaning": "string"}}}},\n'
+    '          "unit": "string",\n'
+    '          "result": "模型回覆裡實際寫出的計算結果數字（沒有就省略這個欄位，不要自己算）",\n'
+    '          "result_unit": "result 的單位（只在填了 result 時才需要）",\n'
+    '          "result_draft_quote": "逐字引用模型回覆中寫出這個結果的原文片段（只在填了 result 時才需要）"}}\n'
+    '      ],\n'
+    '      "modifies_tasks": [{{"task_id": "string", "new_duration": "string", "unit": "string"}}],\n'
+    '      "claims_meets_deadline": "yes" | "no" | "conditional" | "absent",\n'
+    '      "claims_meets_deadline_draft_quote": "逐字引用模型回覆中聲稱趕得上/趕不上期限的原文片段（claims_meets_deadline 不是 absent 時才需要）",\n'
+    '      "claims_shortens_total_duration": "yes" | "no" | "conditional" | "absent",\n'
+    '      "claims_shortens_total_duration_draft_quote": "逐字引用模型回覆中聲稱可以/不能縮短總工期的原文片段（claims_shortens_total_duration 不是 absent 時才需要）"\n'
+    '    }}\n'
+    '  ],\n'
+    '  "hard_constraints": [\n'
+    '    {{"text": "string", "source_quote": "string"}}\n'
+    '  ]\n'
+    '}}\n\n'
+    '規則：\n'
+    '1. source_quote／draft_quote 都必須是「模型回覆」（或 source_quote 的話，是使用者問題或文件）中逐字出現的原文片段，'
+    '不要改寫、不要翻譯、不要加標點、不要跨段落拼接。\n'
+    '2. 每個物件都要包含上面列出的所有必填欄位；沒有對應內容時輸出空陣列 []，不要省略欄位。result/result_unit/'
+    'result_draft_quote、claims_meets_deadline_draft_quote、claims_shortens_total_duration_draft_quote 是選填欄位，'
+    '沒有依據時直接省略，不要編造。\n'
+    '3. calculations 只在「模型回覆」裡真的展示了計算過程時才填寫；result 只在模型回覆自己寫出了最終數字結果時才填寫，'
+    '不要自己重新計算一個值填進去。\n'
+    '4. after 的每一條依賴關係都要有草稿裡的原文依據（draft_quote）；如果模型回覆沒有明確說兩個任務的先後關係，就不要'
+    '填那條依賴。\n'
+    '5. claims_meets_deadline／claims_shortens_total_duration 只在模型回覆真的對「趕得上期限」或「能縮短總工期」表達'
+    '過明確或有條件的意見時才填 yes/no/conditional；完全沒提到就填 absent。\n'
+    '6. 只根據「模型回覆」的內容抽取，不要自己發明模型回覆沒有提到的方案、限制、計算、任務調整或聲稱。\n'
+    '7. 只輸出 JSON 本身，不要有任何說明文字、前言或結語。\n\n'
+    '使用者問題：\n{question}\n\n'
+    '文件：\n{documents}\n\n'
+    '模型回覆：\n{draft_text}\n'
+)
+
+
+def build_extraction_prompt_v2(question, documents, draft_text):
+    """Builds the extraction prompt matching app/advice_verify.py's current
+    (second-package) schema -- see EXTRACTION_PROMPT_TEMPLATE_V2's comment
+    above for exactly what changed relative to build_extraction_prompt().
+    `documents` is the same [{'id','title','body'}] shape the Day-0 probe
+    used. Only returns prompt text; never calls a model itself."""
+    return EXTRACTION_PROMPT_TEMPLATE_V2.format(
+        question=question,
+        documents=_format_documents_for_extraction(documents),
+        draft_text=draft_text,
+    )

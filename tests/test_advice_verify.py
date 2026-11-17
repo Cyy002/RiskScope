@@ -42,7 +42,11 @@ def test_v1_violation_when_declared_meaning_does_not_match_source():
     assert verified == {}
 
 
-def test_v1_violation_when_formula_cannot_be_evaluated():
+def test_v1_unknown_ambiguous_when_arithmetic_cannot_be_evaluated():
+    # Second package revision: ARITHMETIC_FAILED can no longer prove the
+    # draft's own conclusion wrong (binding.py just couldn't evaluate the
+    # formula), so it is UNKNOWN(AMBIGUOUS), not VIOLATION (was VIOLATION
+    # under the first package -- see report for why this changed).
     ldg = build_ledger(['採購成本為20萬元。'], [])
     calc = {'name': 'divzero', 'formula': 'a/b',
             'inputs': {'a': {'value': '20', 'unit': '萬元', 'meaning': '採購成本'},
@@ -50,8 +54,60 @@ def test_v1_violation_when_formula_cannot_be_evaluated():
             'unit': '萬元'}
     option = {'id': 'O1', 'calculations': [calc]}
     results, _ = av.verify_v1_calculations(option, ldg)
-    assert results[0]['verdict'] == 'VIOLATION'
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
     assert results[0]['evidence'][0]['status'] == 'ARITHMETIC_FAILED'
+
+
+def test_v1_violation_when_claimed_result_differs_beyond_tolerance_with_draft_support():
+    ldg = build_ledger(['採購成本為20萬元，安裝成本為5萬元。'], [])
+    calc = {'name': 'total_cost', 'formula': 'a+b',
+            'inputs': {'a': {'value': '20', 'unit': '萬元', 'meaning': '採購成本'},
+                       'b': {'value': '5', 'unit': '萬元', 'meaning': '安裝成本'}},
+            'unit': '萬元', 'result': '20', 'result_unit': '萬元',
+            'result_draft_quote': '總成本約為20萬元'}
+    option = {'id': 'O1', 'calculations': [calc]}
+    draft = '經計算，總成本約為20萬元，應該可以接受。'
+    results, _ = av.verify_v1_calculations(option, ldg, draft)
+    assert results[0]['verdict'] == 'VIOLATION' and results[0]['reason_code'] is None
+    assert results[0]['evidence'][-1]['recomputed_value'] == 250000.0
+
+
+def test_v1_pass_when_claimed_result_within_tolerance():
+    ldg = build_ledger(['採購成本為20萬元，安裝成本為5萬元。'], [])
+    calc = {'name': 'total_cost', 'formula': 'a+b',
+            'inputs': {'a': {'value': '20', 'unit': '萬元', 'meaning': '採購成本'},
+                       'b': {'value': '5', 'unit': '萬元', 'meaning': '安裝成本'}},
+            'unit': '萬元', 'result': '24.9', 'result_unit': '萬元',
+            'result_draft_quote': '總成本約為24.9萬元'}
+    option = {'id': 'O1', 'calculations': [calc]}
+    results, _ = av.verify_v1_calculations(option, ldg, '總成本約為24.9萬元，可以接受。')
+    assert results[0]['verdict'] == 'PASS' and results[0]['reason_code'] is None
+
+
+def test_v1_unknown_when_claimed_result_has_no_draft_support():
+    ldg = build_ledger(['採購成本為20萬元，安裝成本為5萬元。'], [])
+    calc = {'name': 'total_cost', 'formula': 'a+b',
+            'inputs': {'a': {'value': '20', 'unit': '萬元', 'meaning': '採購成本'},
+                       'b': {'value': '5', 'unit': '萬元', 'meaning': '安裝成本'}},
+            'unit': '萬元', 'result': '20', 'result_unit': '萬元',
+            'result_draft_quote': '這段引文在草稿裡完全不存在'}
+    option = {'id': 'O1', 'calculations': [calc]}
+    results, _ = av.verify_v1_calculations(option, ldg, '經計算，總成本約為20萬元。')
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
+    assert results[0]['evidence'][-1]['draft_support'] is False
+    # draft_text='' (the default) must behave the same way -- empty draft
+    # means "nothing found", never a VIOLATION.
+    results_empty, _ = av.verify_v1_calculations(option, ldg, '')
+    assert results_empty[0]['verdict'] == 'UNKNOWN' and results_empty[0]['reason_code'] == 'AMBIGUOUS'
+
+
+def test_v1_unknown_ambiguous_when_result_unit_dimension_differs_from_calc_unit():
+    ldg = build_ledger(['工期為7天。'], [])
+    calc = {'name': 'c1', 'formula': 'a', 'inputs': {'a': {'value': '7', 'unit': '天', 'meaning': '工期'}},
+            'unit': '天', 'result': '7', 'result_unit': '元', 'result_draft_quote': '結果是7元'}
+    option = {'id': 'O1', 'calculations': [calc]}
+    results, _ = av.verify_v1_calculations(option, ldg, '結果是7元。')
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
 
 
 def test_v1_unknown_missing_data_when_input_has_no_source():
@@ -140,53 +196,186 @@ def test_v3_unknown_ambiguous_when_no_role_word_is_present():
     assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
 
 
+def test_v3_pass_not_confused_by_a_role_word_in_a_different_clause():
+    # "剩餘10天，工期3天" -- the 3-day quantity's OWN clause ("工期3天") says
+    # duration; "剩餘" belongs to the OTHER clause (10天) and must not leak
+    # across the clause boundary and force a VIOLATION.
+    ldg = build_ledger(['剩餘10天，工期3天。'], [])
+    option = {'id': 'O1', 'quantities': [{'value': '3', 'unit': '天', 'role': 'duration', 'source_quote': 'x'}]}
+    results = av.verify_v3_time_roles(option, ldg)
+    assert results[0]['verdict'] == 'PASS' and results[0]['reason_code'] is None
+
+
+def test_v3_unknown_ambiguous_when_role_word_is_separated_by_another_quantity_in_the_same_clause():
+    ldg = build_ledger(['設備需要10天與3天的零件同時到貨'], [])
+    option = {'id': 'O1', 'quantities': [{'value': '3', 'unit': '天', 'role': 'duration', 'source_quote': 'x'}]}
+    results = av.verify_v3_time_roles(option, ldg)
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
+
+
+def test_v3_duplicate_sources_with_consistent_role_are_judged_normally():
+    ldg = build_ledger(['工期是5天。進度報告指出工期為5天。'], [])
+    option = {'id': 'O1', 'quantities': [{'value': '5', 'unit': '天', 'role': 'duration', 'source_quote': 'x'}]}
+    results = av.verify_v3_time_roles(option, ldg)
+    assert len(results[0]['evidence']) == 2  # both duplicate sources cited, not collapsed silently
+    assert results[0]['verdict'] == 'PASS' and results[0]['reason_code'] is None
+
+
+def test_v3_duplicate_sources_with_conflicting_roles_are_ambiguous():
+    ldg = build_ledger(['工期是5天。交期5天。'], [])
+    option = {'id': 'O1', 'quantities': [{'value': '5', 'unit': '天', 'role': 'duration', 'source_quote': 'x'}]}
+    results = av.verify_v3_time_roles(option, ldg)
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
+
+
 # ---------------------------------------------------------------------------
-# V4: critical path
+# V4: critical path (second package revision: claims_meets_deadline /
+# claims_shortens_total_duration gate VIOLATION, not claims_feasible; each
+# `after` edge needs its own draft-supported draft_quote)
 # ---------------------------------------------------------------------------
 _V4_QUESTION = '任務A工期4天，任務B工期6天，B須等A完成才能開始。專案期限是8天。'
+_V4_DRAFT = '任務A需要4天，任務B需要6天，B必須等A完成才能開始。我們判斷這個計畫趕得上8天的期限。'
+_AFTER_A = {'id': 'A', 'draft_quote': 'B必須等A完成才能開始'}
 
 
-def _v4_option(claims_feasible='yes', b_duration='6', modifies_tasks=None):
-    return {
-        'id': 'O1', 'claims_feasible': claims_feasible,
+def _v4_option(b_duration='6', modifies_tasks=None, claims_meets_deadline=None,
+               claims_shortens_total_duration=None):
+    option = {
+        'id': 'O1', 'claims_feasible': 'yes',
         'quantities': [{'value': '8', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'}],
         'tasks': [{'id': 'A', 'duration': '4', 'unit': '天', 'after': []},
-                  {'id': 'B', 'duration': b_duration, 'unit': '天', 'after': ['A']}],
+                  {'id': 'B', 'duration': b_duration, 'unit': '天', 'after': [_AFTER_A]}],
         'modifies_tasks': modifies_tasks or [],
     }
+    if claims_meets_deadline is not None:
+        option['claims_meets_deadline'] = claims_meets_deadline
+        option['claims_meets_deadline_draft_quote'] = '我們判斷這個計畫趕得上8天的期限'
+    if claims_shortens_total_duration is not None:
+        option['claims_shortens_total_duration'] = claims_shortens_total_duration
+        option['claims_shortens_total_duration_draft_quote'] = '調整後可以縮短總工期'
+    return option
 
 
-def test_v4_violation_when_recomputed_total_exceeds_deadline():
+def test_v4_no_violation_when_only_feasibility_is_claimed_not_the_deadline():
+    # claims_feasible='yes' alone (no claims_meets_deadline) must NOT be
+    # read as a deadline claim -- second package revision explicitly
+    # decouples the two.
     ldg = build_ledger([_V4_QUESTION], [])
-    results = av.verify_v4_critical_path(_v4_option(), ldg, _V4_QUESTION, [])
+    results = av.verify_v4_critical_path(_v4_option(), ldg, _V4_QUESTION, [], _V4_DRAFT)
+    assert results == []
+    assert all(r['verdict'] != 'VIOLATION' for r in results)
+
+
+def test_v4_violation_when_claims_meets_deadline_yes_and_exceeds_with_draft_support():
+    ldg = build_ledger([_V4_QUESTION], [])
+    option = _v4_option(claims_meets_deadline='yes')
+    results = av.verify_v4_critical_path(option, ldg, _V4_QUESTION, [], _V4_DRAFT)
     assert results[0]['verdict'] == 'VIOLATION' and results[0]['reason_code'] is None
 
 
-def test_v4_pass_when_recomputed_total_meets_deadline():
+def test_v4_pass_when_claims_meets_deadline_yes_and_total_meets_deadline():
     question = '任務A工期4天，任務B工期3天，B須等A完成才能開始。專案期限是8天。'
+    draft = '任務A需要4天，任務B需要3天，B必須等A完成才能開始。我們判斷這個計畫趕得上8天的期限。'
     ldg = build_ledger([question], [])
-    results = av.verify_v4_critical_path(_v4_option(b_duration='3'), ldg, question, [])
+    option = _v4_option(b_duration='3', claims_meets_deadline='yes')
+    results = av.verify_v4_critical_path(option, ldg, question, [], draft)
     assert results[0]['verdict'] == 'PASS' and results[0]['reason_code'] is None
+
+
+def test_v4_no_violation_when_claims_meets_deadline_yes_but_draft_text_is_empty():
+    # Rule 4: draft_text='' means "nothing found" -- a VIOLATION that
+    # depends on a draft claim must never fire without a real draft_text.
+    ldg = build_ledger([_V4_QUESTION], [])
+    option = _v4_option(claims_meets_deadline='yes')
+    results = av.verify_v4_critical_path(option, ldg, _V4_QUESTION, [], '')
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
+    assert all(r['verdict'] != 'VIOLATION' for r in results)
+
+
+def test_v4_unknown_ambiguous_when_claims_meets_deadline_conditional():
+    ldg = build_ledger([_V4_QUESTION], [])
+    option = _v4_option(claims_meets_deadline='conditional')
+    results = av.verify_v4_critical_path(option, ldg, _V4_QUESTION, [], _V4_DRAFT)
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
+
+
+def test_v4_violation_when_claims_shortens_duration_yes_but_only_slack_tasks_modified():
+    # Critical path is A->B (4+6=10); C (1 day, no predecessor) has
+    # positive float (slack) -- shortening only C cannot shorten the
+    # project total, so claiming it does is a VIOLATION.
+    question = '任務A工期4天，任務B工期6天，B須等A完成才能開始。期限是20天。另外任務C工期1天，無前置。' \
+               '我們把任務C的工期縮短為0.5天。'
+    draft = ('任務A需要4天，任務B需要6天，B必須等A完成才能開始。任務C需要1天，沒有前置。'
+             '我們把任務C的工期縮短為0.5天，調整後可以縮短總工期。')
+    ldg = build_ledger([question], [])
+    option = {
+        'id': 'O1',
+        'quantities': [{'value': '20', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'}],
+        'tasks': [{'id': 'A', 'duration': '4', 'unit': '天', 'after': []},
+                  {'id': 'B', 'duration': '6', 'unit': '天', 'after': [_AFTER_A]},
+                  {'id': 'C', 'duration': '1', 'unit': '天', 'after': []}],
+        'modifies_tasks': [{'task_id': 'C', 'new_duration': '0.5', 'unit': '天'}],
+        'claims_shortens_total_duration': 'yes',
+        'claims_shortens_total_duration_draft_quote': '調整後可以縮短總工期',
+    }
+    results = av.verify_v4_critical_path(option, ldg, question, [], draft)
+    assert results[0]['verdict'] == 'VIOLATION' and results[0]['reason_code'] is None
+
+
+def test_v4_unknown_ambiguous_when_claims_shortens_duration_yes_without_modifies_tasks():
+    ldg = build_ledger([_V4_QUESTION], [])
+    option = _v4_option(claims_shortens_total_duration='yes')
+    results = av.verify_v4_critical_path(option, ldg, _V4_QUESTION, [], _V4_DRAFT)
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
 
 
 def test_v4_unknown_ambiguous_when_question_mentions_a_resource_constraint():
     question = '同一人須負責任務A與任務B，工期皆為4天。專案期限是8天。'
+    draft = '同一人需要負責任務A與任務B，工期皆為4天。我們判斷趕得上8天的期限。'
     ldg = build_ledger([question], [])
     option = {
-        'id': 'O1', 'claims_feasible': 'yes',
+        'id': 'O1', 'claims_meets_deadline': 'yes',
+        'claims_meets_deadline_draft_quote': '我們判斷趕得上8天的期限',
         'quantities': [{'value': '8', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'}],
         'tasks': [{'id': 'A', 'duration': '4', 'unit': '天', 'after': []},
                   {'id': 'B', 'duration': '4', 'unit': '天', 'after': []}],
         'modifies_tasks': [],
     }
-    results = av.verify_v4_critical_path(option, ldg, question, [])
+    results = av.verify_v4_critical_path(option, ldg, question, [], draft)
     assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
+
+
+def test_v4_unknown_when_after_edge_has_no_draft_support():
+    ldg = build_ledger([_V4_QUESTION], [])
+    option = _v4_option(claims_meets_deadline='yes')
+    option['tasks'][1]['after'] = [{'id': 'A', 'draft_quote': '這段文字在草稿裡完全不存在'}]
+    results = av.verify_v4_critical_path(option, ldg, _V4_QUESTION, [], _V4_DRAFT)
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
+    assert all(r['verdict'] != 'VIOLATION' for r in results)
+
+
+def test_v4_two_tasks_with_identical_durations_are_no_longer_globally_unknown():
+    # Second package revision: grounds() returning >1 hits that all agree
+    # on (value, unit, dimension) must not make the whole option UNKNOWN.
+    question = '任務A工期5天，任務B工期5天，B須等A完成才能開始。期限是8天。'
+    draft = '任務A需要5天，任務B需要5天，B必須等A完成才能開始。我們判斷趕得上8天的期限。'
+    ldg = build_ledger([question], [])
+    option = {
+        'id': 'O1', 'claims_meets_deadline': 'yes',
+        'claims_meets_deadline_draft_quote': '我們判斷趕得上8天的期限',
+        'quantities': [{'value': '8', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'}],
+        'tasks': [{'id': 'A', 'duration': '5', 'unit': '天', 'after': []},
+                  {'id': 'B', 'duration': '5', 'unit': '天', 'after': [_AFTER_A]}],
+        'modifies_tasks': [],
+    }
+    results = av.verify_v4_critical_path(option, ldg, question, [], draft)
+    assert results[0]['verdict'] == 'VIOLATION' and results[0]['reason_code'] is None  # 5+5=10 > 8
 
 
 def test_v4_produces_no_record_when_option_has_no_tasks():
     ldg = build_ledger([_V4_QUESTION], [])
-    option = {'id': 'O1', 'claims_feasible': 'yes', 'tasks': []}
-    assert av.verify_v4_critical_path(option, ldg, _V4_QUESTION, []) == []
+    option = {'id': 'O1', 'claims_meets_deadline': 'yes', 'tasks': []}
+    assert av.verify_v4_critical_path(option, ldg, _V4_QUESTION, [], _V4_DRAFT) == []
 
 
 # ---------------------------------------------------------------------------
@@ -307,6 +496,7 @@ def test_summarize_text_never_contains_a_banned_overall_claim():
 # ---------------------------------------------------------------------------
 def test_verify_advice_end_to_end_on_a_valid_synthetic_extraction():
     question = '任務A工期4天，任務B工期6天，B須等A完成才能開始。專案期限是8天。'
+    draft = '任務A需要4天，任務B需要6天，B必須等A完成才能開始。我們判斷這個計畫趕得上8天的期限。'
     extraction = {
         'options': [{
             'id': 'O1', 'summary': '依序執行任務A與任務B', 'actions': ['執行A', '執行B'],
@@ -314,17 +504,43 @@ def test_verify_advice_end_to_end_on_a_valid_synthetic_extraction():
             'quantities': [{'value': '8', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'}],
             'comparisons': [], 'assumptions': [],
             'tasks': [{'id': 'A', 'duration': '4', 'unit': '天', 'after': []},
-                      {'id': 'B', 'duration': '6', 'unit': '天', 'after': ['A']}],
+                      {'id': 'B', 'duration': '6', 'unit': '天', 'after': [_AFTER_A]}],
             'calculations': [], 'modifies_tasks': [],
+            'claims_meets_deadline': 'yes',
+            'claims_meets_deadline_draft_quote': '我們判斷這個計畫趕得上8天的期限',
+        }],
+        'hard_constraints': [],
+    }
+    out = av.verify_advice(extraction, question, [], draft)
+    assert out['valid_extraction'] is True
+    assert out['validation_errors'] == []
+    verdicts = {r['verifier']: r['verdict'] for r in out['results']}
+    assert verdicts['V4'] == 'VIOLATION'  # 4+6=10 > 8-day deadline, draft-supported claim
+    assert out['summary']['counts']['verdict']['VIOLATION'] == 1
+
+
+def test_verify_advice_without_draft_text_never_produces_a_draft_dependent_violation():
+    # Backward-compatible call (package-1 shape: no draft_text argument) --
+    # the same extraction that produces a VIOLATION with draft_text must
+    # downgrade to UNKNOWN without it.
+    question = '任務A工期4天，任務B工期6天，B須等A完成才能開始。專案期限是8天。'
+    extraction = {
+        'options': [{
+            'id': 'O1', 'summary': '依序執行任務A與任務B', 'actions': ['執行A', '執行B'],
+            'claims_feasible': 'yes',
+            'quantities': [{'value': '8', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'}],
+            'comparisons': [], 'assumptions': [],
+            'tasks': [{'id': 'A', 'duration': '4', 'unit': '天', 'after': []},
+                      {'id': 'B', 'duration': '6', 'unit': '天', 'after': [_AFTER_A]}],
+            'calculations': [], 'modifies_tasks': [],
+            'claims_meets_deadline': 'yes',
+            'claims_meets_deadline_draft_quote': '我們判斷這個計畫趕得上8天的期限',
         }],
         'hard_constraints': [],
     }
     out = av.verify_advice(extraction, question, [])
     assert out['valid_extraction'] is True
-    assert out['validation_errors'] == []
-    verdicts = {r['verifier']: r['verdict'] for r in out['results']}
-    assert verdicts['V4'] == 'VIOLATION'  # 4+6=10 > 8-day deadline
-    assert out['summary']['counts']['verdict']['VIOLATION'] == 1
+    assert all(r['verdict'] != 'VIOLATION' for r in out['results'])
 
 
 def test_verify_advice_runs_no_verifier_when_extraction_is_invalid():
@@ -345,18 +561,21 @@ def test_verify_advice_makes_no_network_calls(monkeypatch):
     monkeypatch.setattr(socket.socket, 'connect', _blocked)
 
     question = '任務A工期4天，任務B工期6天，B須等A完成才能開始。專案期限是8天。'
+    draft = '任務A需要4天，任務B需要6天，B必須等A完成才能開始。我們判斷這個計畫趕得上8天的期限。'
     extraction = {
         'options': [{
             'id': 'O1', 'summary': 's', 'actions': [], 'claims_feasible': 'yes',
             'quantities': [{'value': '8', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'}],
             'comparisons': [], 'assumptions': [],
             'tasks': [{'id': 'A', 'duration': '4', 'unit': '天', 'after': []},
-                      {'id': 'B', 'duration': '6', 'unit': '天', 'after': ['A']}],
+                      {'id': 'B', 'duration': '6', 'unit': '天', 'after': [_AFTER_A]}],
             'calculations': [], 'modifies_tasks': [],
+            'claims_meets_deadline': 'yes',
+            'claims_meets_deadline_draft_quote': '我們判斷這個計畫趕得上8天的期限',
         }],
         'hard_constraints': [],
     }
-    out = av.verify_advice(extraction, question, [])
+    out = av.verify_advice(extraction, question, [], draft)
     assert out['valid_extraction'] is True
 
 

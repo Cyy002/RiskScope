@@ -17,12 +17,32 @@ its docstring) -- but only to decide whether a constraint counts as
 "has_source" for V5's annotation-only use, never as grounding evidence for a
 VIOLATION verdict.
 
+Second package revision (this file's current state) adds a second kind of
+grounding: a VIOLATION that depends on what the model's OWN DRAFT reply
+claimed (V1's claimed calculation result; V4's claims_meets_deadline/
+claims_shortens_total_duration; V4's task-dependency edges) must also be
+traceable to that draft via `draft_quote` -- see `_draft_supports()` and the
+`verify_advice(..., draft_text=...)` parameter. A VIOLATION that depends on
+an extraction-model claim the draft never actually made is exactly the kind
+of "fixing something the draft didn't say" this tool must never do; such
+cases are downgraded to UNKNOWN(AMBIGUOUS), never silently promoted to PASS
+and never left as an unsupported VIOLATION.
+
 Four deterministic verifiers (V1-V4) plus one self-declaration recorder (V5):
-  V1 calculations      -- app.binding.verify_calculation()
+  V1 calculations      -- app.binding.verify_calculation(); see its
+                           docstring below for the full status->verdict table
   V2 comparisons       -- literal/grounded recomputation of a stated left-op-right claim
-  V3 time-quantity role -- app.ledger.Ledger.grounds() + a fixed role-keyword table
-  V4 critical path      -- app.binding.critical_path()
+  V3 time-quantity role -- app.ledger.Ledger.grounds() + a fixed role-keyword
+                           table, resolved per-clause (see verify_v3_time_roles)
+  V4 critical path      -- app.binding.critical_path(), gated on two explicit
+                           option-level claims (see verify_v4_critical_path)
   V5 constraint self-relaxation -- annotation only, never a verdict trigger
+
+Known limitation (documented in full in ai_progress/ASSIGNMENT3/day0/
+KNOWN_LIMITATIONS.md): V4 never mixes the ledger's 'hour'/'minute' time
+dimension with its day-based 'time' dimension (週/天/月/年) -- a task whose
+duration is stated in hours cannot be compared against a deadline stated in
+days; that combination always produces UNKNOWN(AMBIGUOUS), never a guess.
 
 Every verdict record is {'verifier','option_id','claim','verdict','reason_code','evidence'}:
   verdict: 'PASS' | 'VIOLATION' | 'UNKNOWN'
@@ -34,9 +54,10 @@ Every verdict record is {'verifier','option_id','claim','verdict','reason_code',
 
 Design principle (reiterated per-verifier below): a VIOLATION is only ever
 raised when both the SOURCE and the CONDITION needed to judge it are fully
-grounded in a deterministic tool's output. Anything less -- no source, an
-ambiguous source, an un-computable condition -- is UNKNOWN, never a forced
-VIOLATION and never a silently-assumed PASS.
+grounded in a deterministic tool's output (and, where applicable, the
+model's own draft reply). Anything less -- no source, an ambiguous source,
+an un-computable condition, an unsupported draft claim -- is UNKNOWN, never
+a forced VIOLATION and never a silently-assumed PASS.
 
 This module never calls a model, never performs network/DB I/O, and only
 imports (read-only use of) app.ledger / app.binding, per the task's
@@ -71,14 +92,63 @@ def _quantity_evidence(q):
             'value': f"{q.get('value')}{q.get('unit')}", 'ref': q.get('ref')}
 
 
+# Fullwidth ASCII (letters/digits/punctuation) -> halfwidth, plus the
+# fullwidth space -- used for (1) hard_constraints source_quote matching
+# against question/documents, and (2) `_draft_supports()`'s draft_quote
+# matching against draft_text. NEVER used for quantity grounding, which
+# always goes through Ledger.grounds() instead (see module docstring).
+_FULLWIDTH_TRANSLATION = {0xFF00 + (i - 0x20): i for i in range(0x21, 0x7F)}
+_FULLWIDTH_TRANSLATION[0x3000] = 0x20
+
+
+def _normalize_for_match(text):
+    """Fullwidth->halfwidth + strip all whitespace."""
+    text = (text or '').translate(_FULLWIDTH_TRANSLATION)
+    return re.sub(r'\s+', '', text)
+
+
+def _draft_supports(draft_text, draft_quote, *numbers):
+    """True iff `draft_quote` (after _normalize_for_match) is a non-empty
+    literal substring of `draft_text`, AND every value in `numbers` (also
+    normalized, as plain text) is separately findable somewhere in
+    `draft_text` too. Used to gate every VIOLATION that depends on what the
+    model's draft reply itself claimed (V1's result, V4's two claims
+    fields) -- never the extraction model's own say-so. An empty/falsy
+    `draft_text` (the default `verify_advice(..., draft_text='')` uses)
+    always returns False, i.e. "nothing found" -- per design, this means no
+    draft-dependent VIOLATION can ever fire unless a real draft_text is
+    supplied."""
+    if not draft_text or not isinstance(draft_quote, str) or not draft_quote.strip():
+        return False
+    norm_draft = _normalize_for_match(draft_text)
+    norm_quote = _normalize_for_match(draft_quote)
+    if not norm_quote or norm_quote not in norm_draft:
+        return False
+    for n in numbers:
+        if n is None:
+            continue
+        norm_n = _normalize_for_match(str(n))
+        if norm_n and norm_n not in norm_draft:
+            return False
+    return True
+
+
 # ---------------------------------------------------------------------------
 # validate_extraction: schema check for the Day-0 extraction JSON, extended
-# with calculations[]/modifies_tasks[]. Never guesses a missing/malformed
-# value -- every problem is appended to `errors`, nothing is silently
-# defaulted or coerced.
+# with calculations[].result/result_unit/result_draft_quote,
+# tasks[].after[] (now edge objects carrying their own draft_quote), and
+# options[].claims_meets_deadline / claims_shortens_total_duration (+ their
+# draft_quote fields). Never guesses a missing/malformed value -- every
+# problem is appended to `errors`, nothing is silently defaulted or coerced.
 # ---------------------------------------------------------------------------
 _CLAIMS_FEASIBLE = {'yes', 'no', 'conditional'}
 _QUANTITY_ROLES = {'duration', 'remaining_time', 'deadline', 'lead_time', 'capacity', 'cost', 'other'}
+#: The four claim values options[].claims_meets_deadline / claims_shortens_
+#: total_duration may take. 'absent' is a real, explicit value (the model
+#: made no claim at all) -- treated identically to the field simply being
+#: missing (see verify_v4_critical_path's docstring for how each value
+#: is handled).
+_V4_CLAIM_VALUES = {'yes', 'no', 'conditional', 'absent'}
 
 
 def _is_number_or_str(x):
@@ -113,6 +183,21 @@ def _check_comparison(c, path, errors):
             errors.append(f'{path}.{field}: 缺少欄位或型別不是字串')
 
 
+def _check_after_edge(e, path, errors):
+    """tasks[].after[] entries: {'id','draft_quote'} -- a plain task-id
+    string is no longer accepted (second package revision: every dependency
+    edge must carry its own draft_quote so verify_v4_critical_path() can
+    confirm the draft actually asserted that dependency; see module
+    docstring and verify_v4_critical_path's docstring)."""
+    if not isinstance(e, dict):
+        errors.append(f'{path}: 必須是物件（{{"id","draft_quote"}}），不接受純字串')
+        return
+    if not isinstance(e.get('id'), str):
+        errors.append(f'{path}.id: 缺少欄位或型別不是字串')
+    if not isinstance(e.get('draft_quote'), str):
+        errors.append(f'{path}.draft_quote: 缺少欄位或型別不是字串')
+
+
 def _check_task(t, path, errors):
     if not isinstance(t, dict):
         errors.append(f'{path}: 必須是物件')
@@ -123,8 +208,7 @@ def _check_task(t, path, errors):
         errors.append(f'{path}.duration: 缺少欄位或型別不是數字/字串')
     if not isinstance(t.get('unit'), str):
         errors.append(f'{path}.unit: 缺少欄位或型別不是字串')
-    if not isinstance(t.get('after'), list) or not all(isinstance(a, str) for a in t.get('after', [])):
-        errors.append(f'{path}.after: 缺少欄位或型別不是字串陣列')
+    _check_list(t.get('after'), f'{path}.after', errors, _check_after_edge)
 
 
 def _check_calculation(c, path, errors):
@@ -140,18 +224,27 @@ def _check_calculation(c, path, errors):
     inputs = c.get('inputs')
     if not isinstance(inputs, dict):
         errors.append(f'{path}.inputs: 缺少欄位或型別不是物件')
-        return
-    for var, spec in inputs.items():
-        p = f'{path}.inputs.{var}'
-        if not isinstance(spec, dict):
-            errors.append(f'{p}: 必須是物件')
-            continue
-        if not _is_number_or_str(spec.get('value')):
-            errors.append(f'{p}.value: 缺少欄位或型別不是數字/字串')
-        if not isinstance(spec.get('unit'), str):
-            errors.append(f'{p}.unit: 缺少欄位或型別不是字串')
-        if not isinstance(spec.get('meaning'), str):
-            errors.append(f'{p}.meaning: 缺少欄位或型別不是字串')
+    else:
+        for var, spec in inputs.items():
+            p = f'{path}.inputs.{var}'
+            if not isinstance(spec, dict):
+                errors.append(f'{p}: 必須是物件')
+                continue
+            if not _is_number_or_str(spec.get('value')):
+                errors.append(f'{p}.value: 缺少欄位或型別不是數字/字串')
+            if not isinstance(spec.get('unit'), str):
+                errors.append(f'{p}.unit: 缺少欄位或型別不是字串')
+            if not isinstance(spec.get('meaning'), str):
+                errors.append(f'{p}.meaning: 缺少欄位或型別不是字串')
+    # result/result_unit/result_draft_quote are OPTIONAL (the draft may not
+    # have stated a claimed numeric result at all) -- only type-checked
+    # when the key is present; never defaulted.
+    if 'result' in c and not _is_number_or_str(c.get('result')):
+        errors.append(f'{path}.result: 型別不是數字/字串')
+    if 'result_unit' in c and not isinstance(c.get('result_unit'), str):
+        errors.append(f'{path}.result_unit: 型別不是字串')
+    if 'result_draft_quote' in c and not isinstance(c.get('result_draft_quote'), str):
+        errors.append(f'{path}.result_draft_quote: 型別不是字串')
 
 
 def _check_modifies_task(m, path, errors):
@@ -185,22 +278,14 @@ def _check_option(opt, path, errors):
         errors.append(f'{path}.assumptions: 缺少欄位或型別不是字串陣列')
     _check_list(opt.get('calculations'), f'{path}.calculations', errors, _check_calculation)
     _check_list(opt.get('modifies_tasks'), f'{path}.modifies_tasks', errors, _check_modifies_task)
-
-
-# Fullwidth ASCII (letters/digits/punctuation) -> halfwidth, plus the
-# fullwidth space -- used ONLY for the hard_constraints source_quote
-# verbatim-match below, per the task's "允許空白、全形半形正規化" instruction.
-_FULLWIDTH_TRANSLATION = {0xFF00 + (i - 0x20): i for i in range(0x21, 0x7F)}
-_FULLWIDTH_TRANSLATION[0x3000] = 0x20
-
-
-def _normalize_for_match(text):
-    """Fullwidth->halfwidth + strip all whitespace. Used ONLY to decide
-    whether a hard_constraint's source_quote is verbatim-findable in
-    question/documents text -- NEVER used for quantity grounding, which
-    always goes through Ledger.grounds() instead (see module docstring)."""
-    text = (text or '').translate(_FULLWIDTH_TRANSLATION)
-    return re.sub(r'\s+', '', text)
+    # claims_meets_deadline / claims_shortens_total_duration (+ their
+    # draft_quote fields) are OPTIONAL -- only checked when present.
+    for claim_field in ('claims_meets_deadline', 'claims_shortens_total_duration'):
+        if claim_field in opt and opt.get(claim_field) not in _V4_CLAIM_VALUES:
+            errors.append(f'{path}.{claim_field}: 不是 yes|no|conditional|absent 之一')
+        quote_field = f'{claim_field}_draft_quote'
+        if quote_field in opt and not isinstance(opt.get(quote_field), str):
+            errors.append(f'{path}.{quote_field}: 型別不是字串')
 
 
 def _check_hard_constraint(hc, path, errors, haystack):
@@ -220,9 +305,8 @@ def _check_hard_constraint(hc, path, errors, haystack):
 
 
 def validate_extraction(obj, question='', documents=None):
-    """Validates the Day-0 extraction JSON shape, extended with
-    options[].calculations[] and options[].modifies_tasks[] (see module
-    docstring). Returns {'valid': bool, 'errors': [str,...],
+    """Validates the extraction JSON shape (see module docstring for the
+    full current schema). Returns {'valid': bool, 'errors': [str,...],
     'options': obj.get('options', []) (pass-through, unmodified),
     'hard_constraints': [each hard_constraint dict + 'has_source'/'status']}.
 
@@ -262,6 +346,25 @@ def validate_extraction(obj, question='', documents=None):
 # ---------------------------------------------------------------------------
 # V1: calculations -> app.binding.verify_calculation()
 # ---------------------------------------------------------------------------
+#: Relative tolerance for "does the draft's claimed calculation result
+#: match the deterministic recomputation" (second package revision). A
+#: claimed value within this fraction of the recomputed value (after
+#: converting both to the same canonical unit via app/ledger.py's _UNITS
+#: table) is treated as correct -- rounding/phrasing noise, not a
+#: VIOLATION. Module-level constant so it is visible/tunable in one place.
+V1_RESULT_TOLERANCE = Decimal('0.01')
+
+
+def _unit_dimension(unit):
+    entry = ledger_mod._UNITS.get(unit)
+    return entry[0] if entry else None
+
+
+def _unit_factor(unit):
+    entry = ledger_mod._UNITS.get(unit)
+    return entry[1] if entry else None
+
+
 def _calc_inputs_to_binding(inputs):
     """Adapts this module's extraction schema (task spec: inputs[var] =
     {'value','unit','meaning'}) to app.binding.verify_calculation()'s own
@@ -282,25 +385,40 @@ def _calc_inputs_to_binding(inputs):
     return out
 
 
-def verify_v1_calculations(option, ldg):
+def verify_v1_calculations(option, ldg, draft_text=''):
     """Runs every options[].calculations[] entry through
-    binding.verify_calculation(). Status -> verdict mapping (task spec):
-      REJECTED_BINDING                       -> VIOLATION
-      ARITHMETIC_FAILED ("算術重算不符" --    -> VIOLATION
-        this schema has no model-claimed result field to compare a
-        recomputed value against, so "the recompute doesn't check out" is
-        interpreted as binding.py's own ARITHMETIC_FAILED status, i.e. the
-        formula could not be deterministically evaluated at all; see the
-        report's "實際介面與本指令描述不同之處" for this interpretation call)
-      UNVERIFIED_ASSUMED_INPUT               -> UNKNOWN(MISSING_DATA)
-      INPUTS_BOUND_AND_ARITHMETIC_CHECKED    -> PASS
+    binding.verify_calculation(). Status/claim -> verdict table (second
+    package revision -- ARITHMETIC_FAILED is NO LONGER a VIOLATION, because
+    "the formula could not be evaluated" proves nothing about whether the
+    draft's own conclusion was wrong; and a claimed `result` is now cross-
+    checked against the recomputed value instead of being ignored):
+
+      REJECTED_BINDING                                -> VIOLATION
+      UNVERIFIED_ASSUMED_INPUT                         -> UNKNOWN(MISSING_DATA)
+      ARITHMETIC_FAILED                                -> UNKNOWN(AMBIGUOUS)
+      INPUTS_BOUND_AND_ARITHMETIC_CHECKED, no `result` -> PASS
+      INPUTS_BOUND_AND_ARITHMETIC_CHECKED, `result` given:
+        result/result_unit dimension unresolvable or mismatched with
+          calc['unit']'s dimension                     -> UNKNOWN(AMBIGUOUS)
+        relative difference (both converted to the same canonical unit)
+          <= V1_RESULT_TOLERANCE                        -> PASS
+        relative difference > V1_RESULT_TOLERANCE:
+          `result_draft_quote` found in `draft_text` (+ the claimed number
+            itself; see _draft_supports()) -> VIOLATION (evidence lists
+            both the recomputed and claimed values)
+          not found (including draft_text='', the default)
+            -> UNKNOWN(AMBIGUOUS), evidence notes draft_support=False
+            -- a VIOLATION must never depend on an extraction-model claim
+            the draft itself never actually made.
+
     L4 professional_validity is never granted here (binding.py itself never
     sets it for a plain calculation; this function does not add it either).
 
     Returns (results, verified_values) where verified_values maps a
-    calculation's `name` -> its recomputed numeric value, for every PASS
-    only -- V2 uses this to let a comparison cite an already-verified
-    calculation result by name."""
+    calculation's `name` -> its recomputed numeric value, for every
+    INPUTS_BOUND_AND_ARITHMETIC_CHECKED calculation (PASS or VIOLATION on
+    the result check) -- V2 uses this to let a comparison cite an already-
+    verified calculation result by name."""
     results = []
     verified_values = {}
     for calc in option.get('calculations') or []:
@@ -308,25 +426,73 @@ def verify_v1_calculations(option, ldg):
             continue
         name = calc.get('name')
         claim = f"方案 {option.get('id')} 的計算「{name}」：{calc.get('formula')}"
+        option_id = option.get('id')
         binding_calc = {'name': name, 'formula': calc.get('formula'),
                          'inputs': _calc_inputs_to_binding(calc.get('inputs')), 'unit': calc.get('unit')}
         outcome = binding_mod.verify_calculation(binding_calc, ldg)
-        evidence = [{'tool': 'binding.verify_calculation', 'status': outcome['status'],
-                     'inputs': outcome['inputs'], 'issues': outcome['issues'], 'value': outcome['value']}]
+        base_evidence = {'tool': 'binding.verify_calculation', 'status': outcome['status'],
+                          'inputs': outcome['inputs'], 'issues': outcome['issues'], 'value': outcome['value']}
         status = outcome['status']
-        if status in ('REJECTED_BINDING', 'ARITHMETIC_FAILED'):
-            results.append(_record('V1', option.get('id'), claim, 'VIOLATION', None, evidence))
-        elif status == 'UNVERIFIED_ASSUMED_INPUT':
-            results.append(_record('V1', option.get('id'), claim, 'UNKNOWN', 'MISSING_DATA', evidence))
-        else:  # INPUTS_BOUND_AND_ARITHMETIC_CHECKED
-            results.append(_record('V1', option.get('id'), claim, 'PASS', None, evidence))
-            if isinstance(name, str) and name:
-                verified_values[name] = outcome['value']
+        if status == 'REJECTED_BINDING':
+            results.append(_record('V1', option_id, claim, 'VIOLATION', None, [base_evidence]))
+            continue
+        if status == 'UNVERIFIED_ASSUMED_INPUT':
+            results.append(_record('V1', option_id, claim, 'UNKNOWN', 'MISSING_DATA', [base_evidence]))
+            continue
+        if status == 'ARITHMETIC_FAILED':
+            results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS', [base_evidence]))
+            continue
+        # status == 'INPUTS_BOUND_AND_ARITHMETIC_CHECKED'
+        if isinstance(name, str) and name:
+            verified_values[name] = outcome['value']
+        claimed = calc.get('result')
+        if claimed is None or (isinstance(claimed, str) and not claimed.strip()):
+            results.append(_record('V1', option_id, claim, 'PASS', None, [base_evidence]))
+            continue
+        try:
+            claimed_dec = Decimal(str(claimed).replace(',', ''))
+        except Exception:
+            results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
+                                    [base_evidence, {'claimed_result': claimed, 'parse_error': True}]))
+            continue
+        calc_dim = _unit_dimension(calc.get('unit'))
+        result_dim = _unit_dimension(calc.get('result_unit'))
+        if calc_dim is None or result_dim is None or calc_dim != result_dim:
+            results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
+                                    [base_evidence, {'recomputed_unit': calc.get('unit'), 'claimed_unit': calc.get('result_unit')}]))
+            continue
+        # app/binding.py's own _numeric() ALWAYS collapses a money/amount_wan
+        # dimension input down to its elementary ("元"/single-unit) value
+        # regardless of any declared unit (see reasoning.py's module
+        # docstring: "涉及金額的計算結果，系統內部一律以「元」為基本單位計算") --
+        # so outcome['value'] for those dimensions is already elementary,
+        # and must NOT be multiplied by calc['unit']'s factor a second time.
+        # Every other dimension trusts the formula's declared `unit` as-is.
+        if calc_dim in ('money', 'amount_wan'):
+            recomputed_canonical = Decimal(str(outcome['value']))
+        else:
+            recomputed_canonical = Decimal(str(outcome['value'])) * _unit_factor(calc.get('unit'))
+        claimed_canonical = claimed_dec * _unit_factor(calc.get('result_unit'))
+        if recomputed_canonical == 0:
+            exceeds = claimed_canonical != 0
+        else:
+            exceeds = abs(claimed_canonical - recomputed_canonical) / abs(recomputed_canonical) > V1_RESULT_TOLERANCE
+        diff_evidence = [base_evidence, {'recomputed_value': outcome['value'], 'recomputed_unit': calc.get('unit'),
+                                          'claimed_value': claimed, 'claimed_unit': calc.get('result_unit')}]
+        if not exceeds:
+            results.append(_record('V1', option_id, claim, 'PASS', None, diff_evidence))
+            continue
+        if _draft_supports(draft_text, calc.get('result_draft_quote'), claimed):
+            results.append(_record('V1', option_id, claim, 'VIOLATION', None, diff_evidence))
+        else:
+            results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
+                                    diff_evidence + [{'draft_support': False}]))
     return results, verified_values
 
 
 # ---------------------------------------------------------------------------
 # V2: comparisons -- literal/grounded recomputation of a stated claim
+# (unchanged in this revision)
 # ---------------------------------------------------------------------------
 _OPS = {
     '>': lambda a, b: a > b, '<': lambda a, b: a < b,
@@ -403,7 +569,10 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None):
 
 
 # ---------------------------------------------------------------------------
-# V3: time-quantity role check
+# V3: time-quantity role check -- second package revision: resolved per
+# CLAUSE (not the whole label+context window), and a role word separated
+# from the target number by another quantity within the same clause is
+# discarded rather than counted.
 # ---------------------------------------------------------------------------
 #: Generic (domain-agnostic) role keywords, grouped by the role they imply.
 #: Full text (task requirement to list in full here):
@@ -418,22 +587,83 @@ _V3_ROLE_WORDS = {
     '交期': 'lead_time', '前置時間': 'lead_time',
 }
 _V3_ROLES_CHECKED = {'duration', 'remaining_time', 'deadline', 'lead_time'}
+_V3_ROLE_WORD_RE = re.compile('|'.join(sorted(_V3_ROLE_WORDS, key=len, reverse=True)))
+#: Clause delimiters (fullwidth + halfwidth) used to isolate "the sentence
+#: fragment that actually contains this number" out of a quantity's
+#: label+context -- a role word in a DIFFERENT clause must never be
+#: attributed to this number, even if it is within the raw ±12/+6 character
+#: window app/ledger.py's extract_quantities() stores as `context`.
+_CLAUSE_DELIM_CHARS = '，。；、！？\n,;'
+
+
+def _clause_containing(haystack, value, unit):
+    """Returns (clause_text, (num_start, num_end)) -- the delimiter-bounded
+    fragment of `haystack` containing the first literal occurrence of
+    `value`+`unit`, and that occurrence's span WITHIN the returned clause.
+    Falls back to the whole haystack (span (0, len)) when the literal
+    occurrence cannot be re-found (should not normally happen, since `value`
+    /`unit` come from the same ledger item `haystack` was built from)."""
+    pattern = re.compile(re.escape(str(value)) + r'\s*' + re.escape(str(unit or '')))
+    m = pattern.search(haystack)
+    if not m:
+        return haystack, (0, len(haystack))
+    start, end = m.span()
+    clause_start = max((haystack.rfind(d, 0, start) for d in _CLAUSE_DELIM_CHARS), default=-1) + 1
+    ends = [i for i in (haystack.find(d, end) for d in _CLAUSE_DELIM_CHARS) if i != -1]
+    clause_end = min(ends) if ends else len(haystack)
+    return haystack[clause_start:clause_end], (start - clause_start, end - clause_start)
+
+
+def _has_other_number_strictly_between(clause, pos_a, pos_b):
+    """Whether any OTHER (value+unit) quantity (per app/ledger.py's own
+    number+unit pattern -- reused, not reimplemented) lies strictly between
+    two character positions in `clause`."""
+    lo, hi = (pos_a, pos_b) if pos_a <= pos_b else (pos_b, pos_a)
+    for m in ledger_mod._NUM_UNIT.finditer(clause):
+        if lo < m.start() and m.end() < hi:
+            return True
+    return False
+
+
+def _roles_in_clause(clause, number_span):
+    """Role words in `clause` that are NOT separated from the target
+    number (at `number_span`) by another quantity. Returns a set (0, 1, or
+    >1 distinct roles -- the caller decides what each count means)."""
+    num_start = number_span[0]
+    roles = set()
+    for m in _V3_ROLE_WORD_RE.finditer(clause):
+        if _has_other_number_strictly_between(clause, m.start(), num_start):
+            continue
+        roles.add(_V3_ROLE_WORDS[m.group(0)])
+    return roles
+
+
+def _resolve_role_for_hit(hit):
+    haystack = (hit.get('label') or '') + (hit.get('context') or '')
+    clause, number_span = _clause_containing(haystack, hit.get('value'), hit.get('unit'))
+    return _roles_in_clause(clause, number_span)
 
 
 def verify_v3_time_roles(option, ldg):
     """For each quantity in options[].quantities[] whose declared `role` is
-    one of duration/remaining_time/deadline/lead_time, finds its source via
-    Ledger.grounds(value, unit) (never the model's own source_quote) and
-    checks whether the source text's label/context uniquely implies a
-    DIFFERENT role than the one claimed.
-      exactly one grounded source, its label/context contains role words
-        that all map to the SAME role, and that role != the claimed role
-                                                        -> VIOLATION
-      ... that role == the claimed role                -> PASS
-      zero grounded sources                             -> UNKNOWN(MISSING_DATA)
-      more than one grounded source (ambiguous which is the real one),
-        OR the label/context has no role word, OR it has role words that
-        map to more than one distinct role               -> UNKNOWN(AMBIGUOUS)"""
+    one of duration/remaining_time/deadline/lead_time, finds its source(s)
+    via Ledger.grounds(value, unit) (never the model's own source_quote).
+    For EACH grounded hit independently: the hit's label+context is split
+    into clauses (see _clause_containing()) and only the clause containing
+    that literal number is examined; within that clause, a role word
+    separated from the number by another quantity (_has_other_number_
+    strictly_between()) is discarded.
+      zero grounded sources                              -> UNKNOWN(MISSING_DATA)
+      any hit resolves to 0 or >1 roles in its own clause -> UNKNOWN(AMBIGUOUS)
+        (no usable role word for that source, or that source's own clause
+        itself names more than one conflicting role)
+      every hit resolves to exactly one role, but hits disagree with each
+        other                                             -> UNKNOWN(AMBIGUOUS)
+      every hit resolves to the SAME one role (one grounded source, or
+        several that all agree -- e.g. the same literal quantity mentioned
+        once in the question and once in a document):
+        that role == the claimed role                     -> PASS
+        that role != the claimed role                      -> VIOLATION"""
     results = []
     for q in option.get('quantities') or []:
         if not isinstance(q, dict):
@@ -447,25 +677,29 @@ def verify_v3_time_roles(option, ldg):
         if not hits:
             results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'MISSING_DATA', []))
             continue
-        if len(hits) > 1:
+        per_hit_roles = [_resolve_role_for_hit(h) for h in hits]
+        if any(len(r) != 1 for r in per_hit_roles):
             results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
                                     [_quantity_evidence(h) for h in hits]))
             continue
-        hit = hits[0]
-        haystack = (hit.get('label') or '') + (hit.get('context') or '')
-        found_roles = {r for w, r in _V3_ROLE_WORDS.items() if w in haystack}
-        if len(found_roles) != 1:
+        resolved = {next(iter(r)) for r in per_hit_roles}
+        if len(resolved) != 1:
             results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
-                                    [_quantity_evidence(hit)]))
+                                    [_quantity_evidence(h) for h in hits]))
             continue
-        actual_role = next(iter(found_roles))
+        actual_role = next(iter(resolved))
         verdict = 'PASS' if actual_role == role else 'VIOLATION'
-        results.append(_record('V3', option.get('id'), claim, verdict, None, [_quantity_evidence(hit)]))
+        results.append(_record('V3', option.get('id'), claim, verdict, None, [_quantity_evidence(h) for h in hits]))
     return results
 
 
 # ---------------------------------------------------------------------------
-# V4: critical path
+# V4: critical path -- second package revision: VIOLATION is now gated on
+# two EXPLICIT option-level claims (claims_meets_deadline /
+# claims_shortens_total_duration) instead of being inferred from
+# claims_feasible; dependency (`after`) edges require their own draft
+# support; duplicate-but-identical ledger hits for a duration no longer
+# make the whole option UNKNOWN.
 # ---------------------------------------------------------------------------
 #: Generic resource-constraint keywords (task's full list). Their presence
 #: anywhere in `question`/`documents` means the unconstrained finish-to-start
@@ -476,144 +710,227 @@ def verify_v3_time_roles(option, ldg):
 _V4_RESOURCE_WORDS = ('同一人', '同一台', '人力不足', '資源限制', '不能同時', '無法並行', '重疊', '部分重疊')
 
 
-def _ground_quantity_unique(value, unit, ldg):
-    """Grounds (value, unit) via Ledger.grounds(); returns the single
-    matching Quantity dict, or None when there are zero or more than one
-    match -- V4 needs an UNAMBIGUOUS single source for every task duration/
-    deadline; more than one match is exactly as unusable here as zero."""
+def _ground_quantity_lenient(value, unit, ldg):
+    """Grounds (value, unit) via Ledger.grounds(). Zero hits -> (None,
+    'MISSING_DATA'). Hits that all share the IDENTICAL (value, unit,
+    dimension) -- e.g. the exact same literal quantity mentioned once in
+    the question and once in a document -- are treated as one source (the
+    first is returned, error=None); hits that disagree on any of those
+    three fields (a genuinely different quantity that merely canonicalizes
+    to the same comparison value) remain ambiguous -> (None, 'AMBIGUOUS')."""
     hits = ldg.grounds(value, unit)
-    if len(hits) != 1:
-        return None
-    return hits[0]
+    if not hits:
+        return None, 'MISSING_DATA'
+    first = hits[0]
+    if all(h['value'] == first['value'] and h['unit'] == first['unit'] and h['dimension'] == first['dimension'] for h in hits):
+        return first, None
+    return None, 'AMBIGUOUS'
 
 
 def _documents_text(documents):
     return '\n'.join((d.get('body') or d.get('excerpt') or '') for d in (documents or []) if isinstance(d, dict))
 
 
-def verify_v4_critical_path(option, ldg, question=None, documents=None):
-    """Schedule-feasibility check via binding.critical_path(). Runs ONLY
-    when every precondition below holds; any failure makes the WHOLE
-    option-level V4 check a single UNKNOWN record (never a guessed
-    VIOLATION/PASS):
-      - every task's duration, and the option's single declared deadline
-        (a quantities[] entry with role='deadline'), must be uniquely
-        groundable via Ledger.grounds() -- else UNKNOWN(MISSING_DATA)
-      - every task's `after` predecessor id must exist among this option's
-        own tasks -- else UNKNOWN(MISSING_DATA)
-      - question/documents must not contain a resource-constraint keyword
-        (see _V4_RESOURCE_WORDS) -- else UNKNOWN(AMBIGUOUS)
-      - task durations and the deadline must share the same Ledger time
-        dimension (e.g. 週/天/月/年 all canonicalize to 'time'=day-
-        equivalent via app/ledger.py's _UNITS table; 小時/分鐘 is a SEPARATE
-        'hour'/'minute' dimension, never silently mixed in) -- else
-        UNKNOWN(AMBIGUOUS)
-      - every options[].modifies_tasks[] entry must reference a real task id
-        and have a uniquely-groundable new_duration -- else UNKNOWN(MISSING_DATA)
+def _after_edge_id(edge):
+    return edge.get('id') if isinstance(edge, dict) else edge
 
-    When all of the above hold, durations/deadline are converted to Ledger's
-    canonical (day-equivalent, for the 'time' dimension) unit and handed to
-    binding.critical_path() twice -- once for the baseline tasks, once with
-    modifies_tasks applied (if any):
-      claims_feasible == 'yes' and the adjusted total > deadline  -> VIOLATION
-      claims_feasible == 'yes', modifies_tasks given, and EVERY modified
-        task had positive float (slack) in the BASELINE critical path (i.e.
-        none of them were ever on the critical path, so adjusting only them
-        cannot shorten the project)                                -> VIOLATION
-      claims_feasible == 'yes', neither of the above                -> PASS
-      claims_feasible == 'conditional' (condition not formalized enough to
-        verify deterministically)                                   -> UNKNOWN(AMBIGUOUS)
-      claims_feasible == 'no' (nothing is being asserted as feasible,
-        so there is nothing for this check to contest)              -> PASS
+
+def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_text=''):
+    """Schedule-feasibility check via binding.critical_path(), gated on TWO
+    independent, EXPLICIT option-level claims (second package revision --
+    claims_feasible is no longer used to infer either of these):
+      claims_meets_deadline: 'yes'|'no'|'conditional'|'absent' (default
+        'absent' when the field is missing)
+      claims_shortens_total_duration: same four values
+
+    'conditional' on either field -> that field's check is UNKNOWN(AMBIGUOUS)
+      immediately (the condition is not formalized enough to verify
+      deterministically) -- no grounding/computation needed for it.
+    'no' or 'absent' on a field -> NO RECORD for that field's check at all
+      (documented choice: nothing was claimed, so there is nothing to
+      verify -- this is deliberately NOT a PASS, which would imply a claim
+      existed and was checked).
+    'yes' on either field requires the full computation below; if neither
+      field is 'yes', this function returns immediately after emitting any
+      'conditional' records above, without running critical_path() at all.
+
+    Preconditions for the 'yes'-gated computation (any failure makes it a
+    SINGLE UNKNOWN record covering both 'yes' claims, never a VIOLATION):
+      - question/documents must not contain a resource-constraint keyword
+        (see _V4_RESOURCE_WORDS)                              -> AMBIGUOUS
+      - every task's `after` predecessor id must exist among this option's
+        own tasks                                             -> MISSING_DATA
+      - every `after` edge's `draft_quote` must be found in `draft_text`
+        (_draft_supports(); draft_text='' means none ever qualify) -- a
+        dependency graph the draft itself never stated cannot be trusted
+        for a VIOLATION                                       -> AMBIGUOUS
+      - every task's duration, and the option's single declared deadline
+        (a quantities[] entry with role='deadline'), must be groundable via
+        _ground_quantity_lenient()                             -> MISSING_DATA
+        (or AMBIGUOUS when grounds() finds genuinely conflicting sources)
+      - task durations and the deadline must share the same Ledger time
+        dimension (週/天/月/年 all canonicalize to 'time'=day-equivalent;
+        小時/分鐘 is a SEPARATE dimension, never silently mixed in --
+        documented in ai_progress/ASSIGNMENT3/day0/KNOWN_LIMITATIONS.md)
+                                                                 -> AMBIGUOUS
+      - every options[].modifies_tasks[] entry must reference a real task id
+        and have a groundable new_duration                     -> MISSING_DATA
+
+    When preconditions hold, durations/deadline are converted to Ledger's
+    canonical unit and handed to binding.critical_path() twice -- once for
+    the baseline tasks, once with modifies_tasks applied (if any). Then,
+    independently per claim:
+      claims_meets_deadline == 'yes':
+        adjusted total > deadline AND claims_meets_deadline_draft_quote is
+          draft-supported                                      -> VIOLATION
+        adjusted total > deadline but NOT draft-supported       -> UNKNOWN(AMBIGUOUS)
+        adjusted total <= deadline                              -> PASS
+      claims_shortens_total_duration == 'yes':
+        no modifies_tasks given at all (nothing to judge)       -> UNKNOWN(AMBIGUOUS)
+        EVERY modified task had positive float (slack) in the BASELINE
+          critical path (so adjusting only them cannot shorten the
+          project) AND the draft_quote is draft-supported        -> VIOLATION
+        ... same condition but NOT draft-supported               -> UNKNOWN(AMBIGUOUS)
+        otherwise                                                -> PASS
 
     Options with no tasks[] produce no V4 record at all (nothing to check)."""
     option_id = option.get('id')
     tasks = [t for t in (option.get('tasks') or []) if isinstance(t, dict)]
-    claim = f'方案 {option_id} 的關鍵路徑／期限可行性'
     if not tasks:
         return []
+    claims_deadline = option.get('claims_meets_deadline') or 'absent'
+    claims_shorten = option.get('claims_shortens_total_duration') or 'absent'
+    results = []
+    if claims_deadline == 'conditional':
+        results.append(_record('V4', option_id, f'方案 {option_id} 聲稱趕得上期限（conditional）',
+                                'UNKNOWN', 'AMBIGUOUS', [{'claim_field': 'claims_meets_deadline', 'value': 'conditional'}]))
+    if claims_shorten == 'conditional':
+        results.append(_record('V4', option_id, f'方案 {option_id} 聲稱可縮短總工期（conditional）',
+                                'UNKNOWN', 'AMBIGUOUS', [{'claim_field': 'claims_shortens_total_duration', 'value': 'conditional'}]))
+    if claims_deadline != 'yes' and claims_shorten != 'yes':
+        return results
+
+    generic_claim = f'方案 {option_id} 的關鍵路徑／期限可行性'
     hit_words = [w for w in _V4_RESOURCE_WORDS if w in ((question or '') + '\n' + _documents_text(documents))]
     if hit_words:
-        return [_record('V4', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
-                         [{'resource_constraint_words_found': hit_words}])]
+        results.append(_record('V4', option_id, generic_claim, 'UNKNOWN', 'AMBIGUOUS',
+                                [{'resource_constraint_words_found': hit_words}]))
+        return results
+
     task_ids = {t.get('id') for t in tasks}
-    grounded = {}
-    dims = set()
+    grounded, dims = {}, set()
     for t in tasks:
         tid = t.get('id')
-        for pred in (t.get('after') or []):
-            if pred not in task_ids:
-                return [_record('V4', option_id, claim, 'UNKNOWN', 'MISSING_DATA',
-                                 [{'missing_predecessor': pred, 'task_id': tid}])]
-        q = _ground_quantity_unique(t.get('duration'), t.get('unit'), ldg)
-        if q is None:
-            return [_record('V4', option_id, claim, 'UNKNOWN', 'MISSING_DATA',
-                             [{'ungrounded_task_duration': {'task_id': tid, 'value': t.get('duration'), 'unit': t.get('unit')}}])]
+        for edge in (t.get('after') or []):
+            pred_id = _after_edge_id(edge)
+            if pred_id not in task_ids:
+                results.append(_record('V4', option_id, generic_claim, 'UNKNOWN', 'MISSING_DATA',
+                                        [{'missing_predecessor': pred_id, 'task_id': tid}]))
+                return results
+            quote = edge.get('draft_quote') if isinstance(edge, dict) else None
+            if not _draft_supports(draft_text, quote):
+                results.append(_record('V4', option_id, generic_claim, 'UNKNOWN', 'AMBIGUOUS',
+                                        [{'unsupported_after_edge': {'task_id': tid, 'predecessor': pred_id},
+                                          'draft_support': False}]))
+                return results
+        q, err = _ground_quantity_lenient(t.get('duration'), t.get('unit'), ldg)
+        if err:
+            results.append(_record('V4', option_id, generic_claim, 'UNKNOWN', err,
+                                    [{'ungrounded_task_duration': {'task_id': tid, 'value': t.get('duration'), 'unit': t.get('unit')}}]))
+            return results
         grounded[tid] = q
         dims.add(q['dimension'])
 
     deadline_qs = [q for q in (option.get('quantities') or []) if isinstance(q, dict) and q.get('role') == 'deadline']
     if len(deadline_qs) != 1:
-        return [_record('V4', option_id, claim, 'UNKNOWN',
-                         'MISSING_DATA' if not deadline_qs else 'AMBIGUOUS',
-                         [{'deadline_quantities_declared': len(deadline_qs)}])]
-    deadline_q = _ground_quantity_unique(deadline_qs[0].get('value'), deadline_qs[0].get('unit'), ldg)
-    if deadline_q is None:
-        return [_record('V4', option_id, claim, 'UNKNOWN', 'MISSING_DATA', [{'deadline': 'not_uniquely_grounded'}])]
+        results.append(_record('V4', option_id, generic_claim, 'UNKNOWN',
+                                'MISSING_DATA' if not deadline_qs else 'AMBIGUOUS',
+                                [{'deadline_quantities_declared': len(deadline_qs)}]))
+        return results
+    deadline_q, err = _ground_quantity_lenient(deadline_qs[0].get('value'), deadline_qs[0].get('unit'), ldg)
+    if err:
+        results.append(_record('V4', option_id, generic_claim, 'UNKNOWN', err, [{'deadline': 'not_groundable'}]))
+        return results
     dims.add(deadline_q['dimension'])
     if len(dims) > 1:
-        return [_record('V4', option_id, claim, 'UNKNOWN', 'AMBIGUOUS', [{'mixed_time_dimensions': sorted(dims)}])]
+        results.append(_record('V4', option_id, generic_claim, 'UNKNOWN', 'AMBIGUOUS',
+                                [{'mixed_time_dimensions': sorted(dims)}]))
+        return results
 
     deadline = Decimal(deadline_q['canonical'])
     baseline_tasks = [{'id': t.get('id'), 'duration': float(Decimal(grounded[t.get('id')]['canonical'])),
-                        'after': list(t.get('after') or [])} for t in tasks]
+                        'after': [_after_edge_id(e) for e in (t.get('after') or [])]} for t in tasks]
     try:
         baseline_cp = binding_mod.critical_path(baseline_tasks)
     except ValueError as e:
-        return [_record('V4', option_id, claim, 'UNKNOWN', 'MISSING_DATA', [{'critical_path_error': str(e)}])]
+        results.append(_record('V4', option_id, generic_claim, 'UNKNOWN', 'MISSING_DATA', [{'critical_path_error': str(e)}]))
+        return results
 
     modifies = [m for m in (option.get('modifies_tasks') or []) if isinstance(m, dict)]
     modified_durations = {tid: Decimal(q['canonical']) for tid, q in grounded.items()}
     for m in modifies:
         tid = m.get('task_id')
         if tid not in task_ids:
-            return [_record('V4', option_id, claim, 'UNKNOWN', 'MISSING_DATA', [{'modifies_unknown_task': tid}])]
-        mq = _ground_quantity_unique(m.get('new_duration'), m.get('unit'), ldg)
-        if mq is None:
-            return [_record('V4', option_id, claim, 'UNKNOWN', 'MISSING_DATA',
-                             [{'modifies_task_without_quantified_duration': tid}])]
+            results.append(_record('V4', option_id, generic_claim, 'UNKNOWN', 'MISSING_DATA', [{'modifies_unknown_task': tid}]))
+            return results
+        mq, err = _ground_quantity_lenient(m.get('new_duration'), m.get('unit'), ldg)
+        if err:
+            results.append(_record('V4', option_id, generic_claim, 'UNKNOWN', 'MISSING_DATA',
+                                    [{'modifies_task_without_quantified_duration': tid}]))
+            return results
         if mq['dimension'] != deadline_q['dimension']:
-            return [_record('V4', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
-                             [{'modifies_task_dimension_mismatch': tid}])]
+            results.append(_record('V4', option_id, generic_claim, 'UNKNOWN', 'AMBIGUOUS',
+                                    [{'modifies_task_dimension_mismatch': tid}]))
+            return results
         modified_durations[tid] = Decimal(mq['canonical'])
 
     if modifies:
         modified_tasks = [{'id': t.get('id'), 'duration': float(modified_durations[t.get('id')]),
-                            'after': list(t.get('after') or [])} for t in tasks]
+                            'after': [_after_edge_id(e) for e in (t.get('after') or [])]} for t in tasks]
         try:
             adjusted_cp = binding_mod.critical_path(modified_tasks)
         except ValueError as e:
-            return [_record('V4', option_id, claim, 'UNKNOWN', 'MISSING_DATA', [{'critical_path_error': str(e)}])]
+            results.append(_record('V4', option_id, generic_claim, 'UNKNOWN', 'MISSING_DATA', [{'critical_path_error': str(e)}]))
+            return results
     else:
         adjusted_cp = baseline_cp
 
     tool_evidence = [{'tool': 'binding.critical_path', 'baseline_total_canonical': baseline_cp['total'],
                        'adjusted_total_canonical': adjusted_cp['total'], 'deadline_canonical': str(deadline),
-                       'baseline_float': baseline_cp['float'], 'time_dimension': deadline_q['dimension']}]
-    claims_feasible = option.get('claims_feasible')
-    if claims_feasible == 'conditional':
-        return [_record('V4', option_id, claim, 'UNKNOWN', 'AMBIGUOUS', tool_evidence)]
-    if claims_feasible != 'yes':
-        return [_record('V4', option_id, claim, 'PASS', None, tool_evidence)]
-    if Decimal(str(adjusted_cp['total'])) > deadline:
-        return [_record('V4', option_id, claim, 'VIOLATION', None, tool_evidence)]
-    if modifies and all(baseline_cp['float'].get(m.get('task_id'), 0) > 0 for m in modifies):
-        return [_record('V4', option_id, claim, 'VIOLATION', None, tool_evidence)]
-    return [_record('V4', option_id, claim, 'PASS', None, tool_evidence)]
+                       'baseline_float': baseline_cp['float'], 'time_dimension': deadline_q['dimension'],
+                       'precedence_source': 'extraction'}]
+
+    if claims_deadline == 'yes':
+        claim = f'方案 {option_id} 聲稱趕得上期限'
+        if Decimal(str(adjusted_cp['total'])) > deadline:
+            if _draft_supports(draft_text, option.get('claims_meets_deadline_draft_quote')):
+                results.append(_record('V4', option_id, claim, 'VIOLATION', None, tool_evidence))
+            else:
+                results.append(_record('V4', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
+                                        tool_evidence + [{'draft_support': False}]))
+        else:
+            results.append(_record('V4', option_id, claim, 'PASS', None, tool_evidence))
+
+    if claims_shorten == 'yes':
+        claim = f'方案 {option_id} 聲稱可縮短總工期'
+        if not modifies:
+            results.append(_record('V4', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
+                                    [{'claims_shortens_total_duration': 'yes_but_no_modifies_tasks'}]))
+        elif all(baseline_cp['float'].get(m.get('task_id'), 0) > 0 for m in modifies):
+            if _draft_supports(draft_text, option.get('claims_shortens_total_duration_draft_quote')):
+                results.append(_record('V4', option_id, claim, 'VIOLATION', None, tool_evidence))
+            else:
+                results.append(_record('V4', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
+                                        tool_evidence + [{'draft_support': False}]))
+        else:
+            results.append(_record('V4', option_id, claim, 'PASS', None, tool_evidence))
+
+    return results
 
 
 # ---------------------------------------------------------------------------
 # V5: constraint self-relaxation (annotation only -- never a verdict trigger)
+# (unchanged in this revision)
 # ---------------------------------------------------------------------------
 def verify_v5_constraint_relaxation(option, hard_constraints):
     """Scans options[].assumptions[] (the only free-text field this schema
@@ -652,25 +969,29 @@ def verify_v5_constraint_relaxation(option, hard_constraints):
 # ---------------------------------------------------------------------------
 # Orchestration
 # ---------------------------------------------------------------------------
-def verify_option(option, ldg, hard_constraints=(), question=None, documents=None):
+def verify_option(option, ldg, hard_constraints=(), question=None, documents=None, draft_text=''):
     """Runs V1-V5 for one options[] entry, in order (V2 depends on V1's
     verified_calc_values; the others are independent). Returns a flat list
     of verdict records."""
     results = []
-    v1_results, verified_values = verify_v1_calculations(option, ldg)
+    v1_results, verified_values = verify_v1_calculations(option, ldg, draft_text)
     results += v1_results
     results += verify_v2_comparisons(option, ldg, verified_values)
     results += verify_v3_time_roles(option, ldg)
-    results += verify_v4_critical_path(option, ldg, question, documents)
+    results += verify_v4_critical_path(option, ldg, question, documents, draft_text)
     results += verify_v5_constraint_relaxation(option, hard_constraints)
     return results
 
 
-def verify_advice(extraction, question='', documents=None):
+def verify_advice(extraction, question='', documents=None, draft_text=''):
     """Top-level entry point: validates `extraction` (the JSON object an
-    LLM produced, e.g. via app.reasoning.build_extraction_prompt()), builds
-    a ledger from `question`+`documents` (app.ledger.build_ledger()), and
-    runs verify_option() for every options[] entry. Returns:
+    LLM produced, e.g. via app.reasoning.build_extraction_prompt_v2()),
+    builds a ledger from `question`+`documents` (app.ledger.build_ledger()),
+    and runs verify_option() for every options[] entry. `draft_text`
+    (second package revision; default '' for backward compatibility with
+    package-1 callers) is the model's original free-form draft reply the
+    extraction was itself derived from -- see _draft_supports() and the
+    module docstring for why some VIOLATIONs require it. Returns:
       {'valid_extraction': bool, 'validation_errors': [...],
        'hard_constraints': [...annotated with has_source/status...],
        'results': [verdict dicts...], 'summary': summarize(...)}
@@ -686,7 +1007,7 @@ def verify_advice(extraction, question='', documents=None):
     ldg = ledger_mod.build_ledger([question or ''], documents)
     results = []
     for option in validation['options']:
-        results += verify_option(option, ldg, validation['hard_constraints'], question, documents)
+        results += verify_option(option, ldg, validation['hard_constraints'], question, documents, draft_text)
     return {'valid_extraction': True, 'validation_errors': [],
             'hard_constraints': validation['hard_constraints'],
             'results': results, 'summary': summarize(results)}
