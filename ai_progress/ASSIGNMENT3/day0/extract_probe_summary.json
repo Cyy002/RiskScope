@@ -1,0 +1,16 @@
+{
+  "valid_json_count": 5,
+  "total_cases": 5,
+  "field_completeness_present": 76,
+  "field_completeness_required": 76,
+  "source_quote_hits": 11,
+  "source_quote_total": 28,
+  "call_times_seconds": [
+    25.009,
+    36.894,
+    14.565,
+    17.77,
+    35.351
+  ],
+  "median_call_time_seconds": 25.009
+}

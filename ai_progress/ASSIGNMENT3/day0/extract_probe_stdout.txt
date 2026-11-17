@@ -1,0 +1,21 @@
+BB03: json_valid=True attempts=1 fields=16/16 quotes=5/5
+BB08: json_valid=True attempts=1 fields=24/24 quotes=4/8
+BB09: json_valid=True attempts=1 fields=10/10 quotes=0/3
+BB12: json_valid=True attempts=1 fields=8/8 quotes=1/4
+BB15: json_valid=True attempts=1 fields=18/18 quotes=1/8
+{
+  "valid_json_count": 5,
+  "total_cases": 5,
+  "field_completeness_present": 76,
+  "field_completeness_required": 76,
+  "source_quote_hits": 11,
+  "source_quote_total": 28,
+  "call_times_seconds": [
+    25.009,
+    36.894,
+    14.565,
+    17.77,
+    35.351
+  ],
+  "median_call_time_seconds": 25.009
+}

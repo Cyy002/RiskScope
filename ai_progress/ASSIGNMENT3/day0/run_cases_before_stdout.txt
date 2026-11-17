@@ -1,0 +1,7 @@
+/Users/haochenglin/Documents/RiskScope_work/CrossDomainRiskAgent/.venv/lib/python3.12/site-packages/langgraph/cache/base/__init__.py:8: LangChainPendingDeprecationWarning: The default value of `allowed_objects` will change in a future version. Pass an explicit value (e.g., allowed_objects='messages' or allowed_objects='core') to suppress this warning.
+  from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+BB03 ['ACCEPTED']
+BB08 ['ACCEPTED']
+BB09 ['ACCEPTED']
+BB12 ['ACCEPTED']
+BB15 ['ACCEPTED']

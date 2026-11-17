@@ -1,0 +1,37 @@
+{
+ "app_hash": "941787f8b5298d0c",
+ "llm": true,
+ "model": "qwen3:8b",
+ "cases": [
+  [
+   "BB03",
+   [
+    "ACCEPTED"
+   ]
+  ],
+  [
+   "BB08",
+   [
+    "ACCEPTED"
+   ]
+  ],
+  [
+   "BB09",
+   [
+    "ACCEPTED"
+   ]
+  ],
+  [
+   "BB12",
+   [
+    "ACCEPTED"
+   ]
+  ],
+  [
+   "BB15",
+   [
+    "ACCEPTED"
+   ]
+  ]
+ ]
+}
