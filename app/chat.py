@@ -59,8 +59,9 @@ things on top of it, both via app/llm_client.py's diagnosed call_ollama():
 from __future__ import annotations
 import json
 import re
+import time
 from decimal import Decimal, InvalidOperation
-from . import config, ledger, reasoning
+from . import advice_verify, config, ledger, reasoning
 from .analyzer import analyze, FOCUS_KEYWORDS, FOCUS_LABELS, _read_project_signals
 from .db import dumps, transaction
 from .engineering import clean, convert, UNIT_TABLE, USER_SUPPLIABLE_KEY_DESCRIPTIONS, USER_SUPPLIABLE_KEYS
@@ -1494,11 +1495,19 @@ def _generic_free_form_reply(conn, project, result, message, session_id=None, ac
     app/chat.py's own hedge-first "目前仍缺少以下資訊..." template -- measured
     far below a single free-form call on the identical question. This makes
     ONE call with the validated discipline prompt and returns
-    (text_or_None, diag, schedule_or_None) -- `schedule` is the parsed
-    【排程計算】 block (reasoning.parse_schedule_block()'s dict with `total`),
-    when present and internally consistent, so the caller can also treat its
-    deterministically recomputed total as a trusted number for the M7 check
-    below (never trusting whatever total the model's OWN prose claims).
+    (text_or_None, diag, schedule_or_None, context) -- `schedule` is the
+    parsed 【排程計算】 block (reasoning.parse_schedule_block()'s dict with
+    `total`), when present and internally consistent, so the caller can
+    also treat its deterministically recomputed total as a trusted number
+    for the M7 check below (never trusting whatever total the model's OWN
+    prose claims). `context` (Assignment 3, a3/advice-verify package 2) is
+    {'prompt_question': ..., 'isolated_docs': ...} -- the exact inputs this
+    call itself used, exposed so chat_turn() can hand the SAME
+    question/documents to the advice-verify extraction/repair pipeline
+    (app/advice_verify.py) without this function needing to know anything
+    about that pipeline; always populated (even on the 'unavailable' early
+    return below), since `prompt_question`/`isolated_docs` are both already
+    computed before the model is ever called.
 
     Safety is unchanged, just relocated: (1) documents are isolated against
     prompt injection BEFORE the model ever sees them (ledger.detect_injection(),
@@ -1548,10 +1557,11 @@ def _generic_free_form_reply(conn, project, result, message, session_id=None, ac
     if prior:
         prompt_question = ('（同一對話先前使用者已提供的訊息，其中的事實與數字仍然有效）\n'
                            + '\n'.join(f'- {q}' for q in prior) + '\n\n（本輪問題）' + message)
+    context = {'prompt_question': prompt_question, 'isolated_docs': isolated_docs}
     prompt = reasoning.build_free_form_prompt(prompt_question, isolated_docs, signals)
     text, diag = call_ollama(prompt, timeout=config.free_form_reply_timeout_seconds())
     if text is None:
-        return None, {'status': 'unavailable', 'detail': diag}, None
+        return None, {'status': 'unavailable', 'detail': diag}, None, context
     schedule = reasoning.parse_schedule_block(text, ldg)
     if '【排程計算】' in text and ('任務id' in text.split('【排程計算】', 1)[1] or '工期=數字' in text):
         # Overnight fix (2026-11-10, claude-b independent review of real K3
@@ -1575,8 +1585,276 @@ def _generic_free_form_reply(conn, project, result, message, session_id=None, ac
             detail = (f"排程計算顯示總工期為{schedule['total']}{unit}，超過期限{schedule['deadline']}{unit}，"
                        f"但回覆內容仍宣稱可如期達成")
             banner = f"⚠️ 系統確定性重算排程發現矛盾：{detail}。以下結論中「可如期達成」的說法不可直接採信：\n\n"
-            return banner + text, {'status': 'schedule_conflict_flagged', 'detail': detail}, schedule
-    return text, {'status': 'success'}, schedule
+            return banner + text, {'status': 'schedule_conflict_flagged', 'detail': detail}, schedule, context
+    return text, {'status': 'success'}, schedule, context
+
+
+# ---------------------------------------------------------------------------
+# Assignment 3 (a3/advice-verify), package 2: tool-feedback-driven advice
+# verification/limited-repair, wired into ONLY the generic free-form path
+# (chat_turn()'s `elif generic_free_form_text is not None:` branch -- the
+# motor_upgrade/`check` branch above it is completely untouched). Gated
+# entirely on config.RS_ADVICE_VERIFY; every function here is a no-op
+# unless chat_turn() decides to call it, and chat_turn() only does that
+# when the flag is on. See ai_progress/ASSIGNMENT3/day0/CALL_CHAIN.md
+# section 3 for the approved insertion point (after _generic_free_form_
+# reply() returns, before _reply_is_trustworthy()/M7) and
+# app/advice_verify.py for the deterministic verifiers (V1-V5) this calls.
+# ---------------------------------------------------------------------------
+def _advice_verify_violation_count(verify_result):
+    return verify_result['summary']['counts']['verdict']['VIOLATION']
+
+
+def _advice_verify_round_summary(verify_result):
+    return {'verdict_counts': dict(verify_result['summary']['counts']['verdict']),
+            'violations': [r['claim'] for r in verify_result['results'] if r['verdict'] == 'VIOLATION']}
+
+
+def _advice_verify_evidence_text(record):
+    """Renders one VIOLATION record's `evidence` as a short, purely factual
+    Chinese phrase -- used both in the repair prompt (reasoning.
+    build_repair_prompt()) and in the program-generated 【系統驗證註記】 block
+    (_advice_verify_note()). Deliberately avoids any CLAIM-type wording
+    (approval/safety/verification/availability/ranking/nameplate-change)
+    that would trip _reply_is_trustworthy()'s hard-rejection checks -- only
+    labelled numbers and tool status strings, built from `evidence` dicts
+    that app/advice_verify.py's verifiers already produced, never free text."""
+    parts = []
+    for ev in record.get('evidence') or []:
+        if not isinstance(ev, dict):
+            continue
+        if 'recomputed_value' in ev or 'claimed_value' in ev:
+            parts.append(f"重算值={ev.get('recomputed_value')}{ev.get('recomputed_unit') or ''}，"
+                         f"宣稱值={ev.get('claimed_value')}{ev.get('claimed_unit') or ''}")
+        elif ev.get('tool') == 'binding.critical_path':
+            parts.append(f"重算總工期={ev.get('adjusted_total_canonical', ev.get('baseline_total_canonical'))}，"
+                         f"期限={ev.get('deadline_canonical')}")
+        elif ev.get('tool') == 'binding.verify_calculation':
+            parts.append(f"工具狀態={ev.get('status')}")
+    return '；'.join(parts) or '（無可呈現的工具數值）'
+
+
+def _advice_verify_note(violations):
+    """Builds the 【系統驗證註記】 block entirely from `violations` (a list of
+    app/advice_verify.py VIOLATION records) -- never from the model. Per
+    the task's "不回退原則": whenever the advice-verify pipeline ends with
+    at least one confirmed VIOLATION still standing (status 'downgraded'/
+    'budget_exceeded'), this text must survive even if M7 later rejects the
+    candidate it was attached to (see chat_turn()'s `advice_note_to_preserve`)."""
+    lines = ['【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：']
+    for v in violations:
+        lines.append(f"- 宣稱內容：{v.get('claim')}｜驗證器：{v.get('verifier')}｜工具重算結果：{_advice_verify_evidence_text(v)}")
+    return '\n'.join(lines)
+
+
+def _advice_verify_schedule_cost_scale(raw_value, unit):
+    """_reply_is_trustworthy()'s schedule/cost check (_SCHEDULE_COST_SUFFIX_
+    RE/_parse_schedule_number) trusts a number in the RAW scale it is
+    literally written with (e.g. the "25" in "25萬元") -- but app/binding.py's
+    verify_calculation() always collapses a money/amount_wan-dimension input
+    down to its elementary ("元") value regardless of declared unit (see
+    app/advice_verify.py's verify_v1_calculations()'s own comment on this).
+    Converts back to that written-unit scale for exactly that case; every
+    other dimension's evidence value is already in its own declared unit's
+    scale and is returned unchanged. Returns None on anything unparseable."""
+    try:
+        dec = Decimal(str(raw_value))
+    except InvalidOperation:
+        return None
+    entry = ledger._UNITS.get(unit) if unit else None
+    if entry and entry[0] in ('money', 'amount_wan') and entry[1]:
+        return dec / entry[1]
+    return dec
+
+
+def _advice_verify_trusted_values(verify_result):
+    """Decimal values this pipeline's deterministic tools (never the model)
+    have independently recomputed for the FINAL chosen candidate: every V1
+    PASS calculation's value, and every V4 record's recomputed critical-
+    path total (PASS or VIOLATION -- the total itself is still a real
+    recomputation either way). Union'd into chat_turn()'s
+    `extra_trusted_schedule` so _reply_is_trustworthy() (M7) does not reject
+    a number this pipeline has already verified."""
+    trusted = set()
+    if not verify_result:
+        return trusted
+    for r in verify_result.get('results', []):
+        if r['verifier'] == 'V1' and r['verdict'] == 'PASS':
+            for ev in r.get('evidence') or []:
+                if not isinstance(ev, dict):
+                    continue
+                if 'recomputed_value' in ev:
+                    v = _advice_verify_schedule_cost_scale(ev.get('recomputed_value'), ev.get('recomputed_unit'))
+                    if v is not None:
+                        trusted.add(v)
+                elif ev.get('tool') == 'binding.verify_calculation' and ev.get('value') is not None:
+                    # No `result`/`result_unit` was claimed (base_evidence
+                    # only) -- this evidence shape carries no declared unit
+                    # to convert against, so only the plain numeric value is
+                    # trusted (correct as-is for every dimension EXCEPT
+                    # money/amount_wan, where it stays elementary-scaled and
+                    # so will simply not match a "萬元"-suffixed mention --
+                    # a missed trust opportunity, never a wrong one).
+                    try:
+                        trusted.add(Decimal(str(ev['value'])))
+                    except InvalidOperation:
+                        pass
+        if r['verifier'] == 'V4':
+            for ev in r.get('evidence') or []:
+                if not isinstance(ev, dict) or ev.get('tool') != 'binding.critical_path':
+                    continue
+                for key in ('adjusted_total_canonical', 'baseline_total_canonical'):
+                    if ev.get(key) is not None:
+                        try:
+                            trusted.add(Decimal(str(ev[key])))
+                        except InvalidOperation:
+                            pass
+    return trusted
+
+
+def _best_advice_verify_candidate_index(candidates):
+    """Selection rule (task's "不回退原則"): fewest VIOLATIONs; ties go to
+    the EARLIER candidate (index 0 = original draft, 1 = round 1, ...).
+    Candidates with no verified `result` (a repair round whose own re-
+    extraction failed) are never selected -- their violation count is
+    unknown, not zero."""
+    best_i, best_count = None, None
+    for i, c in enumerate(candidates):
+        if c['result'] is None:
+            continue
+        count = _advice_verify_violation_count(c['result'])
+        if best_count is None or count < best_count:
+            best_i, best_count = i, count
+    return best_i if best_i is not None else 0
+
+
+def _advice_verify_skip_outcome(reason, draft_text):
+    """Used when the trigger condition's SECOND half fails (reasoning_diag
+    status != 'success', e.g. 'schedule_conflict_flagged') -- the pipeline
+    never runs at all (0 model calls), but the flag is on, so a real
+    outcome dict (status 'skipped_<reason>') is still recorded for
+    transparency in result_json/the returned dict's 'advice_verify' key."""
+    return {'status': f'skipped_{reason or "unknown"}', 'final_text': draft_text, 'note': None,
+            'trusted_values': set(), 'rounds': 0, 'llm_calls': 0, 'elapsed_s': 0.0,
+            'per_round': [], 'final_candidate': 'original'}
+
+
+def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_text):
+    """The full extract -> verify -> (limited repair)* -> downgrade pipeline
+    (task sections B/4/5). Never called unless config.RS_ADVICE_VERIFY is
+    True and the caller has already confirmed reasoning_diag['status'] ==
+    'success' for this turn's draft.
+
+    Budget (section 4): `llm_calls` counts every call THIS pipeline makes
+    (the original draft-generation call in _generic_free_form_reply() is
+    NOT counted here -- it already happened before this pipeline starts
+    and is outside its control). Checked via can_call() immediately before
+    every call attempt; the call's own timeout is capped at whatever
+    wall-clock budget remains at that moment (never a fixed timeout).
+    Exceeding either limit stops the pipeline immediately (no partial call)
+    and goes straight to the same downgrade-selection logic described
+    below, with status 'budget_exceeded' instead of 'downgraded'.
+
+    Returns a dict: {'status', 'final_text', 'note', 'trusted_values',
+    'rounds', 'llm_calls', 'elapsed_s', 'per_round', 'final_candidate'}.
+      'extraction_invalid': the INITIAL extraction's JSON failed to parse or
+        failed validate_extraction() -- no retry (same fail-closed
+        philosophy as every other extraction step in this project); the
+        draft is returned completely unmodified, 'note' is None (nothing
+        was ever confirmed wrong).
+      'no_violation': the initial verification found zero VIOLATIONs --
+        draft unmodified, 'note' is None.
+      'repaired': a repair round's new draft re-verified with zero
+        VIOLATIONs -- that round's text, 'note' is None (resolved).
+      'downgraded' / 'budget_exceeded': the repair rounds ran out (or the
+        budget did) while VIOLATIONs remained. The candidate with the
+        FEWEST VIOLATIONs (earliest on a tie -- _best_advice_verify_
+        candidate_index()) is chosen; 'final_text' is the program-built
+        【系統驗證註記】 block (never model text) prepended to that
+        candidate's own text, and 'note' holds that same block separately
+        so chat_turn() can re-attach it if M7 later rejects this text."""
+    start = time.monotonic()
+    llm_calls = 0
+    per_round = []
+
+    def budget_left():
+        return config.ADVICE_BUDGET_SECONDS - (time.monotonic() - start)
+
+    def can_call():
+        return llm_calls < config.ADVICE_MAX_LLM_CALLS and budget_left() > 0
+
+    def do_call(prompt):
+        nonlocal llm_calls
+        llm_calls += 1
+        return call_ollama(prompt, timeout=budget_left())
+
+    def extract_and_verify(text):
+        if not can_call():
+            return None
+        extraction_prompt = reasoning.build_extraction_prompt_v3(prompt_question, extraction_documents, text)
+        raw, _diag = do_call(extraction_prompt)
+        if raw is None:
+            return None
+        parsed = _parse_json_object(raw)
+        if parsed is None:
+            return None
+        validation = advice_verify.validate_extraction(parsed, prompt_question, extraction_documents)
+        if not validation['valid']:
+            return None
+        return advice_verify.verify_advice(parsed, prompt_question, extraction_documents, text)
+
+    def elapsed():
+        return round(time.monotonic() - start, 3)
+
+    def finish(status, candidates, final_index):
+        chosen = candidates[final_index]
+        note = None
+        if status in ('downgraded', 'budget_exceeded'):
+            violations = [r for r in chosen['result']['results'] if r['verdict'] == 'VIOLATION']
+            note = _advice_verify_note(violations)
+        final_text = (note + '\n\n' + chosen['text']) if note else chosen['text']
+        return {'status': status, 'final_text': final_text, 'note': note,
+                'trusted_values': _advice_verify_trusted_values(chosen['result']),
+                'rounds': max(0, len(per_round) - 1), 'llm_calls': llm_calls, 'elapsed_s': elapsed(),
+                'per_round': per_round,
+                'final_candidate': 'original' if final_index == 0 else f'round{final_index}'}
+
+    candidates = [{'text': draft_text, 'result': None}]
+    verify0 = extract_and_verify(draft_text)
+    if verify0 is None:
+        status = 'budget_exceeded' if not can_call() else 'extraction_invalid'
+        return {'status': status, 'final_text': draft_text, 'note': None, 'trusted_values': set(),
+                'rounds': 0, 'llm_calls': llm_calls, 'elapsed_s': elapsed(), 'per_round': per_round,
+                'final_candidate': 'original'}
+    candidates[0]['result'] = verify0
+    per_round.append(_advice_verify_round_summary(verify0))
+    if _advice_verify_violation_count(verify0) == 0:
+        return finish('no_violation', candidates, 0)
+
+    current_text = draft_text
+    current_violations = [r for r in verify0['results'] if r['verdict'] == 'VIOLATION']
+    for _round_num in range(1, config.ADVICE_MAX_REPAIR_ROUNDS + 1):
+        if not can_call():
+            return finish('budget_exceeded', candidates, _best_advice_verify_candidate_index(candidates))
+        repair_prompt = reasoning.build_repair_prompt(prompt_question, extraction_documents, current_text, current_violations)
+        new_text, _diag = do_call(repair_prompt)
+        if new_text is None:
+            status = 'budget_exceeded' if not can_call() else 'downgraded'
+            return finish(status, candidates, _best_advice_verify_candidate_index(candidates))
+        verify_r = extract_and_verify(new_text)
+        candidates.append({'text': new_text, 'result': verify_r})
+        if verify_r is None:
+            # Repair round's re-extraction failed (bad JSON, or the budget
+            # ran out mid-round) -- no retry; stop and downgrade using
+            # whatever was already verified (never select this candidate).
+            status = 'budget_exceeded' if not can_call() else 'downgraded'
+            return finish(status, candidates, _best_advice_verify_candidate_index(candidates))
+        per_round.append(_advice_verify_round_summary(verify_r))
+        if _advice_verify_violation_count(verify_r) == 0:
+            return finish('repaired', candidates, len(candidates) - 1)
+        current_text = new_text
+        current_violations = [r for r in verify_r['results'] if r['verdict'] == 'VIOLATION']
+    return finish('downgraded', candidates, _best_advice_verify_candidate_index(candidates))
 
 
 def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_llm=True):
@@ -1650,9 +1928,9 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
     # ['risks']/['decision_structure'] (those stay whatever analyze() already
     # built); a failed/unavailable/rejected draft changes nothing further.
     reasoning_diag = {'status': 'skipped'}
-    generic_free_form_text, generic_schedule = None, None
+    generic_free_form_text, generic_schedule, generic_context = None, None, None
     if use_local_llm and not check and not suppress_synthesis:
-        generic_free_form_text, reasoning_diag, generic_schedule = _generic_free_form_reply(conn, project, result, message, session_id, actor)
+        generic_free_form_text, reasoning_diag, generic_schedule, generic_context = _generic_free_form_reply(conn, project, result, message, session_id, actor)
     unclaimed = _unclaimed_change_intents(message, newly_accepted, check, merged_supplied)
     # M12.5.1 (Codex independent review, P1-03): only report a previous-vs-
     # current PLAN comparison when something engineering-related genuinely
@@ -1690,6 +1968,13 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
     signal_notice = None if mismatch_warning else _signal_change_notice(message, check)
 
     deterministic_text = _deterministic_reply(result, newly_accepted, rejected, unclaimed, fresh_change_keys, delta, existing_supplied)
+    # Assignment 3 (a3/advice-verify) package 2: only ever set inside the
+    # `elif generic_free_form_text is not None:` branch below, and only
+    # when config.RS_ADVICE_VERIFY is True -- stays None (so neither key
+    # nor prefix appears anywhere below) for the motor_upgrade/`check`
+    # branch, the final `else` branch, and whenever the flag is off.
+    advice_verify_meta = None
+    advice_note_to_preserve = None
     if check:
         # motor_upgrade (or any future focus with a real deterministic
         # engineering check): UNCHANGED two-stage behavior -- the
@@ -1715,11 +2000,37 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
         # collecting what it would have rejected into soft_flags instead of
         # discarding the whole analysis over one derived number.
         soft_flags = []
-        trustworthy, reason = _reply_is_trustworthy(generic_free_form_text, result, conn, project, session_id, message,
+        # Assignment 3 (a3/advice-verify) package 2: tool-feedback-driven
+        # advice verification/limited repair, inserted here (after
+        # _generic_free_form_reply() returned, before the M7 call below) per
+        # CALL_CHAIN.md section 3's approved design. `candidate_text` is
+        # what M7 actually checks -- identical to `generic_free_form_text`
+        # (flag off, or flag on with a 'skipped_*' trigger-condition miss)
+        # or the pipeline's final choice (flag on, trigger condition met).
+        candidate_text = generic_free_form_text
+        advice_outcome = None
+        if config.RS_ADVICE_VERIFY:
+            if reasoning_diag.get('status') == 'success':
+                advice_outcome = _run_advice_verify_pipeline(
+                    generic_context['prompt_question'], generic_context['isolated_docs'], generic_free_form_text)
+            else:
+                # schedule_conflict_flagged (the only other reachable status
+                # here -- 'unavailable'/'skipped' imply generic_free_form_text
+                # is None, which this branch already excludes) -- the
+                # pipeline never runs, but still recorded for transparency.
+                advice_outcome = _advice_verify_skip_outcome(reasoning_diag.get('status'), generic_free_form_text)
+            candidate_text = advice_outcome['final_text']
+            if advice_outcome['trusted_values']:
+                extra_trusted_schedule = (extra_trusted_schedule or set()) | advice_outcome['trusted_values']
+        trustworthy, reason = _reply_is_trustworthy(candidate_text, result, conn, project, session_id, message,
                                                       delta, extra_trusted_schedule=extra_trusted_schedule,
                                                       strict_numeric=False, soft_flags=soft_flags)
+        if config.RS_ADVICE_VERIFY:
+            advice_verify_meta = {k: advice_outcome[k] for k in
+                                   ('status', 'rounds', 'llm_calls', 'elapsed_s', 'per_round', 'final_candidate')}
+            advice_verify_meta['m7_passed'] = trustworthy
         if trustworthy:
-            llm_text, reply_diag = generic_free_form_text, {'status': 'success'}
+            llm_text, reply_diag = candidate_text, {'status': 'success'}
             if soft_flags:
                 # Overnight fix (2026-11-10, claude-b independent review):
                 # the same figure can trip more than one soft-flag check
@@ -1732,6 +2043,13 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
                 reply_diag = {'status': 'success_with_unverified_numbers', 'detail': unique_flags}
         else:
             llm_text, reply_diag = None, {'status': 'rejected_inconsistent', 'detail': reason}
+            # "不回退原則": a candidate M7 rejected may still carry a program-
+            # built 【系統驗證註記】 of VIOLATIONs this pipeline already
+            # confirmed -- that must survive even though the rest of the
+            # candidate text (the model's phrasing) is being discarded for
+            # deterministic_text below.
+            if config.RS_ADVICE_VERIFY and advice_outcome.get('note'):
+                advice_note_to_preserve = advice_outcome['note']
     else:
         # Free-form call unavailable/invalid/schedule-conflicted, or skipped
         # (use_local_llm=false / suppressed) -- reasoning_diag already says
@@ -1739,6 +2057,8 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
         # used below exactly as before.
         llm_text, reply_diag = None, reasoning_diag
     reply = llm_text or deterministic_text
+    if advice_note_to_preserve:
+        reply = advice_note_to_preserve + '\n\n' + reply
     # Safety feedback cannot depend on the model repeating a prompt instruction.
     # Add it after M7 validates model prose; an unadopted number is not a result.
     if llm_text and unclaimed:
@@ -1751,12 +2071,19 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
         # model could faithfully phrase away, so it never depends on the LLM.
         reply = mismatch_warning + '\n\n' + reply
     reply_source = 'llm_phrased' if llm_text else 'deterministic_template'
+    # Assignment 3 (a3/advice-verify) package 2: present in result_json and
+    # the returned dict ONLY when config.RS_ADVICE_VERIFY is True (checked
+    # above -- advice_verify_meta stays None for every other case, flag off
+    # included), per the task's explicit "flag 關閉時不得出現此鍵" requirement.
+    advice_verify_fields = {'advice_verify': advice_verify_meta} if advice_verify_meta is not None else {}
     stored = {k: v for k, v in result.items() if k != 'analysis_id'}
     with transaction(conn):
         conn.execute('UPDATE analyses SET result_json=? WHERE id=?',
-                     (dumps({**stored, 'reply': reply, 'reply_source': reply_source}), result['analysis_id']))
+                     (dumps({**stored, 'reply': reply, 'reply_source': reply_source, **advice_verify_fields}),
+                      result['analysis_id']))
     return {**result, 'reply': reply, 'reply_source': reply_source,
             'user_supplied_accepted_this_turn': newly_accepted, 'user_supplied_rejected_this_turn': rejected,
             'unclaimed_change_intents': unclaimed, 'focus_mismatch_warning': mismatch_warning,
             'signal_change_notice': signal_notice,
-            'llm_diagnostic': {'extract': extract_diag, 'reply': reply_diag, 'reasoning': reasoning_diag}}
+            'llm_diagnostic': {'extract': extract_diag, 'reply': reply_diag, 'reasoning': reasoning_diag},
+            **advice_verify_fields}

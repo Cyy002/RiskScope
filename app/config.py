@@ -120,7 +120,11 @@ def free_form_reply_timeout_seconds() -> float:
 #: like existing tests already patch those.
 RS_ADVICE_VERIFY = os.getenv('RS_ADVICE_VERIFY', '').strip().lower() in ('1', 'true', 'yes', 'on')
 #: Maximum number of "verify -> limited repair -> re-verify" rounds before
-#: giving up and falling back to the existing deterministic_text path.
+#: giving up and entering the program-generated downgrade note (a
+#: deterministic 【系統驗證註記】 block listing the still-unresolved
+#: VIOLATIONs, prepended to the best remaining candidate -- never a silent
+#: fall back to deterministic_text alone; see app/chat.py's
+#: _run_advice_verify_pipeline()/_advice_verify_note()).
 ADVICE_MAX_REPAIR_ROUNDS = 2
 #: Hard ceiling on how many additional Ollama calls one chat turn's advice-
 #: verification/repair cycle may make (on top of the existing extraction/

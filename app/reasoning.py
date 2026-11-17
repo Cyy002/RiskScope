@@ -881,3 +881,70 @@ def build_extraction_prompt_v3(question, documents, draft_text):
         documents=_format_documents_for_extraction(documents),
         draft_text=draft_text,
     )
+
+
+# ---------------------------------------------------------------------------
+# Assignment 3 (a3/advice-verify), package 2 (chat.py integration): the
+# limited-repair prompt app/chat.py's _run_advice_verify_pipeline() calls
+# once per repair round. Append-only by instruction. Deliberately shows the
+# model ONLY the tool evidence for violations app/advice_verify.py already
+# confirmed (claim text, verifier name, recomputed value/deadline/binding
+# issue) -- never the raw extraction JSON, never a license to rewrite
+# anything not listed.
+# ---------------------------------------------------------------------------
+def _format_violation_evidence_for_repair(record):
+    parts = []
+    for ev in record.get('evidence') or []:
+        if not isinstance(ev, dict):
+            continue
+        if 'recomputed_value' in ev or 'claimed_value' in ev:
+            parts.append(f"重算值={ev.get('recomputed_value')}{ev.get('recomputed_unit') or ''}，"
+                         f"宣稱值={ev.get('claimed_value')}{ev.get('claimed_unit') or ''}")
+        elif ev.get('tool') == 'binding.critical_path':
+            parts.append(f"重算總工期={ev.get('adjusted_total_canonical', ev.get('baseline_total_canonical'))}，"
+                         f"期限={ev.get('deadline_canonical')}")
+        elif ev.get('tool') == 'binding.verify_calculation':
+            parts.append(f"工具狀態={ev.get('status')}")
+            if ev.get('issues'):
+                parts.append('問題：' + '；'.join(str(i) for i in ev['issues']))
+    return '；'.join(parts) or '（無可呈現的工具數值）'
+
+
+def _format_violations_for_repair(violations):
+    lines = []
+    for v in violations:
+        lines.append(f"- 宣稱內容：{v.get('claim')}\n  驗證器：{v.get('verifier')}\n"
+                      f"  工具重算結果：{_format_violation_evidence_for_repair(v)}")
+    return '\n'.join(lines) if lines else '（無列出項目）'
+
+
+REPAIR_PROMPT_INSTRUCTIONS = (
+    '你之前針對同一個問題寫過一份回覆（見下方「原回覆」）。確定性工具重新檢查後，發現以下項目與工具重算結果不一致：\n\n'
+    '{violations}\n\n'
+    '請只修正上面列出的這幾個項目，其他內容原樣保留，不要重寫整份回覆、不要改變沒被列出的結論與數字。'
+    '修正時只能使用使用者問題、文件、或上面列出的工具重算結果裡出現的數字，不要發明任何新數字或新假設。'
+    '如果某一項目依照工具重算結果應該是不可行、超過期限或不一致，就把對應結論改成不可行、超過期限或不一致，'
+    '並在文字裡說明依據的重算數字。直接輸出修正後的完整回覆文字，不要輸出任何額外的說明、標題或'
+    '「以下是修正後的回覆」這類開場白，也不要用 markdown code fence。\n\n'
+    '使用者問題：\n{question}\n\n'
+    '文件：\n{documents}\n\n'
+    '原回覆：\n{draft}\n'
+)
+
+
+def build_repair_prompt(question, documents, draft, violations):
+    """Builds the prompt for ONE limited-repair round: asks the model to
+    revise `draft`, fixing ONLY the listed VIOLATION records (each one
+    already deterministically confirmed by app/advice_verify.py -- claim
+    text, verifier name, and the tool's own recomputed value/deadline/
+    binding-issue string, never a source_quote or other model-supplied
+    text), while leaving everything else unchanged and inventing no new
+    numbers. `violations` is a list of app/advice_verify.py verdict records
+    (dicts with 'claim'/'verifier'/'evidence'). Only builds prompt text;
+    never calls a model itself."""
+    return REPAIR_PROMPT_INSTRUCTIONS.format(
+        violations=_format_violations_for_repair(violations),
+        question=question,
+        documents=_format_documents_for_extraction(documents),
+        draft=draft,
+    )
