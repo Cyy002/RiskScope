@@ -1,0 +1,38 @@
+# Assignment 3 實驗跑批工具（package 4）
+
+- `run_a3.py`：包裝既有的 `ai_progress/RISK_INTELLIGENCE_EVALUATION/tools/run_cases.py`（不修改它，只呼叫它）。
+- `_a3_case_bootstrap.py`：每個案例一個子程序。它把 `app.chat.chat_turn` 包起來，擷取各 turn 的 `advice_verify`，然後用 runpy 執行未修改的 run_cases.py。
+- `test_run_a3.py`：可獨立執行的測試，不連模型。指令：`.venv/bin/python -m pytest -q ai_progress/ASSIGNMENT3/tools/test_run_a3.py`
+- `verify_pkg4/`：本包的驗證輸出（見 VERIFY.md）。
+
+## 參數
+| 參數 | 說明 |
+|---|---|
+| `--arm before\|after\|both` | before = 基準版（`--before-ref`，預設 822b9f9），RS_ADVICE_VERIFY 一律關閉；after = `--ref`；both 先跑 before 再跑 after |
+| `--ref <commit>` | after 的 git commit（after／both 必填）；兩個 arm 都以 `git archive` 匯出到暫存目錄（`--export-cache`），作為 `--app-root` |
+| `--flag on\|off` | after 的 RS_ADVICE_VERIFY（after／both 必填） |
+| `--cases <目錄 或 檔1,檔2>` | 案例來源，可以是使用者自行解密後的目錄；不給時，`--ids` 會在 BENCHMARK_CASES/dev 與 holdout* 中尋找 |
+| `--ids A,B,...` | 指定案例 id |
+| `--runs N` | 重複次數（預設 3） |
+| `--out <dir>` | 輸出 `<out>/<arm>/run<k>/<id>.result.json` 與 `manifest.json` |
+| `--llm` | 使用真模型（需設定 OLLAMA_URL／OLLAMA_MODEL）；整批期間持有 `/tmp/rs_ollama.lockdir`（與 ollama_queue.sh 相同協定） |
+| `--dry-run` | 只列出 (arm, run, case) 與估算時間 |
+| `--estimate-cases N` | 搭配 `--dry-run`，以 N 個單輪案例估算，不讀任何案例檔 |
+| `--case-timeout S` | 單一案例子程序逾時秒數（預設 3600） |
+
+續跑：已存在且完整的結果會跳過（合法 JSON、turn 數正確、沒有出錯的 turn、有 run_a3 標記）；失敗的案例下次會重跑。同一個 run 目錄的 ref／flag／llm／model／OLLAMA_URL 與既有 manifest 不同時，拒絕執行，避免混用。
+
+## 範例
+```
+# 估算：回歸集，兩個 arm，各 3 次
+.venv/bin/python ai_progress/ASSIGNMENT3/tools/run_a3.py --arm both --ref <after_commit> --flag on \
+  --ids BB01,BB02,BB04,BB05,BB06,BB07,BB10,BB11,BB13,BB14,BB16,BB23 --runs 3 --llm --dry-run
+# 實跑
+OLLAMA_URL=http://127.0.0.1:11434 OLLAMA_MODEL=qwen3:8b .venv/bin/python ai_progress/ASSIGNMENT3/tools/run_a3.py \
+  --arm both --ref <after_commit> --flag on --ids <同上> --runs 3 --out runs_a3/regression --llm
+# 使用者提供的案例目錄（例如自行解密後）；工具只輸出 id、檔名與雜湊，不輸出案例內容
+.venv/bin/python ai_progress/ASSIGNMENT3/tools/run_a3.py --arm both --ref <after_commit> --flag on \
+  --cases /path/to/user_supplied_dir --runs 3 --out runs_a3/<name> --llm
+# 尚未取得案例時，只估算 N 題
+.venv/bin/python ai_progress/ASSIGNMENT3/tools/run_a3.py --arm both --flag on --estimate-cases 14 --runs 3 --llm --dry-run
+```
