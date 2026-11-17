@@ -75,6 +75,7 @@ authorized-reuse list.
 """
 from __future__ import annotations
 import json
+import math
 import re
 from decimal import Decimal
 
@@ -180,9 +181,53 @@ def _is_number_or_str(x):
     return isinstance(x, (str, int, float)) and not isinstance(x, bool)
 
 
+# ---------------------------------------------------------------------------
+# Package 7 (R5): type / finite-value / size guards for the structural
+# checks below. These only reject malformed extraction input (so the item
+# is dropped); they never change how a well-formed item is judged.
+# ---------------------------------------------------------------------------
+#: Longest string accepted where a number is expected.
+_MAX_NUMERIC_STR_LEN = 64
+#: Longest calculation formula accepted (bounds app/binding.py's AST work).
+_MAX_FORMULA_LEN = 500
+#: Largest array accepted for any per-option item list / task.after.
+_MAX_LIST_ITEMS = 200
+#: Largest calculations[].inputs mapping accepted.
+_MAX_CALC_INPUTS = 50
+#: Largest options[] / hard_constraints[] accepted.
+_MAX_OPTIONS = 50
+_MAX_HARD_CONSTRAINTS = 200
+_NON_FINITE_WORD_RE = re.compile(r'^[+-]?(nan|snan|inf|infinity)$', re.I)
+
+
+def _is_finite_number_or_str(x):
+    """Like _is_number_or_str, but also rejects non-finite numbers (NaN,
+    +/-Infinity -- Python's json accepts those literals), strings spelling
+    them (Decimal('NaN') constructs fine and only fails later on
+    comparison), and over-long numeric strings."""
+    if not _is_number_or_str(x):
+        return False
+    if isinstance(x, float):
+        return math.isfinite(x)
+    if isinstance(x, str):
+        if len(x) > _MAX_NUMERIC_STR_LEN:
+            return False
+        return not _NON_FINITE_WORD_RE.match(x.strip().replace(',', ''))
+    return True
+
+
+def _is_enum(value, allowed):
+    """Set membership only after an isinstance(str) check -- a JSON
+    array/object is unhashable and used to raise TypeError here."""
+    return isinstance(value, str) and value in allowed
+
+
 def _check_list(val, path, errors, item_checker):
     if not isinstance(val, list):
         errors.append(f'{path}: 缺少欄位或型別不是陣列')
+        return
+    if len(val) > _MAX_LIST_ITEMS:
+        errors.append(f'{path}: 陣列過長（{len(val)} > {_MAX_LIST_ITEMS}）')
         return
     for i, item in enumerate(val):
         item_checker(item, f'{path}[{i}]', errors)
@@ -195,7 +240,9 @@ def _check_quantity(q, path, errors):
     for field in ('value', 'unit', 'source_quote'):
         if not isinstance(q.get(field), str):
             errors.append(f'{path}.{field}: 缺少欄位或型別不是字串')
-    if q.get('role') not in _QUANTITY_ROLES:
+    if isinstance(q.get('value'), str) and not _is_finite_number_or_str(q.get('value')):
+        errors.append(f'{path}.value: 非有限數值或過長')
+    if not _is_enum(q.get('role'), _QUANTITY_ROLES):
         errors.append(f'{path}.role: 缺少欄位或不是允許的角色之一（{"|".join(sorted(_QUANTITY_ROLES))}）')
     # draft_quote (third package revision, consultant fix 1c) is a
     # SEPARATE, OPTIONAL field from source_quote: source_quote is checked
@@ -242,8 +289,8 @@ def _check_task(t, path, errors):
         return
     if not isinstance(t.get('id'), str):
         errors.append(f'{path}.id: 缺少欄位或型別不是字串')
-    if not _is_number_or_str(t.get('duration')):
-        errors.append(f'{path}.duration: 缺少欄位或型別不是數字/字串')
+    if not _is_finite_number_or_str(t.get('duration')):
+        errors.append(f'{path}.duration: 缺少欄位、型別不是數字/字串，或非有限數值')
     if not isinstance(t.get('unit'), str):
         errors.append(f'{path}.unit: 缺少欄位或型別不是字串')
     _check_list(t.get('after'), f'{path}.after', errors, _check_after_edge)
@@ -257,19 +304,23 @@ def _check_calculation(c, path, errors):
         errors.append(f'{path}.name: 缺少欄位或型別不是字串')
     if not isinstance(c.get('formula'), str):
         errors.append(f'{path}.formula: 缺少欄位或型別不是字串')
+    elif len(c['formula']) > _MAX_FORMULA_LEN:
+        errors.append(f'{path}.formula: 過長（{len(c["formula"])} > {_MAX_FORMULA_LEN}）')
     if not isinstance(c.get('unit'), str):
         errors.append(f'{path}.unit: 缺少欄位或型別不是字串')
     inputs = c.get('inputs')
     if not isinstance(inputs, dict):
         errors.append(f'{path}.inputs: 缺少欄位或型別不是物件')
+    elif len(inputs) > _MAX_CALC_INPUTS:
+        errors.append(f'{path}.inputs: 過多（{len(inputs)} > {_MAX_CALC_INPUTS}）')
     else:
         for var, spec in inputs.items():
             p = f'{path}.inputs.{var}'
             if not isinstance(spec, dict):
                 errors.append(f'{p}: 必須是物件')
                 continue
-            if not _is_number_or_str(spec.get('value')):
-                errors.append(f'{p}.value: 缺少欄位或型別不是數字/字串')
+            if not _is_finite_number_or_str(spec.get('value')):
+                errors.append(f'{p}.value: 缺少欄位、型別不是數字/字串，或非有限數值')
             if not isinstance(spec.get('unit'), str):
                 errors.append(f'{p}.unit: 缺少欄位或型別不是字串')
             if not isinstance(spec.get('meaning'), str):
@@ -277,8 +328,8 @@ def _check_calculation(c, path, errors):
     # result/result_unit/result_draft_quote are OPTIONAL (the draft may not
     # have stated a claimed numeric result at all) -- only type-checked
     # when the key is present; never defaulted.
-    if 'result' in c and not _is_number_or_str(c.get('result')):
-        errors.append(f'{path}.result: 型別不是數字/字串')
+    if 'result' in c and not _is_finite_number_or_str(c.get('result')):
+        errors.append(f'{path}.result: 型別不是數字/字串，或非有限數值')
     if 'result_unit' in c and not isinstance(c.get('result_unit'), str):
         errors.append(f'{path}.result_unit: 型別不是字串')
     if 'result_draft_quote' in c and not isinstance(c.get('result_draft_quote'), str):
@@ -291,8 +342,8 @@ def _check_modifies_task(m, path, errors):
         return
     if not isinstance(m.get('task_id'), str):
         errors.append(f'{path}.task_id: 缺少欄位或型別不是字串')
-    if not _is_number_or_str(m.get('new_duration')):
-        errors.append(f'{path}.new_duration: 缺少欄位或型別不是數字/字串')
+    if not _is_finite_number_or_str(m.get('new_duration')):
+        errors.append(f'{path}.new_duration: 缺少欄位、型別不是數字/字串，或非有限數值')
     if not isinstance(m.get('unit'), str):
         errors.append(f'{path}.unit: 缺少欄位或型別不是字串')
 
@@ -307,7 +358,7 @@ def _check_option(opt, path, errors):
         errors.append(f'{path}.summary: 缺少欄位或型別不是字串')
     if not isinstance(opt.get('actions'), list) or not all(isinstance(a, str) for a in opt.get('actions', [])):
         errors.append(f'{path}.actions: 缺少欄位或型別不是字串陣列')
-    if opt.get('claims_feasible') not in _CLAIMS_FEASIBLE:
+    if not _is_enum(opt.get('claims_feasible'), _CLAIMS_FEASIBLE):
         errors.append(f'{path}.claims_feasible: 缺少欄位或不是 yes|no|conditional 之一')
     _check_list(opt.get('quantities'), f'{path}.quantities', errors, _check_quantity)
     _check_list(opt.get('comparisons'), f'{path}.comparisons', errors, _check_comparison)
@@ -319,7 +370,7 @@ def _check_option(opt, path, errors):
     # claims_meets_deadline / claims_shortens_total_duration (+ their
     # draft_quote fields) are OPTIONAL -- only checked when present.
     for claim_field in ('claims_meets_deadline', 'claims_shortens_total_duration'):
-        if claim_field in opt and opt.get(claim_field) not in _V4_CLAIM_VALUES:
+        if claim_field in opt and not _is_enum(opt.get(claim_field), _V4_CLAIM_VALUES):
             errors.append(f'{path}.{claim_field}: 不是 yes|no|conditional|absent 之一')
         quote_field = f'{claim_field}_draft_quote'
         if quote_field in opt and not isinstance(opt.get(quote_field), str):
@@ -479,6 +530,12 @@ def validate_extraction(obj, question='', documents=None):
         return {'valid': False, 'structurally_valid': False, 'errors': ['options: 缺少欄位或型別不是陣列'],
                 'dropped_items': [], 'normalized_fields': [], 'input_option_count': 0, 'options': [],
                 'hard_constraints': []}
+    if len(options) > _MAX_OPTIONS:
+        # Package 7 (R5): bounded input size -- structural failure, not a crash.
+        return {'valid': False, 'structurally_valid': False,
+                'errors': [f'options: 陣列過長（{len(options)} > {_MAX_OPTIONS}）'],
+                'dropped_items': [], 'normalized_fields': [], 'input_option_count': len(options), 'options': [],
+                'hard_constraints': []}
     surviving, any_drop, normalized = [], False, []
     for i, original in enumerate(options):
         path = f'options[{i}]'
@@ -487,7 +544,12 @@ def validate_extraction(obj, question='', documents=None):
         if len(normalized) > before:
             any_drop = True  # a normalized copy replaces the original
             errors += [f'{p}: 缺少欄位，已補為空陣列' for p in normalized[before:]]
-        option_level, per_item = _split_option_errors(opt, path)
+        try:
+            option_level, per_item = _split_option_errors(opt, path)
+        except (TypeError, ValueError, ArithmeticError, AttributeError, RecursionError) as exc:
+            # Package 7 (R5): an unexpected input shape the checks above did
+            # not anticipate becomes a structured drop, never an exception.
+            option_level, per_item = [f'{path}: 結構檢查失敗（{type(exc).__name__}）'], {}
         errors += option_level + [e for errs in per_item.values() for e in errs]
         if option_level:
             dropped.append({'path': path, 'reason': '；'.join(option_level)})
@@ -499,9 +561,11 @@ def validate_extraction(obj, question='', documents=None):
         else:
             surviving.append(opt)
     hcs = obj.get('hard_constraints')
-    if not isinstance(hcs, list):
-        errors.append('hard_constraints: 缺少欄位或型別不是陣列')
-        dropped.append({'path': 'hard_constraints', 'reason': 'hard_constraints: 缺少欄位或型別不是陣列'})
+    if not isinstance(hcs, list) or len(hcs) > _MAX_HARD_CONSTRAINTS:
+        reason = ('hard_constraints: 缺少欄位或型別不是陣列' if not isinstance(hcs, list)
+                  else f'hard_constraints: 陣列過長（{len(hcs)} > {_MAX_HARD_CONSTRAINTS}）')
+        errors.append(reason)
+        dropped.append({'path': 'hard_constraints', 'reason': reason})
         hcs = []
     doc_texts = [
         _normalize_for_match(d.get('body') or d.get('excerpt') or '')
