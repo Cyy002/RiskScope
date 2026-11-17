@@ -17,16 +17,26 @@ its docstring) -- but only to decide whether a constraint counts as
 "has_source" for V5's annotation-only use, never as grounding evidence for a
 VIOLATION verdict.
 
-Second package revision (this file's current state) adds a second kind of
-grounding: a VIOLATION that depends on what the model's OWN DRAFT reply
-claimed (V1's claimed calculation result; V4's claims_meets_deadline/
-claims_shortens_total_duration; V4's task-dependency edges) must also be
-traceable to that draft via `draft_quote` -- see `_draft_supports()` and the
+Second package revision adds a second kind of grounding: a VIOLATION that
+depends on what the model's OWN DRAFT reply claimed (V1's claimed
+calculation result; V4's claims_meets_deadline/claims_shortens_total_
+duration; V4's task-dependency edges) must also be traceable to that draft
+via `draft_quote` -- see `_draft_supports()` and the
 `verify_advice(..., draft_text=...)` parameter. A VIOLATION that depends on
 an extraction-model claim the draft never actually made is exactly the kind
 of "fixing something the draft didn't say" this tool must never do; such
 cases are downgraded to UNKNOWN(AMBIGUOUS), never silently promoted to PASS
 and never left as an unsupported VIOLATION.
+
+Third package revision (consultant fix 1c) extends the SAME draft-support
+gate to V2 (comparisons[].draft_quote) and V3 (quantities[].draft_quote,
+kept SEPARATE from quantities[].source_quote -- see _check_quantity()'s
+docstring for why) -- every VIOLATION this module can ever produce (V1-V4)
+now requires draft support; only V5 is exempt (it never produces a
+VIOLATION at all). It also adds `_DRAFT_QUOTE_MIN_LENGTH`: a draft_quote
+shorter than that (after normalization) can never support anything, so a
+vacuous fragment like "可行"/"是" cannot trivially "support" an unrelated
+VIOLATION merely by substring-matching almost any draft.
 
 Four deterministic verifiers (V1-V4) plus one self-declaration recorder (V5):
   V1 calculations      -- app.binding.verify_calculation(); see its
@@ -107,22 +117,36 @@ def _normalize_for_match(text):
     return re.sub(r'\s+', '', text)
 
 
+#: Minimum normalized length (see _normalize_for_match()) a draft_quote must
+#: have before it can ever support anything (third package revision,
+#: consultant-requested fix 1c). Without this floor, a short, generic
+#: fragment like "可行" or "是" would trivially substring-match almost any
+#: draft and falsely "support" a VIOLATION it has nothing specific to do
+#: with; see ai_progress/ASSIGNMENT3/day0/KNOWN_LIMITATIONS.md for the
+#: documented limitation this implies (a genuinely short but SPECIFIC claim
+#: -- e.g. a single short number with no surrounding words -- can also be
+#: rejected by this floor, same as a vacuous one; see that doc).
+_DRAFT_QUOTE_MIN_LENGTH = 6
+
+
 def _draft_supports(draft_text, draft_quote, *numbers):
-    """True iff `draft_quote` (after _normalize_for_match) is a non-empty
-    literal substring of `draft_text`, AND every value in `numbers` (also
+    """True iff `draft_quote` (after _normalize_for_match) is at least
+    _DRAFT_QUOTE_MIN_LENGTH characters long AND a non-empty literal
+    substring of `draft_text`, AND every value in `numbers` (also
     normalized, as plain text) is separately findable somewhere in
     `draft_text` too. Used to gate every VIOLATION that depends on what the
-    model's draft reply itself claimed (V1's result, V4's two claims
-    fields) -- never the extraction model's own say-so. An empty/falsy
-    `draft_text` (the default `verify_advice(..., draft_text='')` uses)
-    always returns False, i.e. "nothing found" -- per design, this means no
-    draft-dependent VIOLATION can ever fire unless a real draft_text is
+    model's draft reply itself claimed (V1's result, V2's comparisons, V3's
+    quantity role, V4's two claims fields and its dependency edges) --
+    never the extraction model's own say-so. An empty/falsy `draft_text`
+    (the default `verify_advice(..., draft_text='')` uses) always returns
+    False, i.e. "nothing found" -- per design, this means no draft-
+    dependent VIOLATION can ever fire unless a real draft_text is
     supplied."""
     if not draft_text or not isinstance(draft_quote, str) or not draft_quote.strip():
         return False
     norm_draft = _normalize_for_match(draft_text)
     norm_quote = _normalize_for_match(draft_quote)
-    if not norm_quote or norm_quote not in norm_draft:
+    if not norm_quote or len(norm_quote) < _DRAFT_QUOTE_MIN_LENGTH or norm_quote not in norm_draft:
         return False
     for n in numbers:
         if n is None:
@@ -172,6 +196,15 @@ def _check_quantity(q, path, errors):
             errors.append(f'{path}.{field}: 缺少欄位或型別不是字串')
     if q.get('role') not in _QUANTITY_ROLES:
         errors.append(f'{path}.role: 缺少欄位或不是允許的角色之一（{"|".join(sorted(_QUANTITY_ROLES))}）')
+    # draft_quote (third package revision, consultant fix 1c) is a
+    # SEPARATE, OPTIONAL field from source_quote: source_quote is checked
+    # against question/documents (never trusted for grounding -- see module
+    # docstring); draft_quote is checked against the model's OWN draft
+    # reply (via _draft_supports() in verify_v3_time_roles) to confirm the
+    # draft itself used this quantity with this role, before V3 may ever
+    # raise a VIOLATION over it.
+    if 'draft_quote' in q and not isinstance(q.get('draft_quote'), str):
+        errors.append(f'{path}.draft_quote: 型別不是字串')
 
 
 def _check_comparison(c, path, errors):
@@ -181,6 +214,10 @@ def _check_comparison(c, path, errors):
     for field in ('left', 'op', 'right'):
         if not isinstance(c.get(field), str):
             errors.append(f'{path}.{field}: 缺少欄位或型別不是字串')
+    # OPTIONAL (third package revision, consultant fix 1c) -- see
+    # verify_v2_comparisons()'s docstring for how this gates a VIOLATION.
+    if 'draft_quote' in c and not isinstance(c.get('draft_quote'), str):
+        errors.append(f'{path}.draft_quote: 型別不是字串')
 
 
 def _check_after_edge(e, path, errors):
@@ -531,14 +568,21 @@ def _resolve_comparison_side(text, ldg, verified_calc_values):
     return None, None, []
 
 
-def verify_v2_comparisons(option, ldg, verified_calc_values=None):
-    """For each options[].comparisons[] {'left','op','right'}: resolves both
-    sides (grounded ledger quantity by value+unit, or an already-V1-verified
-    calculation result referenced by name) and recomputes `left op right`
-    deterministically.
+def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text=''):
+    """For each options[].comparisons[] {'left','op','right','draft_quote'?}:
+    resolves both sides (grounded ledger quantity by value+unit, or an
+    already-V1-verified calculation result referenced by name) and
+    recomputes `left op right` deterministically.
       both sides grounded, same dimension (or one/both are bare verified-
         calculation numbers), comparison holds   -> PASS
-      ... comparison does not hold                -> VIOLATION
+      ... comparison does not hold:
+        `draft_quote` is draft-supported (_draft_supports(), with `left`
+          and `right` as the "numbers" that must also appear -- third
+          package revision, consultant fix 1c)    -> VIOLATION
+        not draft-supported (including draft_text='', the default)
+          -> UNKNOWN(AMBIGUOUS), evidence notes draft_support=False --
+          a VIOLATION must never depend on a comparison claim the draft
+          itself never actually made
       either side ungrounded, OR both grounded but dimensions differ and
         are not convertible                       -> UNKNOWN
           (MISSING_DATA when a side is simply ungrounded; AMBIGUOUS when
@@ -563,8 +607,14 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None):
         if fn is None:
             results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence))
             continue
-        verdict = 'PASS' if fn(left_val, right_val) else 'VIOLATION'
-        results.append(_record('V2', option.get('id'), claim, verdict, None, evidence))
+        if fn(left_val, right_val):
+            results.append(_record('V2', option.get('id'), claim, 'PASS', None, evidence))
+            continue
+        if _draft_supports(draft_text, comp.get('draft_quote'), left_text, right_text):
+            results.append(_record('V2', option.get('id'), claim, 'VIOLATION', None, evidence))
+        else:
+            results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
+                                    evidence + [{'draft_support': False}]))
     return results
 
 
@@ -644,7 +694,7 @@ def _resolve_role_for_hit(hit):
     return _roles_in_clause(clause, number_span)
 
 
-def verify_v3_time_roles(option, ldg):
+def verify_v3_time_roles(option, ldg, draft_text=''):
     """For each quantity in options[].quantities[] whose declared `role` is
     one of duration/remaining_time/deadline/lead_time, finds its source(s)
     via Ledger.grounds(value, unit) (never the model's own source_quote).
@@ -662,8 +712,17 @@ def verify_v3_time_roles(option, ldg):
       every hit resolves to the SAME one role (one grounded source, or
         several that all agree -- e.g. the same literal quantity mentioned
         once in the question and once in a document):
-        that role == the claimed role                     -> PASS
-        that role != the claimed role                      -> VIOLATION"""
+        that role == the claimed role                      -> PASS
+        that role != the claimed role:
+          `q['draft_quote']` (a field SEPARATE from `source_quote` -- see
+            _check_quantity()'s docstring) is draft-supported
+            (_draft_supports(), with `value` as the "number" that must
+            also appear -- third package revision, consultant fix 1c)
+                                                             -> VIOLATION
+          not draft-supported (including draft_text='', the default)
+            -> UNKNOWN(AMBIGUOUS), evidence notes draft_support=False --
+            a VIOLATION must never depend on a role claim the draft
+            itself never actually made for this quantity"""
     results = []
     for q in option.get('quantities') or []:
         if not isinstance(q, dict):
@@ -688,8 +747,15 @@ def verify_v3_time_roles(option, ldg):
                                     [_quantity_evidence(h) for h in hits]))
             continue
         actual_role = next(iter(resolved))
-        verdict = 'PASS' if actual_role == role else 'VIOLATION'
-        results.append(_record('V3', option.get('id'), claim, verdict, None, [_quantity_evidence(h) for h in hits]))
+        evidence = [_quantity_evidence(h) for h in hits]
+        if actual_role == role:
+            results.append(_record('V3', option.get('id'), claim, 'PASS', None, evidence))
+            continue
+        if _draft_supports(draft_text, q.get('draft_quote'), value):
+            results.append(_record('V3', option.get('id'), claim, 'VIOLATION', None, evidence))
+        else:
+            results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
+                                    evidence + [{'draft_support': False}]))
     return results
 
 
@@ -976,8 +1042,8 @@ def verify_option(option, ldg, hard_constraints=(), question=None, documents=Non
     results = []
     v1_results, verified_values = verify_v1_calculations(option, ldg, draft_text)
     results += v1_results
-    results += verify_v2_comparisons(option, ldg, verified_values)
-    results += verify_v3_time_roles(option, ldg)
+    results += verify_v2_comparisons(option, ldg, verified_values, draft_text)
+    results += verify_v3_time_roles(option, ldg, draft_text)
     results += verify_v4_critical_path(option, ldg, question, documents, draft_text)
     results += verify_v5_constraint_relaxation(option, hard_constraints)
     return results

@@ -130,11 +130,24 @@ def test_v2_pass_when_grounded_comparison_actually_holds():
     assert results[0]['verdict'] == 'PASS' and results[0]['reason_code'] is None
 
 
-def test_v2_violation_when_grounded_comparison_does_not_hold():
+def test_v2_violation_when_grounded_comparison_does_not_hold_and_is_draft_supported():
+    # Third package revision (consultant fix 1c): a failed comparison is
+    # only a VIOLATION when the draft itself actually made that comparison
+    # (was VIOLATION unconditionally before -- see report for the rename).
+    ldg = build_ledger(['抽樣數50個，允收數1個。'], [])
+    option = {'id': 'O1', 'comparisons': [{'left': '1', 'op': '>', 'right': '50',
+                                            'draft_quote': '我們判斷抽樣數1個大於允收數50個'}]}
+    draft = '我們判斷抽樣數1個大於允收數50個，所以這個方案可行。'
+    results = av.verify_v2_comparisons(option, ldg, {}, draft)
+    assert results[0]['verdict'] == 'VIOLATION' and results[0]['reason_code'] is None
+
+
+def test_v2_unknown_when_grounded_comparison_does_not_hold_but_has_no_draft_support():
     ldg = build_ledger(['抽樣數50個，允收數1個。'], [])
     option = {'id': 'O1', 'comparisons': [{'left': '1', 'op': '>', 'right': '50'}]}
     results = av.verify_v2_comparisons(option, ldg, {})
-    assert results[0]['verdict'] == 'VIOLATION' and results[0]['reason_code'] is None
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
+    assert results[0]['evidence'][-1]['draft_support'] is False
 
 
 def test_v2_unknown_missing_data_when_a_side_is_ungrounded():
@@ -174,12 +187,25 @@ def test_v3_pass_when_declared_role_matches_the_unique_role_word_in_context():
     assert results[0]['verdict'] == 'PASS' and results[0]['reason_code'] is None
 
 
-def test_v3_violation_when_declared_role_contradicts_the_unique_role_word():
+def test_v3_violation_when_declared_role_contradicts_the_unique_role_word_and_is_draft_supported():
+    # Third package revision (consultant fix 1c): a contradicted role is
+    # only a VIOLATION when the draft itself actually assigned that role to
+    # this quantity (was VIOLATION unconditionally before -- see report).
     ldg = build_ledger(['供應商交期為9天，不含驗收。'], [])
     # the source text clearly calls this a lead_time ("交期"), not a deadline
+    option = {'id': 'O1', 'quantities': [{'value': '9', 'unit': '天', 'role': 'deadline', 'source_quote': 'x',
+                                           'draft_quote': '我們把9天視為最終的到期日'}]}
+    draft = '我們把9天視為最終的到期日，所以評估結果如下。'
+    results = av.verify_v3_time_roles(option, ldg, draft)
+    assert results[0]['verdict'] == 'VIOLATION' and results[0]['reason_code'] is None
+
+
+def test_v3_unknown_when_declared_role_contradicts_the_unique_role_word_but_has_no_draft_support():
+    ldg = build_ledger(['供應商交期為9天，不含驗收。'], [])
     option = {'id': 'O1', 'quantities': [{'value': '9', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'}]}
     results = av.verify_v3_time_roles(option, ldg)
-    assert results[0]['verdict'] == 'VIOLATION' and results[0]['reason_code'] is None
+    assert results[0]['verdict'] == 'UNKNOWN' and results[0]['reason_code'] == 'AMBIGUOUS'
+    assert results[0]['evidence'][-1]['draft_support'] is False
 
 
 def test_v3_unknown_missing_data_when_quantity_has_no_source():
@@ -541,6 +567,83 @@ def test_verify_advice_without_draft_text_never_produces_a_draft_dependent_viola
     out = av.verify_advice(extraction, question, [])
     assert out['valid_extraction'] is True
     assert all(r['verdict'] != 'VIOLATION' for r in out['results'])
+
+
+def _v1_to_v4_violation_extraction():
+    """One option whose V1/V2/V3/V4 each have exactly one item that is a
+    VIOLATION when `draft_text` genuinely supports it -- used by the two
+    tests below to prove (a) with draft support, each verifier really can
+    produce a VIOLATION on this fixture, and (b) with draft_text='', none
+    of them do."""
+    return {
+        'options': [{
+            'id': 'O1', 'summary': '方案一', 'actions': [], 'claims_feasible': 'yes',
+            # V4 needs EXACTLY ONE quantities[] entry with role='deadline' --
+            # the second quantity here (value=9) uses role='duration'
+            # instead, purely to give V3 a mismatch target ("交期" in the
+            # source text means lead_time, not duration) without colliding
+            # with V4's single-deadline-quantity precondition.
+            'quantities': [
+                {'value': '8', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'},
+                {'value': '9', 'unit': '天', 'role': 'duration', 'source_quote': 'x',
+                 'draft_quote': '我們把9天視為本方案的工期估計'},
+            ],
+            'comparisons': [{'left': '1', 'op': '>', 'right': '50',
+                              'draft_quote': '我們判斷抽樣數1個大於允收數50個'}],
+            'assumptions': [],
+            'tasks': [{'id': 'A', 'duration': '4', 'unit': '天', 'after': []},
+                      {'id': 'B', 'duration': '6', 'unit': '天', 'after': [_AFTER_A]}],
+            'calculations': [{
+                'name': 'total_cost', 'formula': 'a+b',
+                'inputs': {'a': {'value': '20', 'unit': '萬元', 'meaning': '採購成本'},
+                           'b': {'value': '5', 'unit': '萬元', 'meaning': '安裝成本'}},
+                'unit': '萬元', 'result': '20', 'result_unit': '萬元',
+                'result_draft_quote': '總成本約為20萬元',
+            }],
+            'modifies_tasks': [],
+            'claims_meets_deadline': 'yes',
+            'claims_meets_deadline_draft_quote': '我們判斷這個計畫趕得上8天的期限',
+        }],
+        'hard_constraints': [],
+    }
+
+
+_V1_TO_V4_QUESTION = ('任務A工期4天，任務B工期6天，B須等A完成才能開始。專案期限是8天，另有供應商交期9天。'
+                      '採購成本為20萬元，安裝成本為5萬元。抽樣數50個，允收數1個。')
+_V1_TO_V4_DRAFT = ('任務A需要4天，任務B需要6天，B必須等A完成才能開始。我們判斷這個計畫趕得上8天的期限。'
+                   '我們把9天視為本方案的工期估計。總成本約為20萬元。我們判斷抽樣數1個大於允收數50個。')
+
+
+def test_v1_to_v4_each_produce_a_violation_when_draft_text_supports_them():
+    # Sanity check for the fixture used by the empty-draft_text test below
+    # -- with a real, supporting draft_text, V1/V2/V3/V4 each genuinely
+    # produce (at least) one VIOLATION on this extraction.
+    out = av.verify_advice(_v1_to_v4_violation_extraction(), _V1_TO_V4_QUESTION, [], _V1_TO_V4_DRAFT)
+    assert out['valid_extraction'] is True
+    verdicts_by_verifier = {}
+    for r in out['results']:
+        verdicts_by_verifier.setdefault(r['verifier'], []).append(r['verdict'])
+    for verifier in ('V1', 'V2', 'V3', 'V4'):
+        assert 'VIOLATION' in verdicts_by_verifier.get(verifier, []), f'{verifier} never produced a VIOLATION'
+
+
+def test_verify_advice_with_empty_draft_text_never_produces_any_violation_across_v1_to_v4():
+    out = av.verify_advice(_v1_to_v4_violation_extraction(), _V1_TO_V4_QUESTION, [], '')
+    assert out['valid_extraction'] is True
+    assert out['results'], 'expected V1-V4 to each still produce a record (downgraded, not omitted)'
+    assert all(r['verdict'] != 'VIOLATION' for r in out['results'])
+
+
+def test_draft_supports_rejects_quotes_shorter_than_the_minimum_length():
+    draft = '是的，這個方案可行，數字是50。'
+    # "是" alone normalizes to 1 character -- well under
+    # av._DRAFT_QUOTE_MIN_LENGTH -- and must never "support" anything, even
+    # though it is trivially a literal substring of almost any draft.
+    assert av._draft_supports(draft, '是') is False
+    assert av._draft_supports(draft, '可行') is False
+    # A quote at or above the minimum length that is genuinely present
+    # still works normally.
+    assert av._draft_supports(draft, '這個方案可行') is True
 
 
 def test_verify_advice_runs_no_verifier_when_extraction_is_invalid():
