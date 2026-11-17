@@ -223,3 +223,15 @@ def test_non_v1_violation_detail_has_no_binding_fields():
     d = chat._advice_verify_violation_detail(rec)
     assert d['binding_status'] is None and d['binding_issues'] == []
     assert d['evidence'] == [{'source_id': 'Q', 'label': 'x', 'value': '1天'}]
+
+
+def test_compact_evidence_keeps_binding_input_rows():
+    ev = [{'tool': 'binding.verify_calculation', 'status': 'REJECTED_BINDING', 'issues': ['a: x'], 'value': None,
+           'inputs': [{'var': 'a', 'grounded': True, 'stated': '19萬元', 'source': 'user_turn_1', 'used_value': 19.0,
+                       'qid': 'Q1', 'how_resolved': 'value'},
+                      {'var': 'b', 'grounded': False, 'assumed': True}]}]
+    out = chat._advice_verify_compact_evidence(ev)
+    assert out[0]['inputs'] == [
+        {'var': 'a', 'grounded': True, 'stated': '19萬元', 'source': 'user_turn_1', 'used_value': 19.0,
+         'how_resolved': 'value'},
+        {'var': 'b', 'grounded': False, 'assumed': True}]

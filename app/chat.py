@@ -1613,6 +1613,10 @@ _ADVICE_EVIDENCE_KEYS = ('tool', 'status', 'value', 'recomputed_value', 'recompu
                          'deadline_canonical', 'draft_support', 'source', 'source_id', 'label', 'name')
 
 
+_ADVICE_BINDING_INPUT_KEYS = ('var', 'grounded', 'assumed', 'stated', 'source', 'used_value', 'from_calc',
+                              'how_resolved')
+
+
 def _advice_verify_compact_evidence(evidence):
     out = []
     for ev in evidence or []:
@@ -1620,9 +1624,9 @@ def _advice_verify_compact_evidence(evidence):
             continue
         item = {k: ev[k] for k in _ADVICE_EVIDENCE_KEYS if k in ev}
         if isinstance(ev.get('inputs'), list):
-            item['inputs'] = [{k: row.get(k) for k in ('var', 'value', 'unit', 'source_id', 'label', 'meaning')
-                               if isinstance(row, dict) and k in row}
-                              for row in ev['inputs']]
+            # binding.verify_calculation()'s per-input rows (app/binding.py)
+            item['inputs'] = [{k: row.get(k) for k in _ADVICE_BINDING_INPUT_KEYS if k in row}
+                              for row in ev['inputs'] if isinstance(row, dict)]
         out.append(item)
     return out
 
