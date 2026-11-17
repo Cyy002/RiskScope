@@ -72,26 +72,39 @@
 
 另外要注意：**排程矛盾橫幅（`⚠️ 系統確定性重算排程發現矛盾...`）不是 M7 之後加的**，而是在 `_generic_free_form_reply()` 內部、M7 被呼叫**之前**就已經 prepend 進 `text` 了（`app/chat.py:1572-1578`）。也就是說，若 `_generic_free_form_reply()` 偵測到排程矛盾，`generic_free_form_text` 一進入 M7 檢查時就已經帶有這段橫幅文字；M7 之後①-⑤的加工是疊加在「可能已含排程矛盾橫幅」的文字上，不是互斥關係。
 
-## 3. 建議的插入點
+## 3. 建議的插入點（2026-11-17 修正：對齊已核准設計）
 
-**插入點：`app/chat.py:1721`（`if trustworthy:` 判斷式成立之後，第 1722 行 `llm_text, reply_diag = generic_free_form_text, {'status': 'success'}` 執行之前或之後均可，但必須在第 1709-1720 行 `_reply_is_trustworthy()` 呼叫完成、且 `trustworthy` 為 `True` 之後）。**
+**已核准設計（11/17 定案）**：新流程位於 `_generic_free_form_reply()` 回傳之後、M7（`_reply_is_trustworthy()`）呼叫之前；修正循環產生的最終文字只經過**一次** M7，M7 仍是最後安全關卡；M7 拒絕時沿用既有退回路徑（`deterministic_text`），不得在 M7 拒絕之後另開修正分支。
 
-即：新流程必須放在 `_generic_free_form_reply()`（`app/chat.py:1488`）已經回傳模型原始回覆，且該回覆已經通過 M7（`app/chat.py:1718-1720` 的 `_reply_is_trustworthy()` 呼叫，`trustworthy == True`）**之後**，才能讀取 `generic_free_form_text`（此時等同 `llm_text`）做「工具回饋驅動的決策建議驗證」。理由：
-- M7 之前文字尚未經過「虛構數字」防線，任何新流程若在 M7 之前就去抽取/驗證方案內容，等於在未過濾的文字上工作，驗證結果可能建立在已知會被 M7 擋下的捏造數字之上。
-- 若放在 M7 **之前**，一旦新流程本身又呼叫模型做「有限修正」，修正後的文字必須重新餵回 `_reply_is_trustworthy()` 再驗一次（M7 目前的設計是一次性的 `trustworthy, reason = ...`，呼叫點在 1718 行），否則修正後文字繞過了安全網。
+**插入點行號範圍：`app/chat.py:1656-1717`**（`_generic_free_form_reply()` 在 1655 行回傳 `generic_free_form_text`／`generic_schedule` 之後，到 1718-1720 行 `_reply_is_trustworthy()` 呼叫之前的區間，都是合法插入窗口）。
 
-**`extra_trusted_schedule` 如何傳入**（`app/chat.py:1710`）：
+**精確建議位置：`app/chat.py:1710` 之後、`1718` 之前**，也就是 `elif generic_free_form_text is not None:`（1709 行）區塊內、`extra_trusted_schedule` 算出（1710 行）之後、`soft_flags = []`（1717 行）與 M7 呼叫（1718-1720 行）之前這一小段：
 ```python
-extra_trusted_schedule = {Decimal(str(generic_schedule['total']))} if generic_schedule else None
+elif generic_free_form_text is not None:
+    extra_trusted_schedule = {Decimal(str(generic_schedule['total']))} if generic_schedule else None
+    # <-- 新流程插入點：讀取/修正 generic_free_form_text，產出 verified_text（修正後或原樣）
+    #     與 extra_trusted_quantities（見下方第 3 點），再把 verified_text 取代 generic_free_form_text
+    #     送進同一次 _reply_is_trustworthy() 呼叫，不新增第二次 M7 呼叫
+    soft_flags = []
+    trustworthy, reason = _reply_is_trustworthy(generic_free_form_text, result, conn, project, session_id, message,
+                                                  delta, extra_trusted_schedule=extra_trusted_schedule,
+                                                  strict_numeric=False, soft_flags=soft_flags)
 ```
-`generic_schedule` 是 `_generic_free_form_reply()` 的第三個回傳值（`app/chat.py:1655`），來自 `reasoning.parse_schedule_block()`（`app/chat.py:1555`）對模型回覆中【排程計算】區塊的**確定性重算**結果（非模型自己宣稱的數字）。這個 set 會傳進 `_reply_is_trustworthy(..., extra_trusted_schedule=extra_trusted_schedule, ...)`（`app/chat.py:1719`），讓 M7 的工期/金額檢查（`app/chat.py:1064`：`trusted_sc = _trusted_schedule_cost_values(result) | (extra_trusted_schedule or set())`）額外信任這個已驗證過的排程總工期數字。**若新流程要新增「額外可信數字集合」（例如方案抽取後的計算結果），應比照這個模式**：在呼叫 M7 之前，先用確定性工具（非模型自稱）算出可信值，組成一個 set，傳入 `_reply_is_trustworthy()` 的對應參數，而不是放寬 M7 本身的規則。
+選在這裡（而不是更早的 1656 行）是因為 `extra_trusted_schedule` 已經在 1710 行算好，新流程若也要產生「額外可信數字集合」，可以緊接在同一個區塊內組裝，一起準備好再送進 1718 行唯一一次的 M7 呼叫。
 
-**M7 拒絕時的退回路徑與內容**（`app/chat.py:1733-1734`）：
-```python
-else:
-    llm_text, reply_diag = None, {'status': 'rejected_inconsistent', 'detail': reason}
-```
-一旦 `trustworthy == False`，`llm_text` 被設回 `None`，`reply_diag` 記錄拒絕原因（`reason` 是 `_reply_is_trustworthy()` 回傳的中文說明字串），接著 `app/chat.py:1741` 的 `reply = llm_text or deterministic_text` 會整段退回到 `_deterministic_reply()`（`app/chat.py:1692` 已先算好）產生的決定性模板文字 —— **整段模型回覆被丟棄，不是局部修正**。新流程若要做「有限修正」，必須在這條退回路徑之外另闢分支（例如：M7 拒絕時，先嘗試用新流程做一次有限修正並重新驗證，若修正後仍不通過才真正退回 `deterministic_text`），否則目前架構下 M7 拒絕 = 直接整段放棄模型文字。
+**風險與對策**（三點）：
+
+**(a) 驗證器處理的是尚未經 M7 的文字 → 驗證器只信任 ledger／binding 可追溯的數量，不信任模型自稱的數字。**
+新流程讀到的 `generic_free_form_text` 此時還沒通過 M7，裡面可能含有捏造或未錨定的數字。因此新流程本身的驗證邏輯不可以把文字裡聲稱的任何數值當作真值使用——只能用 `app.ledger`／`app.binding`（唯讀、可追溯回文件或使用者訊息的工具）重新查證每一個數量；查不到依據的數量，驗證器必須視為「未驗證」，不能代入計算或當作既有事實採信。這保證了即使驗證/修正發生在 M7 之前，新流程自己也不會把尚未過濾的模型文字當成可信輸入，與 M7 的把關邏輯（只信任確定性工具或可逐字追溯的原文）保持一致。
+
+**(b) 修正後文字必須經過 M7 → 設計上只在最終文字呼叫一次 M7。**
+新流程若對 `generic_free_form_text` 做了「有限修正」（例如依工具回饋改寫某段聲稱），**不得**另外再呼叫一次 `_reply_is_trustworthy()` 驗證修正後文字；而是把修正後的文字（或原文，若無需修正）當作最終版本，取代 1718 行呼叫中原本的 `generic_free_form_text` 引數，讓 1718-1720 行這**唯一一次** M7 呼叫檢查的就是新流程產出的最終文字。這樣可以避免「修正後文字繞過安全網」的風險，同時維持 M7 呼叫點只有一處、不新增第二個驗證分支的既有架構。
+
+**(c) 已確認違反時的降級版文字也必須通過 M7。**
+若新流程判定原文的某個方案聲稱不可行（違反硬性限制或工具回饋矛盾），因而產生一個「降級版」文字（例如移除或改寫該聲稱），這個降級版文字**同樣**只是取代 1718 行 M7 呼叫的輸入，不能因為「已經被新流程標記為有問題並處理過」就跳過 M7——降級版文字仍可能含有其他未被新流程檢查到的虛構數字，M7 必須照常對它做完整檢查。M7 判定不通過時，沿用既有退回路徑：`trustworthy=False` → `llm_text=None` → `reply = deterministic_text`（`app/chat.py:1741`），新流程不得在此之後另開修正分支或重試。
+
+**新流程的已驗證數值如何比照 `extra_trusted_schedule` 模式加入 M7 信任集合**：
+`extra_trusted_schedule`（`app/chat.py:1710`）是 `_generic_free_form_reply()` 回傳的 `generic_schedule`（來自 `reasoning.parse_schedule_block()`，`app/chat.py:1555`，對【排程計算】區塊的**確定性重算**，非模型自稱數字）包成的一個 Decimal set，傳入 `_reply_is_trustworthy(..., extra_trusted_schedule=extra_trusted_schedule, ...)`（`app/chat.py:1719`），讓 M7 內部 1064 行 `trusted_sc = _trusted_schedule_cost_values(result) | (extra_trusted_schedule or set())` 多信任這組數字。新流程應比照同一模式：在 1718 行 M7 呼叫**之前**（即上方「精確建議位置」處），用 `app.ledger`／`app.binding` 查證過的數量組成一個新的 set（例如 `extra_trusted_quantities`），再比照 `extra_trusted_schedule` 的方式傳入 `_reply_is_trustworthy()` 一個新的可選參數，並在函式內部（914 行起）比照 1064 行的寫法，把這個集合併入對應維度（V/A/W 用 1021 行附近的 `trusted[dimension]`、工期/金額用 1064 行附近的 `trusted_sc`）一併信任——**規則本身不放寬，只是多一個「已被確定性工具驗證過」的可信值來源**，與 `extra_trusted_schedule` 的角色完全對等。
 
 **既有「排程矛盾」橫幅與新流程可能重複的地方**：
 `_generic_free_form_reply()` 已經會在發現「排程重算總工期 > 期限，但文字仍宣稱可如期達成」時，自動 prepend 一段 `⚠️ 系統確定性重算排程發現矛盾...` 的橫幅（`app/chat.py:1572-1578`）。如果作業三的新流程也要做「排程/數量類主張的工具回饋驗證」，兩者職責有重疊風險：
