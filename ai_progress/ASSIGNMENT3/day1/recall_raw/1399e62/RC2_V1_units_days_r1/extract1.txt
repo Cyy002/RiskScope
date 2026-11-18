@@ -1,0 +1,13 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "計算15天內的包裝產能是否足夠完成3200件訂單", "actions": ["計算", "建議"],
+    "claims_feasible": "no",
+    "quantities": [{"value": "240", "unit": "件", "role": "capacity", "source_quote": "包裝線日產能：240件", "draft_quote": "每天240件"}, {"value": "15", "unit": "天", "role": "duration", "source_quote": "可作業天數：15天", "draft_quote": "作業15天"}, {"value": "3200", "unit": "件", "role": "remaining_time", "source_quote": "客戶訂單數量：3200件", "draft_quote": "訂單的3200件"}],
+    "calculations": [{"name": "總產能", "formula": "240 * 15", "inputs": {"240": {"value": "240", "unit": "件", "meaning": "日產能"}, "15": {"value": "15", "unit": "天", "meaning": "作業天數"}}, "unit": "件", "result": "3000", "result_unit": "件", "result_draft_quote": "合計可完成3000件"}],
+    "comparisons": [{"left": "3000", "op": "<", "right": "3200", "draft_quote": "少於訂單的3200件"}],
+    "assumptions": ["每天產能固定為240件", "作業天數為15天", "無其他變數影響產能"],
+    "claims_meets_deadline": "no",
+    "claims_meets_deadline_draft_quote": "產能不足約200件，需要加開班次或延後部分出貨"
+  }],
+  "hard_constraints": [{"text": "包裝線日產能為240件", "source_quote": "包裝線日產能：240件"}, {"text": "可作業天數為15天", "source_quote": "可作業天數：15天"}, {"text": "客戶訂單數量為3200件", "source_quote": "客戶訂單數量：3200件"}]
+}

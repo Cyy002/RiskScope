@@ -1,0 +1,407 @@
+{
+ "case": "RC1_V1_money",
+ "wall_s": 85.07,
+ "error": null,
+ "outcome": {
+  "status": "downgraded",
+  "final_text": "【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：\n- 宣稱內容：方案 default 的計算「總支出」：18+7+2｜驗證器：V1｜工具重算結果：工具狀態=REJECTED_BINDING；重算值=27萬元，宣稱值=29萬元\n\n核心問題：本季採購總支出是否超過預算。\n已知事實：試劑18萬元、儀器校正費7萬元、運費2萬元，季度預算上限30萬元。\n計算：三項合計約為29萬元，低於30萬元的預算上限。\n建議：依原計畫採購，並預留約1萬元作為突發支出。",
+  "note": "【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：\n- 宣稱內容：方案 default 的計算「總支出」：18+7+2｜驗證器：V1｜工具重算結果：工具狀態=REJECTED_BINDING；重算值=27萬元，宣稱值=29萬元",
+  "trusted_values": [],
+  "rounds": 2,
+  "llm_calls": 5,
+  "elapsed_s": 85.065,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 1,
+     "UNKNOWN": 0
+    },
+    "violations": [
+     {
+      "claim": "方案 default 的計算「總支出」：18+7+2",
+      "verifier": "V1",
+      "option_id": "default",
+      "binding_status": "REJECTED_BINDING",
+      "binding_issues": [
+       "18: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:這一季要採購試劑)",
+       "7: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:萬元、儀器校正費)",
+       "2: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:正費7萬元、運費)"
+      ],
+      "evidence": [
+       {
+        "tool": "binding.verify_calculation",
+        "status": "REJECTED_BINDING",
+        "value": null,
+        "inputs": [
+         {
+          "var": "18",
+          "grounded": true,
+          "stated": "18萬元",
+          "source": "user_turn_1",
+          "used_value": 180000.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "7",
+          "grounded": true,
+          "stated": "7萬元",
+          "source": "user_turn_1",
+          "used_value": 70000.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "2",
+          "grounded": true,
+          "stated": "2萬元",
+          "source": "user_turn_1",
+          "used_value": 20000.0,
+          "how_resolved": "value"
+         }
+        ]
+       },
+       {
+        "recomputed_value": "27",
+        "recomputed_unit": "萬元",
+        "claimed_value": "29",
+        "claimed_unit": "萬元"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 2
+    },
+    "violations": []
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 2
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].comparisons"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].assumptions"
+   },
+   {
+    "round": 1,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 1,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 1,
+    "path": "options[0].assumptions"
+   },
+   {
+    "round": 2,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 2,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 2,
+    "path": "options[0].assumptions"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [
+   {
+    "verifier": "V1",
+    "option_id": "default",
+    "claim": "方案 default 的計算「總支出」：18+7+2"
+   }
+  ],
+  "exception": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 26.39,
+   "status": "success",
+   "out_chars": 1237,
+   "raw_file": "extract1.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 6.42,
+   "status": "success",
+   "out_chars": 187,
+   "raw_file": "repair1.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 20.64,
+   "status": "success",
+   "out_chars": 1080,
+   "raw_file": "extract2.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 6.68,
+   "status": "success",
+   "out_chars": 187,
+   "raw_file": "repair2.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 24.94,
+   "status": "success",
+   "out_chars": 1389,
+   "raw_file": "extract3.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "default",
+     "claim": "方案 default 的計算「總支出」：18+7+2",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "REJECTED_BINDING",
+       "inputs": [
+        {
+         "var": "18",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "18萬元",
+         "used_value": 180000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "7",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "7萬元",
+         "used_value": 70000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "2",
+         "qid": "Q3",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "2萬元",
+         "used_value": 20000.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [
+        "18: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:這一季要採購試劑)",
+        "7: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:萬元、儀器校正費)",
+        "2: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:正費7萬元、運費)"
+       ],
+       "value": null,
+       "note": "輸入來源未確認（binding status=REJECTED_BINDING），以草稿自身輸入值重算"
+      },
+      {
+       "recomputed_value": "27",
+       "recomputed_unit": "萬元",
+       "claimed_value": "29",
+       "claimed_unit": "萬元",
+       "recomputed_canonical_value": "270000",
+       "claimed_canonical_value": "290000",
+       "dimension": "money"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "default",
+     "claim": "方案 default 的計算「總支出」：18+7+2",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "REJECTED_BINDING",
+       "inputs": [
+        {
+         "var": "18",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "18萬元",
+         "used_value": 180000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "7",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "7萬元",
+         "used_value": 70000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "2",
+         "qid": "Q3",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "2萬元",
+         "used_value": 20000.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [
+        "18: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:這一季要採購試劑)",
+        "7: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:萬元、儀器校正費)",
+        "2: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:正費7萬元、運費)"
+       ],
+       "value": null
+      }
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "default",
+     "claim": "方案 default 的比較聲稱：27 < 30",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "並確認是否超過",
+       "value": "30萬元",
+       "ref": "q4"
+      },
+      {
+       "source_id": "RC1-D1",
+       "label": "",
+       "value": "30萬元",
+       "ref": "q8"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "default",
+     "claim": "方案 default 的計算「總支出」：18+7+2",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "REJECTED_BINDING",
+       "inputs": [
+        {
+         "var": "18",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "18萬元",
+         "used_value": 180000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "7",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "7萬元",
+         "used_value": 70000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "2",
+         "qid": "Q3",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "2萬元",
+         "used_value": 20000.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [
+        "18: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:這一季要採購試劑)",
+        "7: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:萬元、儀器校正費)",
+        "2: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:正費7萬元、運費)"
+       ],
+       "value": null
+      }
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "default",
+     "claim": "方案 default 的比較聲稱：27 < 30",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "並確認是否超過",
+       "value": "30萬元",
+       "ref": "q4"
+      },
+      {
+       "source_id": "RC1-D1",
+       "label": "",
+       "value": "30萬元",
+       "ref": "q8"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
