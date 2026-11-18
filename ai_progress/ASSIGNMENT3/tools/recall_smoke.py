@@ -137,6 +137,15 @@ def classify(case, res):
     return row
 
 
+def _display_path(path):
+    """Relative to day1/ for in-repo results; relative to the raw root's
+    parent for external (e.g. hidden --cases-file) results."""
+    try:
+        return str(Path(path).relative_to(DAY1))
+    except ValueError:
+        return os.path.relpath(path, Path(path).parent.parent.parent)
+
+
 def collect(cases, raw=None):
     raw = raw or RAW
     by_id = {c['id']: c for c in cases}
@@ -155,7 +164,7 @@ def collect(cases, raw=None):
             res = json.loads(f.read_text(encoding='utf-8'))
             rows.append({'tag': tag_dir.name, 'ref': meta.get('ref'), 'case': cid, 'run': int(k),
                          'group': by_id[cid]['group'], 'expected': by_id[cid]['expected'],
-                         'raw_dir': str(run_dir.relative_to(DAY1)), **classify(by_id[cid], res)})
+                         'raw_dir': _display_path(run_dir), **classify(by_id[cid], res)})
     order = {c['id']: i for i, c in enumerate(cases)}
     rows.sort(key=lambda r: (r['tag'], order.get(r['case'], 0), r['run']))
     return rows
@@ -242,9 +251,16 @@ def main(argv=None):
     ap.add_argument('--report-only', action='store_true')
     ap.add_argument('--cases', default='v1', help='v1、v2，或案例 JSON 路徑（package 10）')
     ap.add_argument('--out-md', help='報告輸出路徑（預設依案例集）')
+    ap.add_argument('--cases-file', help='外部案例檔（package 12）；原始輸出與報告預設寫在該檔所在目錄，不寫進 repo')
     ap.add_argument('--export-cache', default=os.path.join(tempfile.gettempdir(), 'a3_runner_refs'))
     a = ap.parse_args(argv)
-    cases_file, raw_root, default_md = resolve_case_set(a.cases)
+    if a.cases_file:
+        cases_file = Path(a.cases_file).expanduser().resolve()
+        raw_root = cases_file.parent / 'recall_raw'
+        default_md = cases_file.parent / f'RECALL_{cases_file.stem}.md'
+        a.cases = cases_file.stem
+    else:
+        cases_file, raw_root, default_md = resolve_case_set(a.cases)
     cases = load_cases(cases_file)
     CASES_NAME[0] = Path(cases_file).name
     out_md = Path(a.out_md).resolve() if a.out_md else default_md
