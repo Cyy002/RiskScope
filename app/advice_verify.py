@@ -694,6 +694,68 @@ def parse_extraction_output(raw):
 #: VIOLATION. Module-level constant so it is visible/tunable in one place.
 V1_RESULT_TOLERANCE = Decimal('0.01')
 
+#: Package 6b fix (consultant item 1, recall-smoke N03's real "0.0008萬元
+#: instead of 8萬元" bug): when a calc's recomputed and claimed canonical
+#: values disagree by more than this factor, it is far more likely a
+#: unit-conversion/scale bug in the EVIDENCE itself (the real N03 case was
+#: a factor of 10000) than a genuine arithmetic error in the draft -- see
+#: _is_scale_anomaly(). Such a disagreement must never become a
+#: VIOLATION, which would otherwise hand the WRONG "corrected" number to
+#: the repair prompt.
+V1_SCALE_ANOMALY_FACTOR = Decimal('1000')
+
+
+def _is_scale_anomaly(recomputed_canonical, claimed_canonical):
+    """True iff the two canonical values disagree by more than
+    V1_SCALE_ANOMALY_FACTOR in either direction (never for a zero on
+    either side, which `exceeds`'s own zero-handling branch already
+    covers correctly)."""
+    if recomputed_canonical is None or claimed_canonical is None:
+        return False
+    if recomputed_canonical == 0 or claimed_canonical == 0:
+        return False
+    ratio = abs(claimed_canonical) / abs(recomputed_canonical)
+    if ratio < 1:
+        ratio = 1 / ratio
+    return ratio > V1_SCALE_ANOMALY_FACTOR
+
+
+def _is_numeric_literal_token(token):
+    try:
+        float(str(token))
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def _calc_bypasses_grounding(calc):
+    """Package 6b fix (consultant item 1): binding_mod.safe_eval() parses
+    `formula` via Python's own `ast` module -- any token that is
+    SYNTACTICALLY a numeric literal (e.g. a variable literally named
+    "48") becomes an ast.Constant node evaluated directly from its own
+    text, NEVER consulting the grounded `env` dict at all (see
+    app/binding.py's safe_eval()'s `ev()`: `ast.Constant` returns
+    `n.value` before `ast.Name` is ever checked). Since this module's own
+    extraction schema commonly names a variable after the SOURCE's own
+    digit string (every real extraction transcript seen in this project
+    does this -- e.g. inputs {"48": {...}, "6": {...}} for formula
+    "48 / 6"), binding's grounding/elementary-money-scaling is SILENTLY
+    bypassed whenever EVERY one of a calc's variable names is itself
+    numeric-literal-shaped: outcome['value'] is then just the literal
+    arithmetic over whatever DISPLAY-scale numbers the model wrote in the
+    formula, never the elementary-元 scale `_binding_recompute_scale()`
+    assumes app.binding.verify_calculation() always produces. Returns
+    True only when ALL input names are numeric-literal -- a formula
+    mixing a literal-named and a properly-identifier-named variable is
+    deliberately left to the existing elementary-scale interpretation,
+    which is correct whenever real grounding occurred for at least one
+    term (e.g. the month/day cross-unit case, which uses letter-named
+    vars and must keep binding's own unit conversion)."""
+    inputs = calc.get('inputs')
+    if not isinstance(inputs, dict) or not inputs:
+        return False
+    return all(_is_numeric_literal_token(var) for var in inputs)
+
 
 def _unit_dimension(unit):
     entry = ledger_mod._UNITS.get(unit)
@@ -863,7 +925,7 @@ def _self_recompute_check(calc, draft_text=''):
         exceeds = abs(claimed_canonical - recomputed_canonical) / abs(recomputed_canonical) > V1_RESULT_TOLERANCE
     return {'recomputed_display': recomputed_display, 'recomputed_canonical': recomputed_canonical,
             'claimed_display': claimed_display, 'claimed_canonical': claimed_canonical, 'dimension': calc_dim,
-            'consistent': not exceeds,
+            'consistent': not exceeds, 'scale_anomaly': _is_scale_anomaly(recomputed_canonical, claimed_canonical),
             'draft_supported': _draft_supports(draft_text, calc.get('result_draft_quote'), claimed)}
 
 
@@ -972,6 +1034,20 @@ def verify_v1_calculations(option, ldg, draft_text=''):
             # resolved()).
             check = _self_recompute_check(calc, draft_text)
             fallback_reason = 'MISSING_DATA' if status == 'UNVERIFIED_ASSUMED_INPUT' else 'AMBIGUOUS'
+            if check is not None and check['scale_anomaly']:
+                # Package 6b fix (consultant item 1): a >1000x disagreement
+                # is treated as a scale/unit-conversion anomaly in the
+                # evidence itself, never a confirmed VIOLATION -- it must
+                # never reach the repair prompt with a bogus "corrected"
+                # number.
+                results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
+                                        [base_evidence, {'scale_anomaly': True,
+                                                          'recomputed_value': str(check['recomputed_display']),
+                                                          'recomputed_unit': calc.get('unit'),
+                                                          'claimed_value': calc.get('result'),
+                                                          'claimed_unit': calc.get('result_unit')}],
+                                        match_key=match_key))
+                continue
             if check is not None and not check['consistent'] and check['draft_supported']:
                 claimed = calc.get('result')
                 evidence = [dict(base_evidence, note=f'輸入來源未確認（binding status={status}），以草稿自身輸入值重算'),
@@ -992,7 +1068,17 @@ def verify_v1_calculations(option, ldg, draft_text=''):
             continue
         # status == 'INPUTS_BOUND_AND_ARITHMETIC_CHECKED'
         calc_dim = _unit_dimension(calc.get('unit'))
-        recomputed_display, recomputed_canonical = _binding_recompute_scale(outcome['value'], calc.get('unit'))
+        # Package 6b fix (consultant item 1, recall-smoke N03): when every
+        # input variable name is itself numeric-literal-shaped,
+        # binding_mod.safe_eval() evaluated the formula as a bare literal
+        # expression (see _calc_bypasses_grounding()'s docstring) -- its
+        # output is already in DISPLAY scale, like _self_recompute_check()
+        # assumes, never binding's usual elementary-元 output scale.
+        if _calc_bypasses_grounding(calc):
+            recomputed_display, recomputed_canonical = _declared_scale(outcome['value'], calc.get('unit'))
+            base_evidence = dict(base_evidence, grounding_bypassed_by_literal_var_names=True)
+        else:
+            recomputed_display, recomputed_canonical = _binding_recompute_scale(outcome['value'], calc.get('unit'))
         if isinstance(name, str) and name:
             verified_values[name] = {'canonical': recomputed_canonical, 'dimension': calc_dim,
                                       'display': recomputed_display, 'unit': calc.get('unit')}
@@ -1027,6 +1113,15 @@ def verify_v1_calculations(option, ldg, draft_text=''):
                                           'recomputed_canonical_value': str(recomputed_canonical),
                                           'claimed_canonical_value': str(claimed_canonical), 'dimension': calc_dim,
                                           'arithmetic_consistent': not exceeds, 'inputs_grounded': True}]
+        if _is_scale_anomaly(recomputed_canonical, claimed_canonical):
+            # Package 6b fix (consultant item 1): never a VIOLATION -- a
+            # >1000x disagreement is far more likely a scale/unit bug in
+            # the evidence than a genuine arithmetic error, and must never
+            # reach the repair prompt as a "corrected" number.
+            diff_evidence[-1]['arithmetic_consistent'] = False
+            results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
+                                    diff_evidence + [{'scale_anomaly': True}], match_key=match_key))
+            continue
         if not exceeds:
             results.append(_record('V1', option_id, claim, 'PASS', None, diff_evidence, match_key=match_key))
             continue
