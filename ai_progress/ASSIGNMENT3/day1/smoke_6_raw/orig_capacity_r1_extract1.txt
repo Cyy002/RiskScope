@@ -1,0 +1,210 @@
+{
+  "options": [
+    {
+      "id": "提高產能",
+      "summary": "提高產能以提升每日產能至至少428.6件",
+      "actions": ["增加設備", "增加人力", "外包部分生產"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "供應商的產線每天可生產100件",
+          "draft_quote": "產線每日產能 = 100 件"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "remaining_time",
+          "source_quote": "我們這個月需要3000件",
+          "draft_quote": "本月需求 = 3000 件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "交期是30天",
+          "draft_quote": "交期 = 30 天"
+        },
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "lead_time",
+          "source_quote": "供應商交期 = 7 天",
+          "draft_quote": "供應商交期 = 7 天"
+        },
+        {
+          "value": "428.6",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "3000 / 7 ≈ 428.6",
+          "draft_quote": "每日需生產 3000 ÷ 7 ≈ 428.6 件"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "100",
+          "op": "<",
+          "right": "428.6",
+          "draft_quote": "每日需生產 3000 ÷ 7 ≈ 428.6 件，遠高於現有100件/日的產能"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["供應商需在7天內交付3000件"],
+      "calculations": [
+        {
+          "name": "總產能",
+          "formula": "100 * 30",
+          "inputs": {
+            "100": {
+              "value": "100",
+              "unit": "件",
+              "meaning": "每日產能"
+            },
+            "30": {
+              "value": "30",
+              "unit": "天",
+              "meaning": "交期"
+            }
+          },
+          "unit": "件",
+          "result": "3000",
+          "result_unit": "件",
+          "result_draft_quote": "100件/日 × 30天 = 3000件"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "若需在30天內完成，且供應商交期為7天，則現有產能不足，無法準時交貨",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "縮短交期",
+      "summary": "與供應商協商縮短交付時間，以匹配生產所需時間",
+      "actions": ["與供應商協商"],
+      "claims_feasible": "conditional",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "供應商的產線每天可生產100件",
+          "draft_quote": "產線每日產能 = 100 件"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "remaining_time",
+          "source_quote": "我們這個月需要3000件",
+          "draft_quote": "本月需求 = 3000 件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "交期是30天",
+          "draft_quote": "交期 = 30 天"
+        },
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "lead_time",
+          "source_quote": "供應商交期 = 7 天",
+          "draft_quote": "供應商交期 = 7 天"
+        },
+        {
+          "value": "428.6",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "3000 / 7 ≈ 428.6",
+          "draft_quote": "每日需生產 3000 ÷ 7 ≈ 428.6 件"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "100",
+          "op": "<",
+          "right": "428.6",
+          "draft_quote": "每日需生產 3000 ÷ 7 ≈ 428.6 件，遠高於現有100件/日的產能"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["與供應商協商縮短交付時間"],
+      "calculations": [],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "若需在30天內完成，且供應商交期為7天，則現有產能不足，無法準時交貨",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "調整需求",
+      "summary": "降低每月需求至符合現有產能，或分批交付",
+      "actions": ["降低需求", "分批交付"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "供應商的產線每天可生產100件",
+          "draft_quote": "產線每日產能 = 100 件"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "remaining_time",
+          "source_quote": "我們這個月需要3000件",
+          "draft_quote": "本月需求 = 3000 件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "交期是30天",
+          "draft_quote": "交期 = 30 天"
+        },
+        {
+          "value": "428.6",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "3000 / 7 ≈ 428.6",
+          "draft_quote": "每日需生產 3000 ÷ 7 ≈ 428.6 件"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "100",
+          "op": "<",
+          "right": "428.6",
+          "draft_quote": "每日需生產 3000 ÷ 7 ≈ 428.6 件，遠高於現有100件/日的產能"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["降低需求至符合現有產能", "分批交付"],
+      "calculations": [],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "若僅依現有產能，可在30天內完成3000件的生產",
+      "claims_shortens_total_duration": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "交期 = 30 天",
+      "source_quote": "交期是30天"
+    },
+    {
+      "text": "供應商交期 = 7 天",
+      "source_quote": "供應商交期 = 7 天"
+    },
+    {
+      "text": "本月需求 = 3000 件",
+      "source_quote": "我們這個月需要3000件"
+    },
+    {
+      "text": "產線每日產能 = 100 件",
+      "source_quote": "供應商的產線每天可生產100件"
+    }
+  ]
+}

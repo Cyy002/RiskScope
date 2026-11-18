@@ -1,0 +1,87 @@
+{
+  "options": [
+    {
+      "id": "1",
+      "summary": "縮短準備送審文件的時間",
+      "actions": ["縮短準備送審文件的時間"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "4",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "準備送審文件需要4天",
+          "draft_quote": "準備送審文件需4天"
+        },
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "送審後的審查需要7天",
+          "draft_quote": "送審後的審查需7天"
+        },
+        {
+          "value": "11",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "若串聯流程，總時間 = 4 + 7 = 11天",
+          "draft_quote": "若串聯流程，總時間 = 4 + 7 = 11天"
+        },
+        {
+          "value": "10",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "主管要求從今天起10天內拿到審查結果",
+          "draft_quote": "主管要求從今天起10天內拿到審查結果"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "11",
+          "op": ">",
+          "right": "10",
+          "draft_quote": "主管要求為10天，因此無法如期完成"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["送審與審查為串聯流程"],
+      "calculations": [
+        {
+          "name": "總時間",
+          "formula": "4 + 7",
+          "inputs": {
+            "4": {
+              "value": "4",
+              "unit": "天",
+              "meaning": "準備送審文件時間"
+            },
+            "7": {
+              "value": "7",
+              "unit": "天",
+              "meaning": "審查時間"
+            }
+          },
+          "unit": "天",
+          "result": "11",
+          "result_unit": "天",
+          "result_draft_quote": "若串聯流程，總時間 = 4 + 7 = 11天"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "無法在10天內拿到審查結果",
+      "claims_shortens_total_duration": "no",
+      "claims_shortens_total_duration_draft_quote": "無法如期完成"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "主管要求從今天起10天內拿到審查結果",
+      "source_quote": "主管要求從今天起10天內拿到審查結果"
+    },
+    {
+      "text": "審查必須等文件準備完成才能開始",
+      "source_quote": "審查必須等文件準備完成才能開始"
+    }
+  ]
+}

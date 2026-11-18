@@ -1,0 +1,17 @@
+{
+  "options": [{
+    "id": "1", "summary": "縮短B的製作工期", "actions": ["請製作廠商加班把B縮短1天"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "6", "unit": "天", "role": "duration", "source_quote": "A 6天", "draft_quote": "A 6天"}, {"value": "8", "unit": "天", "role": "duration", "source_quote": "B 8天", "draft_quote": "B 8天"}, {"value": "5", "unit": "天", "role": "duration", "source_quote": "C 5天", "draft_quote": "C 5天"}, {"value": "17", "unit": "天", "role": "deadline", "source_quote": "開幕在17天後", "draft_quote": "開幕在17天後"}],
+    "comparisons": [{"left": "17", "op": "<", "right": "17", "draft_quote": "判斷：B縮短為7天後，可以在17天內完成"}],
+    "tasks": [{"id": "A", "duration": "6", "unit": "天", "after": [{"id": "null", "draft_quote": "null"}]}, {"id": "B", "duration": "8", "unit": "天", "after": [{"id": "A", "draft_quote": "B在A完成後開始"}]}, {"id": "C", "duration": "5", "unit": "天", "after": [{"id": "B", "draft_quote": "C在B完成後開始"}]}],
+    "assumptions": ["只有製作廠商可以加班"],
+    "calculations": [{"name": "總工期", "formula": "A + B + C", "inputs": {"A": {"value": "6", "unit": "天", "meaning": "設計"}, "B": {"value": "8", "unit": "天", "meaning": "製作"}, "C": {"value": "5", "unit": "天", "meaning": "運送安裝"}}, "unit": "天", "result": "19", "result_unit": "天", "result_draft_quote": "總工期為6 + 8 + 5 = 19天"}],
+    "modifies_tasks": [{"task_id": "B", "new_duration": "7", "unit": "天"}],
+    "claims_meets_deadline": "yes",
+    "claims_meets_deadline_draft_quote": "判斷：B縮短為7天後，可以在17天內完成",
+    "claims_shortens_total_duration": "yes",
+    "claims_shortens_total_duration_draft_quote": "總工期為6 + 7 + 5 = 18天"
+  }],
+  "hard_constraints": [{"text": "只有製作廠商可以加班", "source_quote": "文件：各任務由不同廠商負責；只有製作廠商可以加班"}]
+}
