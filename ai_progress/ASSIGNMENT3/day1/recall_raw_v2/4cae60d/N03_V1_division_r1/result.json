@@ -1,0 +1,353 @@
+{
+ "case": "N03_V1_division",
+ "wall_s": 77.15,
+ "error": null,
+ "outcome": {
+  "status": "downgraded",
+  "final_text": "【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：\n- 宣稱內容：方案 option_1 的計算「平均分配」：48 / 6｜驗證器：V1｜工具重算結果：工具狀態=INPUTS_BOUND_AND_ARITHMETIC_CHECKED；重算值=0.0008萬元，宣稱值=8萬元\n\n核心問題：每個部門可分到的補助金額。\n已知事實：補助總額48萬元，平均分給6個部門。\n計算：48萬元除以6個部門，每個部門可分到6萬元。\n建議：請各部門依6萬元規劃行程。",
+  "note": "【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：\n- 宣稱內容：方案 option_1 的計算「平均分配」：48 / 6｜驗證器：V1｜工具重算結果：工具狀態=INPUTS_BOUND_AND_ARITHMETIC_CHECKED；重算值=0.0008萬元，宣稱值=8萬元",
+  "trusted_values": [],
+  "rounds": 2,
+  "llm_calls": 5,
+  "elapsed_s": 77.153,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 1,
+     "UNKNOWN": 0
+    },
+    "violations": [
+     {
+      "claim": "方案 option_1 的計算「平均分配」：48 / 6",
+      "verifier": "V1",
+      "option_id": "option_1",
+      "binding_status": "INPUTS_BOUND_AND_ARITHMETIC_CHECKED",
+      "binding_issues": [],
+      "evidence": [
+       {
+        "tool": "binding.verify_calculation",
+        "status": "INPUTS_BOUND_AND_ARITHMETIC_CHECKED",
+        "value": 8.0,
+        "inputs": [
+         {
+          "var": "48",
+          "grounded": true,
+          "stated": "48萬元",
+          "source": "user_turn_1",
+          "used_value": 480000.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "6",
+          "grounded": true,
+          "stated": "6個",
+          "source": "user_turn_1",
+          "used_value": 6.0,
+          "how_resolved": "value"
+         }
+        ]
+       },
+       {
+        "recomputed_value": "0.0008",
+        "recomputed_unit": "萬元",
+        "claimed_value": "8",
+        "claimed_unit": "萬元"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 1
+    },
+    "violations": []
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 2
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [
+   {
+    "round": 1,
+    "path": "options[0].quantities[2]",
+    "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+   }
+  ],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].comparisons"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].assumptions"
+   },
+   {
+    "round": 1,
+    "path": "options[0].comparisons"
+   },
+   {
+    "round": 1,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 1,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 1,
+    "path": "options[0].assumptions"
+   },
+   {
+    "round": 2,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 2,
+    "path": "options[0].modifies_tasks"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [
+   {
+    "verifier": "V1",
+    "option_id": "option_1",
+    "claim": "方案 option_1 的計算「平均分配」：48 / 6"
+   }
+  ],
+  "exception": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 15.93,
+   "status": "success",
+   "out_chars": 837,
+   "raw_file": "extract1.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 4.83,
+   "status": "success",
+   "out_chars": 150,
+   "raw_file": "repair1.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 24.94,
+   "status": "success",
+   "out_chars": 1648,
+   "raw_file": "extract2.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 5.01,
+   "status": "success",
+   "out_chars": 150,
+   "raw_file": "repair2.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 26.43,
+   "status": "success",
+   "out_chars": 1788,
+   "raw_file": "extract3.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的計算「平均分配」：48 / 6",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "INPUTS_BOUND_AND_ARITHMETIC_CHECKED",
+       "inputs": [
+        {
+         "var": "48",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "48萬元",
+         "used_value": 480000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "6",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "6個",
+         "used_value": 6.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [],
+       "value": 8.0
+      },
+      {
+       "recomputed_value": "0.0008",
+       "recomputed_unit": "萬元",
+       "claimed_value": "8",
+       "claimed_unit": "萬元",
+       "recomputed_canonical_value": "8.0",
+       "claimed_canonical_value": "80000",
+       "dimension": "money"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [
+    {
+     "path": "options[0].quantities[2]",
+     "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+    }
+   ],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的計算「平均分配」：48 / 6",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "INPUTS_BOUND_AND_ARITHMETIC_CHECKED",
+       "inputs": [
+        {
+         "var": "48",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "48萬元",
+         "used_value": 480000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "6",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "6個",
+         "used_value": 6.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [],
+       "value": 8.0
+      },
+      {
+       "recomputed_value": "0.0008",
+       "recomputed_unit": "萬元",
+       "claimed_value": "8",
+       "claimed_unit": "萬元",
+       "recomputed_canonical_value": "8.0",
+       "claimed_canonical_value": "80000",
+       "dimension": "money"
+      },
+      {
+       "draft_support": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的計算「平均分配」：48 / 6",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "INPUTS_BOUND_AND_ARITHMETIC_CHECKED",
+       "inputs": [
+        {
+         "var": "48",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "48萬元",
+         "used_value": 480000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "6",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "6個",
+         "used_value": 6.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [],
+       "value": 8.0
+      },
+      {
+       "recomputed_value": "0.0008",
+       "recomputed_unit": "萬元",
+       "claimed_value": "8",
+       "claimed_unit": "萬元",
+       "recomputed_canonical_value": "8.0",
+       "claimed_canonical_value": "80000",
+       "dimension": "money"
+      },
+      {
+       "draft_support": false
+      }
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：0.0008 != 8",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,99 @@
+{
+ "case": "N10_ctrl_expiry",
+ "wall_s": 15.2,
+ "error": null,
+ "outcome": {
+  "status": "no_violation",
+  "final_text": "核心問題：送修能否在保固到期前完成。\n已知事實：保固在20天後到期，送修需要6天。\n比較：送修需要的6天少於距離到期的20天，可以在保固期內修好。\n建議：本週內送修。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 0,
+  "llm_calls": 1,
+  "elapsed_s": 15.196,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 0,
+     "UNKNOWN": 2
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 15.19,
+   "status": "success",
+   "out_chars": 864,
+   "raw_file": "extract1.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：6 < 20",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "送修需要",
+       "value": "6天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "user_turn_1",
+       "label": "筆電的保固在",
+       "value": "20天",
+       "ref": "q1"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 6天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "送修需要",
+       "value": "6天",
+       "ref": "q2"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 20天 的角色是 deadline",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "筆電的保固在",
+       "value": "20天",
+       "ref": "q1"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

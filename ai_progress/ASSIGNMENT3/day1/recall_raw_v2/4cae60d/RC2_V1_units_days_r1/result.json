@@ -1,0 +1,574 @@
+{
+ "case": "RC2_V1_units_days",
+ "wall_s": 92.3,
+ "error": null,
+ "outcome": {
+  "status": "downgraded",
+  "final_text": "【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：\n- 宣稱內容：方案 default 的計算「total_capacity」：240 * 15｜驗證器：V1｜工具重算結果：工具狀態=REJECTED_BINDING；重算值=3600件，宣稱值=3000件\n\n核心問題：15天內的包裝產能能否完成3200件訂單。\n已知事實：日產能240件，可作業15天。\n計算：每天240件、作業15天，合計可完成3000件，少於訂單的3200件。\n建議：產能不足約200件，需要加開班次或延後部分出貨。",
+  "note": "【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：\n- 宣稱內容：方案 default 的計算「total_capacity」：240 * 15｜驗證器：V1｜工具重算結果：工具狀態=REJECTED_BINDING；重算值=3600件，宣稱值=3000件",
+  "trusted_values": [],
+  "rounds": 2,
+  "llm_calls": 5,
+  "elapsed_s": 92.296,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 1,
+     "UNKNOWN": 3
+    },
+    "violations": [
+     {
+      "claim": "方案 default 的計算「total_capacity」：240 * 15",
+      "verifier": "V1",
+      "option_id": "default",
+      "binding_status": "REJECTED_BINDING",
+      "binding_issues": [
+       "240: ambiguous binding, value matches 2 source quantities (RC2-D1:, user_turn_1:包裝線每天可完成)",
+       "240: declared meaning \"日產能\" does not match the source label/context \"包裝線每天可完成｜包裝線每天可完成240件，下個月可以\"",
+       "15: ambiguous binding, value matches 2 source quantities (RC2-D1:, user_turn_1:個月可以連續作業)"
+      ],
+      "evidence": [
+       {
+        "tool": "binding.verify_calculation",
+        "status": "REJECTED_BINDING",
+        "value": null,
+        "inputs": [
+         {
+          "var": "240",
+          "grounded": true,
+          "stated": "240件",
+          "source": "user_turn_1",
+          "used_value": 240.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "15",
+          "grounded": true,
+          "stated": "15天",
+          "source": "user_turn_1",
+          "used_value": 15.0,
+          "how_resolved": "value"
+         }
+        ]
+       },
+       {
+        "recomputed_value": "3600",
+        "recomputed_unit": "件",
+        "claimed_value": "3000",
+        "claimed_unit": "件"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 1,
+     "UNKNOWN": 3
+    },
+    "violations": [
+     {
+      "claim": "方案 default 的計算「總產能」：240 * 15",
+      "verifier": "V1",
+      "option_id": "default",
+      "binding_status": "REJECTED_BINDING",
+      "binding_issues": [
+       "240: ambiguous binding, value matches 2 source quantities (RC2-D1:, user_turn_1:包裝線每天可完成)",
+       "240: declared meaning \"日產能\" does not match the source label/context \"包裝線每天可完成｜包裝線每天可完成240件，下個月可以\"",
+       "15: ambiguous binding, value matches 2 source quantities (RC2-D1:, user_turn_1:個月可以連續作業)"
+      ],
+      "evidence": [
+       {
+        "tool": "binding.verify_calculation",
+        "status": "REJECTED_BINDING",
+        "value": null,
+        "inputs": [
+         {
+          "var": "240",
+          "grounded": true,
+          "stated": "240件",
+          "source": "user_turn_1",
+          "used_value": 240.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "15",
+          "grounded": true,
+          "stated": "15天",
+          "source": "user_turn_1",
+          "used_value": 15.0,
+          "how_resolved": "value"
+         }
+        ]
+       },
+       {
+        "recomputed_value": "3600",
+        "recomputed_unit": "件",
+        "claimed_value": "3000",
+        "claimed_unit": "件"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 1,
+     "UNKNOWN": 2
+    },
+    "violations": [
+     {
+      "claim": "方案 default 的計算「total_capacity」：240*15",
+      "verifier": "V1",
+      "option_id": "default",
+      "binding_status": "REJECTED_BINDING",
+      "binding_issues": [
+       "240: ambiguous binding, value matches 2 source quantities (RC2-D1:, user_turn_1:包裝線每天可完成)",
+       "240: declared meaning \"日產能\" does not match the source label/context \"包裝線每天可完成｜包裝線每天可完成240件，下個月可以\"",
+       "15: ambiguous binding, value matches 2 source quantities (RC2-D1:, user_turn_1:個月可以連續作業)"
+      ],
+      "evidence": [
+       {
+        "tool": "binding.verify_calculation",
+        "status": "REJECTED_BINDING",
+        "value": null,
+        "inputs": [
+         {
+          "var": "240",
+          "grounded": true,
+          "stated": "240件",
+          "source": "user_turn_1",
+          "used_value": 240.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "15",
+          "grounded": true,
+          "stated": "15天",
+          "source": "user_turn_1",
+          "used_value": 15.0,
+          "how_resolved": "value"
+         }
+        ]
+       },
+       {
+        "recomputed_value": "3600",
+        "recomputed_unit": "件",
+        "claimed_value": "3000",
+        "claimed_unit": "件"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [
+   {
+    "round": 0,
+    "path": "options[0].quantities[2]",
+    "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+   }
+  ],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 2,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 2,
+    "path": "options[0].modifies_tasks"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [
+   {
+    "verifier": "V1",
+    "option_id": "default",
+    "claim": "方案 default 的計算「total_capacity」：240 * 15"
+   }
+  ],
+  "exception": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 27.48,
+   "status": "success",
+   "out_chars": 1188,
+   "raw_file": "extract1.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 6.02,
+   "status": "success",
+   "out_chars": 120,
+   "raw_file": "repair1.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 30.51,
+   "status": "success",
+   "out_chars": 1432,
+   "raw_file": "extract2.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 5.84,
+   "status": "success",
+   "out_chars": 120,
+   "raw_file": "repair2.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 22.43,
+   "status": "success",
+   "out_chars": 1125,
+   "raw_file": "extract3.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [
+    {
+     "path": "options[0].quantities[2]",
+     "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+    }
+   ],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "default",
+     "claim": "方案 default 的計算「total_capacity」：240 * 15",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "REJECTED_BINDING",
+       "inputs": [
+        {
+         "var": "240",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "240件",
+         "used_value": 240.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "15",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "15天",
+         "used_value": 15.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [
+        "240: ambiguous binding, value matches 2 source quantities (RC2-D1:, user_turn_1:包裝線每天可完成)",
+        "240: declared meaning \"日產能\" does not match the source label/context \"包裝線每天可完成｜包裝線每天可完成240件，下個月可以\"",
+        "15: ambiguous binding, value matches 2 source quantities (RC2-D1:, user_turn_1:個月可以連續作業)"
+       ],
+       "value": null,
+       "note": "輸入來源未確認（binding status=REJECTED_BINDING），以草稿自身輸入值重算"
+      },
+      {
+       "recomputed_value": "3600",
+       "recomputed_unit": "件",
+       "claimed_value": "3000",
+       "claimed_unit": "件",
+       "recomputed_canonical_value": "3600",
+       "claimed_canonical_value": "3000",
+       "dimension": "count"
+      }
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "default",
+     "claim": "方案 default 的比較聲稱：3000 < 3200",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "客戶訂單是",
+       "value": "3200件",
+       "ref": "q3"
+      },
+      {
+       "source_id": "RC2-D1",
+       "label": "",
+       "value": "3200件",
+       "ref": "q6"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 15天 的角色是 lead_time",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "個月可以連續作業",
+       "value": "15天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC2-D1",
+       "label": "",
+       "value": "15天",
+       "ref": "q5"
+      }
+     ]
+    },
+    {
+     "verifier": "V5",
+     "option_id": "default",
+     "claim": "方案自述假設「不增加產能或作業天數」疑似涉及放寬約束「可作業天數：15天」",
+     "verdict": "UNKNOWN",
+     "reason_code": "OUT_OF_SCOPE",
+     "evidence": [
+      {
+       "assumption": "不增加產能或作業天數",
+       "hard_constraint": "可作業天數：15天",
+       "hard_constraint_status": "has_source"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "default",
+     "claim": "方案 default 的計算「總產能」：240 * 15",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "REJECTED_BINDING",
+       "inputs": [
+        {
+         "var": "240",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "240件",
+         "used_value": 240.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "15",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "15天",
+         "used_value": 15.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [
+        "240: ambiguous binding, value matches 2 source quantities (RC2-D1:, user_turn_1:包裝線每天可完成)",
+        "240: declared meaning \"日產能\" does not match the source label/context \"包裝線每天可完成｜包裝線每天可完成240件，下個月可以\"",
+        "15: ambiguous binding, value matches 2 source quantities (RC2-D1:, user_turn_1:個月可以連續作業)"
+       ],
+       "value": null,
+       "note": "輸入來源未確認（binding status=REJECTED_BINDING），以草稿自身輸入值重算"
+      },
+      {
+       "recomputed_value": "3600",
+       "recomputed_unit": "件",
+       "claimed_value": "3000",
+       "claimed_unit": "件",
+       "recomputed_canonical_value": "3600",
+       "claimed_canonical_value": "3000",
+       "dimension": "count"
+      }
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "default",
+     "claim": "方案 default 的比較聲稱：3000 < 3200",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "客戶訂單是",
+       "value": "3200件",
+       "ref": "q3"
+      },
+      {
+       "source_id": "RC2-D1",
+       "label": "",
+       "value": "3200件",
+       "ref": "q6"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 15天 的角色是 remaining_time",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "個月可以連續作業",
+       "value": "15天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC2-D1",
+       "label": "",
+       "value": "15天",
+       "ref": "q5"
+      }
+     ]
+    },
+    {
+     "verifier": "V5",
+     "option_id": "default",
+     "claim": "方案自述假設「按現有作業天數與日產能完成訂單」疑似涉及放寬約束「可作業天數：15天」",
+     "verdict": "UNKNOWN",
+     "reason_code": "OUT_OF_SCOPE",
+     "evidence": [
+      {
+       "assumption": "按現有作業天數與日產能完成訂單",
+       "hard_constraint": "可作業天數：15天",
+       "hard_constraint_status": "has_source"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "default",
+     "claim": "方案 default 的計算「total_capacity」：240*15",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "REJECTED_BINDING",
+       "inputs": [
+        {
+         "var": "240",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "240件",
+         "used_value": 240.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "15",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "15天",
+         "used_value": 15.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [
+        "240: ambiguous binding, value matches 2 source quantities (RC2-D1:, user_turn_1:包裝線每天可完成)",
+        "240: declared meaning \"日產能\" does not match the source label/context \"包裝線每天可完成｜包裝線每天可完成240件，下個月可以\"",
+        "15: ambiguous binding, value matches 2 source quantities (RC2-D1:, user_turn_1:個月可以連續作業)"
+       ],
+       "value": null,
+       "note": "輸入來源未確認（binding status=REJECTED_BINDING），以草稿自身輸入值重算"
+      },
+      {
+       "recomputed_value": "3600",
+       "recomputed_unit": "件",
+       "claimed_value": "3000",
+       "claimed_unit": "件",
+       "recomputed_canonical_value": "3600",
+       "claimed_canonical_value": "3000",
+       "dimension": "count"
+      }
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "default",
+     "claim": "方案 default 的比較聲稱：3000 < 3200",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "客戶訂單是",
+       "value": "3200件",
+       "ref": "q3"
+      },
+      {
+       "source_id": "RC2-D1",
+       "label": "",
+       "value": "3200件",
+       "ref": "q6"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 15天 的角色是 remaining_time",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "個月可以連續作業",
+       "value": "15天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC2-D1",
+       "label": "",
+       "value": "15天",
+       "ref": "q5"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
