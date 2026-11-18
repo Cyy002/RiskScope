@@ -1983,7 +1983,7 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
         """Returns (verify_result|None, complete: bool)."""
         if not can_call():
             return None, False
-        extraction_prompt = reasoning.build_extraction_prompt_v4(prompt_question, extraction_documents, text)
+        extraction_prompt = reasoning.build_extraction_prompt_v5(prompt_question, extraction_documents, text)
         raw, call_diag = do_call(extraction_prompt)
         if raw is None:
             record_failure(round_index, 'llm_error', None, llm_status=(call_diag or {}).get('status'),

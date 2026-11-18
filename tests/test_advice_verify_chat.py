@@ -104,7 +104,7 @@ def _poison_advice_verify(monkeypatch):
                  'verify_v2_comparisons', 'verify_v3_time_roles', 'verify_v4_critical_path',
                  'verify_v5_constraint_relaxation', 'summarize'):
         monkeypatch.setattr(chat.advice_verify, name, _boom)
-    monkeypatch.setattr(chat.reasoning, 'build_extraction_prompt_v3', _boom)
+    monkeypatch.setattr(chat.reasoning, 'build_extraction_prompt_v5', _boom)
     monkeypatch.setattr(chat.reasoning, 'build_repair_prompt', _boom)
 
 

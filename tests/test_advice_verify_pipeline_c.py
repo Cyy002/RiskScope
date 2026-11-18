@@ -293,7 +293,7 @@ def test_r5_verifier_exception_is_a_structured_extraction_failure(monkeypatch):
 def test_r5_exception_before_any_verification_returns_draft(monkeypatch):
     def boom(*a, **k):
         raise RuntimeError('synthetic')
-    monkeypatch.setattr(reasoning, 'build_extraction_prompt_v4', boom)  # merged: pipeline calls v4 (package 3)
+    monkeypatch.setattr(reasoning, 'build_extraction_prompt_v5', boom)  # package 5: pipeline now calls v5
     out = run_pipeline(monkeypatch, [X], [])
     assert out['status'] == 'pipeline_error' and out['note'] is None and out['final_text'] == D
 

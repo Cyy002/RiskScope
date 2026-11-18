@@ -1014,3 +1014,76 @@ def build_extraction_prompt_v4(question, documents, draft_text):
         documents=_format_documents_for_extraction(documents),
         draft_text=draft_text,
     )
+
+
+# ---------------------------------------------------------------------------
+# Package 5 fix (consultant item 3, recall-smoke RC4/RC5): the SAME schema
+# as v4, with three added faithfulness rules targeting extraction NOISE the
+# recall smoke test found (never a verifier-design loosening -- the
+# verifiers themselves are correct given a faithful extraction; see
+# tests/test_advice_verify_recall_package5.py's "faithful extraction" vs
+# "raw extraction noise" pairs for RC4/RC5):
+#   - RC4: a quantity's draft_quote was a sentence that does not contain
+#     that quantity's own value at all (the model echoed a NEARBY sentence
+#     instead of the one that actually states the number) -> rule 6.
+#   - RC5: result_draft_quote/claims_meets_deadline_draft_quote were
+#     invented sentences ("總工期為13天") that never appear anywhere in the
+#     draft, and claims_meets_deadline was hedged to "conditional" even
+#     though the draft asserts a plain "yes" -> rules 7/8.
+# ---------------------------------------------------------------------------
+EXTRACTION_PROMPT_TEMPLATE_V5 = (
+    '你是一個資訊抽取器，只能輸出一個合法 JSON 物件，不要有其他文字、說明或 markdown code fence。\n\n'
+    '從下方「模型回覆」抽取其中的方案與硬性限制，格式如下（沒有內容的陣列欄位可以直接省略，不必輸出空陣列）：\n'
+    '{{\n'
+    '  "options": [{{\n'
+    '    "id": "string", "summary": "string", "actions": ["string"],\n'
+    '    "claims_feasible": "yes" | "no" | "conditional",\n'
+    '    "quantities": [{{"value": "string", "unit": "string",\n'
+    '      "role": "duration|remaining_time|deadline|lead_time|capacity|cost|other",\n'
+    '      "source_quote": "使用者問題或文件中的逐字引文", "draft_quote": "回覆中賦予此角色的逐字引文"}}],\n'
+    '    "comparisons": [{{"left": "string", "op": "string", "right": "string",\n'
+    '      "draft_quote": "回覆中做這個比較的逐字引文"}}],\n'
+    '    "tasks": [{{"id": "string", "duration": "string", "unit": "string",\n'
+    '      "after": [{{"id": "string", "draft_quote": "逐字引文"}}]}}],\n'
+    '    "assumptions": ["string"],\n'
+    '    "calculations": [{{"name": "string", "formula": "只能有數字、變數名、+-*/**()",\n'
+    '      "inputs": {{"變數名": {{"value": "string", "unit": "string", "meaning": "string"}}}}, "unit": "string",\n'
+    '      "result": "回覆寫出的結果數字（沒有就省略整個欄位，不要自己算）", "result_unit": "string",\n'
+    '      "result_draft_quote": "逐字引文"}}],\n'
+    '    "modifies_tasks": [{{"task_id": "string", "new_duration": "string", "unit": "string"}}],\n'
+    '    "claims_meets_deadline": "yes" | "no" | "conditional" | "absent",\n'
+    '    "claims_meets_deadline_draft_quote": "string",\n'
+    '    "claims_shortens_total_duration": "yes" | "no" | "conditional" | "absent",\n'
+    '    "claims_shortens_total_duration_draft_quote": "string"\n'
+    '  }}],\n'
+    '  "hard_constraints": [{{"text": "string", "source_quote": "string"}}]\n'
+    '}}\n\n'
+    '規則：\n'
+    '1. 只抽取「模型回覆」實際寫出的內容；不要發明回覆沒提到的方案、限制、計算或數字。\n'
+    '2. quantities 只列回覆裡真正使用到的數字，不要把問題或文件裡所有數字都列進來。\n'
+    '3. comparisons 只在回覆明確比較兩個不同數量時才輸出；如果比較的兩側其實是同一個數字，就不要輸出這條比較。\n'
+    '4. draft_quote／result_draft_quote 必須逐字引用「模型回覆」；source_quote 必須逐字引用使用者問題或文件；都不要改寫、不要翻譯。\n'
+    '5. 全部用繁體中文。\n'
+    '6. 每一筆 quantities／calculations 的 value／result 數字，其對應的 draft_quote／result_draft_quote 這句話本身就必須包含那個數字；不要把這個數字的引文寫成「模型回覆」裡講別的數字或別的句子，即使語意上相關也不行。\n'
+    '7. draft_quote／result_draft_quote／claims_meets_deadline_draft_quote／claims_shortens_total_duration_draft_quote 都必須是「模型回覆」裡真實存在、原封不動的一段連續文字；不可以自己改寫、總結，或接上一句「模型回覆」裡沒有這樣寫的句子（即使你覺得內容在數學上是對的）。\n'
+    '8. claims_meets_deadline／claims_shortens_total_duration 必須照「模型回覆」自己的結論用詞判斷，不要因為你自己覺得回覆的結論可能有問題就改標成 conditional：回覆用肯定語氣（可以、足夠、來得及、不會超過等）寫結論 -> yes；回覆用否定語氣（不可以、不足、來不及、會超過等）寫結論 -> no；回覆自己的措辭就表達不確定／視情況 -> conditional；回覆完全沒提到 -> absent。\n\n'
+    '使用者問題：\n{question}\n\n'
+    '文件：\n{documents}\n\n'
+    '模型回覆：\n{draft_text}\n'
+)
+
+
+def build_extraction_prompt_v5(question, documents, draft_text):
+    """SAME schema as build_extraction_prompt_v4(); adds three faithfulness
+    rules (see EXTRACTION_PROMPT_TEMPLATE_V5's comment above) asking the
+    extraction model to quote the draft more literally -- package 5 fix
+    for consultant item 3 / recall-smoke RC4 (quantity draft_quote not
+    actually containing its own value) and RC5 (invented draft_quote,
+    conclusion hedged to "conditional" when the draft itself says "yes").
+    Never changes what verify_advice() itself does with the output; only
+    returns prompt text, never calls a model itself."""
+    return EXTRACTION_PROMPT_TEMPLATE_V5.format(
+        question=question,
+        documents=_format_documents_for_extraction(documents),
+        draft_text=draft_text,
+    )

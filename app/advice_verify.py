@@ -775,6 +775,72 @@ def _calc_inputs_to_binding(inputs):
     return out
 
 
+def _self_recompute_violation(calc, option_id, draft_text, base_evidence, binding_status):
+    """Package 5 fix (consultant item 1, recall-smoke RC1/RC2): a
+    REJECTED_BINDING/ARITHMETIC_FAILED/UNVERIFIED_ASSUMED_INPUT status from
+    binding.verify_calculation() means the INPUT GROUNDING against the
+    ledger failed or was ambiguous (real RC1/RC2 case: the same number
+    appears in both the question and a document, so `_resolve()` finds two
+    matching source quantities and binding rejects the whole calculation
+    as ambiguous) -- it does NOT mean the formula itself cannot be
+    deterministically evaluated from the extraction's OWN stated input
+    values. This recomputes `calc['formula']` directly from
+    calc['inputs'][var]['value'] via binding_mod.safe_eval() (the SAME
+    evaluator binding.verify_calculation() itself uses, reused rather than
+    reimplemented; this never touches the ledger, so it works regardless
+    of binding status). Returns a VIOLATION record when the claimed
+    `result` disagrees with this self-recompute by more than
+    V1_RESULT_TOLERANCE AND `result_draft_quote` is draft-supported (same
+    gate as the already-bound path); returns None in every other case
+    (unparseable inputs/formula, unit mismatch, or no disagreement) so the
+    caller keeps its own existing UNKNOWN verdict -- this function only
+    ever ADDS a VIOLATION, never removes or downgrades one."""
+    claimed = calc.get('result')
+    if claimed is None or (isinstance(claimed, str) and not claimed.strip()):
+        return None
+    inputs = calc.get('inputs')
+    if not isinstance(inputs, dict) or not inputs:
+        return None
+    env = {}
+    for var, spec in inputs.items():
+        if not isinstance(spec, dict):
+            return None
+        try:
+            env[var] = float(str(spec.get('value')).replace(',', ''))
+        except (TypeError, ValueError):
+            return None
+    try:
+        raw_value = binding_mod.safe_eval(calc.get('formula', ''), env)
+    except Exception:
+        return None
+    calc_dim = _unit_dimension(calc.get('unit'))
+    result_dim = _unit_dimension(calc.get('result_unit'))
+    if calc_dim is None or result_dim is None or calc_dim != result_dim:
+        return None
+    recomputed_display, recomputed_canonical = _declared_scale(raw_value, calc.get('unit'))
+    if recomputed_canonical is None:
+        return None
+    claimed_display, claimed_canonical = _declared_scale(claimed, calc.get('result_unit'))
+    if claimed_canonical is None:
+        return None
+    if recomputed_canonical == 0:
+        exceeds = claimed_canonical != 0
+    else:
+        exceeds = abs(claimed_canonical - recomputed_canonical) / abs(recomputed_canonical) > V1_RESULT_TOLERANCE
+    if not exceeds:
+        return None
+    if not _draft_supports(draft_text, calc.get('result_draft_quote'), claimed):
+        return None
+    name = calc.get('name')
+    claim = f"方案 {option_id} 的計算「{name}」：{calc.get('formula')}"
+    evidence = [dict(base_evidence, note=f'輸入來源未確認（binding status={binding_status}），以草稿自身輸入值重算'),
+                {'recomputed_value': str(recomputed_display), 'recomputed_unit': calc.get('unit'),
+                 'claimed_value': claimed, 'claimed_unit': calc.get('result_unit'),
+                 'recomputed_canonical_value': str(recomputed_canonical),
+                 'claimed_canonical_value': str(claimed_canonical), 'dimension': calc_dim}]
+    return _record('V1', option_id, claim, 'VIOLATION', None, evidence)
+
+
 def verify_v1_calculations(option, ldg, draft_text=''):
     """Runs every options[].calculations[] entry through
     binding.verify_calculation(). Status/claim -> verdict table (package 3
@@ -793,9 +859,22 @@ def verify_v1_calculations(option, ldg, draft_text=''):
       formula contains a comparison operator (>,<,=,!=)   -> UNKNOWN(OUT_OF_SCOPE)
         (not a calculation at all -- a mis-extracted comparisons[] entry;
         never even reaches binding.verify_calculation())
-      REJECTED_BINDING                                -> UNKNOWN(AMBIGUOUS)
-      UNVERIFIED_ASSUMED_INPUT                         -> UNKNOWN(MISSING_DATA)
-      ARITHMETIC_FAILED                                -> UNKNOWN(AMBIGUOUS)
+      REJECTED_BINDING / ARITHMETIC_FAILED / UNVERIFIED_ASSUMED_INPUT:
+        package 5 fix (consultant item 1, recall-smoke RC1/RC2 -- a real
+        case where the SAME number appears in both the question and a
+        document, so binding rejects the calculation as ambiguously bound
+        even though the formula and its own stated inputs are fine): FIRST
+        tries _self_recompute_violation(), which evaluates the formula
+        using ONLY the extraction's own declared input values (never the
+        ledger) and flags VIOLATION if the claimed `result` disagrees by
+        more than V1_RESULT_TOLERANCE with draft support -- binding's
+        rejection is downgraded to an evidence annotation ("輸入來源未確認"),
+        it no longer blocks the arithmetic comparison. Only when that
+        self-recompute finds nothing (unparseable inputs/formula, unit
+        mismatch, or genuinely no disagreement) does this fall back to:
+          REJECTED_BINDING                              -> UNKNOWN(AMBIGUOUS)
+          UNVERIFIED_ASSUMED_INPUT                       -> UNKNOWN(MISSING_DATA)
+          ARITHMETIC_FAILED                              -> UNKNOWN(AMBIGUOUS)
       INPUTS_BOUND_AND_ARITHMETIC_CHECKED, no `result` -> PASS
       INPUTS_BOUND_AND_ARITHMETIC_CHECKED, `result` given:
         result/result_unit dimension unresolvable or mismatched with
@@ -845,14 +924,13 @@ def verify_v1_calculations(option, ldg, draft_text=''):
         base_evidence = {'tool': 'binding.verify_calculation', 'status': outcome['status'],
                           'inputs': outcome['inputs'], 'issues': outcome['issues'], 'value': outcome['value']}
         status = outcome['status']
-        if status == 'REJECTED_BINDING':
-            results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS', [base_evidence]))
-            continue
-        if status == 'UNVERIFIED_ASSUMED_INPUT':
-            results.append(_record('V1', option_id, claim, 'UNKNOWN', 'MISSING_DATA', [base_evidence]))
-            continue
-        if status == 'ARITHMETIC_FAILED':
-            results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS', [base_evidence]))
+        if status in ('REJECTED_BINDING', 'UNVERIFIED_ASSUMED_INPUT', 'ARITHMETIC_FAILED'):
+            self_violation = _self_recompute_violation(calc, option_id, draft_text, base_evidence, status)
+            if self_violation is not None:
+                results.append(self_violation)
+                continue
+            fallback_reason = 'MISSING_DATA' if status == 'UNVERIFIED_ASSUMED_INPUT' else 'AMBIGUOUS'
+            results.append(_record('V1', option_id, claim, 'UNKNOWN', fallback_reason, [base_evidence]))
             continue
         # status == 'INPUTS_BOUND_AND_ARITHMETIC_CHECKED'
         calc_dim = _unit_dimension(calc.get('unit'))
@@ -914,6 +992,29 @@ _OPS = {
     '=': lambda a, b: a == b, '==': lambda a, b: a == b,
     '!=': lambda a, b: a != b, '≥': lambda a, b: a >= b, '≤': lambda a, b: a <= b,
 }
+#: Package 5 fix (consultant item 2, recall-smoke RC3): the extraction
+#: prompt asks for an operator symbol, but a model sometimes writes the
+#: comparison out as a Chinese word instead (real RC3 case: op="少於" for
+#: "3週少於18天"). Maps each word to its equivalent symbol so `_OPS` still
+#: recognizes it; a value not in this table (including an already-correct
+#: symbol) passes through unchanged.
+_CHINESE_OP_WORDS = {
+    '小於': '<', '小于': '<', '少於': '<', '少于': '<', '低於': '<', '低于': '<', '不足': '<',
+    '大於': '>', '大于': '>', '多於': '>', '多于': '>', '高於': '>', '高于': '>', '超過': '>', '超过': '>',
+    '不超過': '<=', '不超过': '<=', '至多': '<=', '最多': '<=', '不多於': '<=', '不多于': '<=',
+    '不高於': '<=', '不高于': '<=', '不低於': '>=', '不低于': '>=',
+    '至少': '>=', '最少': '>=', '不少於': '>=', '不少于': '>=',
+    '等於': '=', '等于': '=', '相等': '=',
+}
+
+
+def _normalize_op(op):
+    """Maps a Chinese comparison word (see `_CHINESE_OP_WORDS`) to its
+    equivalent symbol before the `_OPS` lookup; returns the stripped input
+    unchanged when it is not one of those words (including when it is
+    already a symbol `_OPS` recognizes directly)."""
+    text = (op or '').strip()
+    return _CHINESE_OP_WORDS.get(text, text)
 
 
 def _resolve_comparison_side(text, ldg, verified_calc_values):
@@ -1007,7 +1108,11 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text='')
       both grounded but dimensions differ (including one side having a
         dimension and the other none -- package 3 fix for Codex review R2)
         and not convertible                        -> UNKNOWN(AMBIGUOUS)
-      `op` not recognized                          -> UNKNOWN(AMBIGUOUS)
+      `op` not recognized, after mapping a Chinese comparison word (少於/
+        多於/低於/高於/不超過/超過/至少/至多/etc -- see `_CHINESE_OP_WORDS`,
+        package 5 fix for consultant item 2 / recall-smoke RC3) to its
+        equivalent symbol via `_normalize_op()`
+                                                     -> UNKNOWN(AMBIGUOUS)
       comparison holds                             -> PASS
       comparison does not hold:
         both `left` and `right`'s own numbers are literally within
@@ -1038,7 +1143,7 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text='')
         if (left_dim or right_dim) and left_dim != right_dim and {left_dim, right_dim} != {'money', 'amount_wan'}:
             results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence))
             continue
-        fn = _OPS.get((op or '').strip())
+        fn = _OPS.get(_normalize_op(op))
         if fn is None:
             results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence))
             continue
@@ -1077,13 +1182,22 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text='')
 #: Full text (task requirement to list in full here):
 #:   remaining_time: 剩餘、尚餘、還有
 #:   deadline:       期限、截止、到期、須於
-#:   duration:       工期、耗時、所需
+#:   duration:       工期、耗時
+#:   duration OR lead_time: 所需
 #:   lead_time:      前置時間
 #:   deadline OR lead_time: 交期
+#: Package 5 fix (consultant item 4, recall-smoke RC7's real false positive:
+#: a document phrase "續約審查所需時間：12天" was labelled role=lead_time by
+#: the model, but "所需" alone mapped only to {duration}, so V3 treated
+#: lead_time as contradicting the source and flagged a VIOLATION on a
+#: perfectly sound control-group draft). "所需時間" genuinely describes
+#: EITHER how long a task itself takes (duration) or how much lead time it
+#: needs before a deadline (lead_time) -- same ambiguity as "交期" below --
+#: so it is widened to a 2-element set rather than forced to duration alone.
 _V3_ROLE_WORDS = {
     '剩餘': {'remaining_time'}, '尚餘': {'remaining_time'}, '還有': {'remaining_time'},
     '期限': {'deadline'}, '截止': {'deadline'}, '到期': {'deadline'}, '須於': {'deadline'},
-    '工期': {'duration'}, '耗時': {'duration'}, '所需': {'duration'},
+    '工期': {'duration'}, '耗時': {'duration'}, '所需': {'duration', 'lead_time'},
     '交期': {'deadline', 'lead_time'}, '前置時間': {'lead_time'},
 }
 _V3_ROLES_CHECKED = {'duration', 'remaining_time', 'deadline', 'lead_time'}
