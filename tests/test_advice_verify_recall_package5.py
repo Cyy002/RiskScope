@@ -485,26 +485,62 @@ def test_v3_所需_maps_to_both_duration_and_lead_time():
     assert av._V3_ROLE_WORDS['所需'] == {'duration', 'lead_time'}
 
 
-def test_self_recompute_violation_returns_none_when_claimed_result_is_correct():
-    """A calc whose claimed result actually matches the self-recomputed
-    value must never be force-turned into a VIOLATION -- confirms the fix
-    only ADDS violations, never fabricates one from a correct draft."""
+def test_self_recompute_check_reports_consistent_true_when_claimed_result_is_correct():
+    """Package 6 rename/behavior change (consultant item 1): the old
+    `_self_recompute_violation()` returned None for a calc whose claimed
+    result actually matches the self-recomputed value (name: old) --
+    renamed to `_self_recompute_check()`, which now returns a dict with
+    `consistent=True` in this case instead of None (name: new), so the
+    repair loop can later recognize an ungrounded-but-correct claim as
+    fixed (see test_v1_fallback_evidence_carries_arithmetic_consistent_
+    when_check_succeeds below). Reason: a plain None can no longer
+    distinguish "could not compute at all" from "computed and consistent"
+    -- app/chat.py's resolution rule needs that distinction."""
     calc = {'name': 'x', 'formula': 'a+b',
             'inputs': {'a': {'value': '12', 'unit': '萬元', 'meaning': 'a'}, 'b': {'value': '8', 'unit': '萬元', 'meaning': 'b'}},
             'unit': '萬元', 'result': '20', 'result_unit': '萬元', 'result_draft_quote': '合計二十萬元整'}
-    out = av._self_recompute_violation(calc, 'O1', '合計二十萬元整', {'status': 'REJECTED_BINDING'}, 'REJECTED_BINDING')
-    assert out is None
+    out = av._self_recompute_check(calc, '合計二十萬元整')
+    assert out is not None and out['consistent'] is True
 
 
-def test_self_recompute_violation_returns_none_without_unparseable_inputs():
+def test_self_recompute_check_returns_none_with_unparseable_inputs():
+    """Rename-only (consultant item 1): same unparseable-input scenario the
+    old `_self_recompute_violation()` test covered; `_self_recompute_
+    check()` still returns None outright when it cannot compute at all."""
     calc = {'name': 'x', 'formula': 'a+b', 'inputs': {'a': {'value': 'not_a_number', 'unit': '萬元', 'meaning': 'a'}},
             'unit': '萬元', 'result': '20', 'result_unit': '萬元', 'result_draft_quote': '合計二十萬元整'}
-    out = av._self_recompute_violation(calc, 'O1', '合計二十萬元整', {'status': 'ARITHMETIC_FAILED'}, 'ARITHMETIC_FAILED')
+    out = av._self_recompute_check(calc, '合計二十萬元整')
     assert out is None
+
+
+def test_v1_fallback_evidence_carries_arithmetic_consistent_when_check_succeeds():
+    """Package 6 (consultant item 1): RC1-style scenario -- the SAME number
+    (20) appears in both the question and a document, so binding rejects
+    the calc as ambiguously bound even though 12+8 genuinely equals the
+    claimed 20. The verdict must stay UNKNOWN (inputs were never
+    grounded), but its evidence must now carry arithmetic_consistent=True
+    and inputs_grounded=False so a later repair round can recognize this
+    specific claim as already correct (see app/chat.py's
+    _advice_verify_v1_arithmetic_resolved())."""
+    question = '新設備需要零件費12萬元、組裝費8萬元，總價是多少？'
+    documents = [{'id': 'D1', 'title': '報價', 'body': '零件費：12萬元。組裝費：8萬元。'}]
+    draft = '零件費12萬元、組裝費8萬元，總計為20萬元。'
+    option = {'id': 'O1', 'summary': 's', 'actions': [], 'claims_feasible': 'yes', 'quantities': [],
+              'comparisons': [], 'tasks': [], 'assumptions': [], 'modifies_tasks': [],
+              'calculations': [{'name': '總計', 'formula': 'a+b',
+                                 'inputs': {'a': {'value': '12', 'unit': '萬元', 'meaning': '零件費'},
+                                            'b': {'value': '8', 'unit': '萬元', 'meaning': '組裝費'}},
+                                 'unit': '萬元', 'result': '20', 'result_unit': '萬元', 'result_draft_quote': '總計為20萬元'}]}
+    results = av.verify_advice({'options': [option], 'hard_constraints': []}, question, documents, draft)['results']
+    v1 = [r for r in results if r['verifier'] == 'V1']
+    assert len(v1) == 1 and v1[0]['verdict'] == 'UNKNOWN'
+    ev = v1[0]['evidence']
+    assert ev[0]['status'] == 'REJECTED_BINDING'  # confirms this exercised the ambiguous-binding path
+    assert ev[-1]['arithmetic_consistent'] is True and ev[-1]['inputs_grounded'] is False
 
 
 def test_v1_fallback_reason_code_is_missing_data_for_unverified_assumed_input():
-    """When _self_recompute_violation() finds nothing (correct result), the
+    """When _self_recompute_check() finds the result consistent, the
     original per-status fallback reason_code must still be used -- in
     particular UNVERIFIED_ASSUMED_INPUT must map to MISSING_DATA, not
     AMBIGUOUS (this is a plain assumed-input gap, not an ambiguity)."""

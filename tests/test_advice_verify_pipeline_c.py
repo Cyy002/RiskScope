@@ -267,7 +267,7 @@ def test_r5_bad_second_extraction_http_200_and_note_kept(c, engineer, monkeypatc
 def test_r5_exception_inside_pipeline_becomes_pipeline_error_with_note(c, engineer, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError('synthetic failure in repair prompt builder')
-    monkeypatch.setattr(reasoning, 'build_repair_prompt', boom)
+    monkeypatch.setattr(reasoning, 'build_repair_prompt_v2', boom)  # package 6: pipeline now calls v2
     data, stored = post_chat(c, engineer, monkeypatch, [X], [], 'r5-boundary')
     av_meta = data['advice_verify']
     assert av_meta['status'] == 'pipeline_error'

@@ -105,7 +105,7 @@ def _poison_advice_verify(monkeypatch):
                  'verify_v5_constraint_relaxation', 'summarize'):
         monkeypatch.setattr(chat.advice_verify, name, _boom)
     monkeypatch.setattr(chat.reasoning, 'build_extraction_prompt_v5', _boom)
-    monkeypatch.setattr(chat.reasoning, 'build_repair_prompt', _boom)
+    monkeypatch.setattr(chat.reasoning, 'build_repair_prompt_v2', _boom)
 
 
 def _normalize_chat_response(data):

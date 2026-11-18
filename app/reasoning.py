@@ -951,6 +951,64 @@ def build_repair_prompt(question, documents, draft, violations):
 
 
 # ---------------------------------------------------------------------------
+# Assignment 3 (a3/advice-verify), package 6 (consultant item 4): a second
+# repair-prompt version. build_repair_prompt()/_format_violations_for_
+# repair() above are left untouched (append-only) -- the problem is NOT
+# their logic, it's that _format_violation_evidence_for_repair() dumps raw
+# internal fields (binding status strings like "REJECTED_BINDING", English
+# "ambiguous binding"-style issue text, "重算值=X，宣稱值=Y") straight into
+# the prompt, and a model will happily echo them back into user-facing
+# text (real RC1 repair output: "工具狀態=REJECTED_BINDING"/"ambiguous
+# binding" leaked verbatim). This version instead renders each violation
+# as a plain-language description built from each verifier's own
+# `human_summary` evidence field (see app/advice_verify.py's
+# verify_v1_calculations()/verify_v2_comparisons()/verify_v3_time_roles()/
+# verify_v4_critical_path(), package 6) -- never the claim string (which
+# embeds the model's own freely-chosen option id/calc name), never a
+# verifier name or binding/tool status.
+# ---------------------------------------------------------------------------
+def _format_violation_natural_language(record):
+    for ev in reversed(record.get('evidence') or []):
+        if isinstance(ev, dict) and ev.get('human_summary'):
+            return ev['human_summary']
+    return '有一項內容與確定性檢查的結果不一致，請重新檢查並修正。'
+
+
+def _format_violations_for_repair_v2(violations):
+    lines = [f'- {_format_violation_natural_language(v)}' for v in violations]
+    return '\n'.join(lines) if lines else '（無列出項目）'
+
+
+REPAIR_PROMPT_INSTRUCTIONS_V2 = (
+    '你之前針對同一個問題寫過一份回覆（見下方「原回覆」）。重新檢查後，發現下面描述的地方和正確的數字或結論不一致：\n\n'
+    '{violations}\n\n'
+    '請只依照上面的描述修正對應的內容，其他原樣保留，不要重寫整份回覆、不要改變沒被提到的結論與數字。'
+    '修正時只能使用使用者問題、文件、或上面描述裡出現的數字，不要發明任何新數字或新假設。'
+    '直接輸出修正後的完整回覆文字本身。不要輸出任何額外說明或標題，不要提到你是依據什麼工具、規則或檢查方式發現這些問題，'
+    '不要出現方案名稱、編號或任何英文術語，也不要用「以下是修正後的回覆」這類開場白，也不要用 markdown code fence。\n\n'
+    '使用者問題：\n{question}\n\n'
+    '文件：\n{documents}\n\n'
+    '原回覆：\n{draft}\n'
+)
+
+
+def build_repair_prompt_v2(question, documents, draft, violations):
+    """Package 6 (consultant item 4): same role as build_repair_prompt()
+    -- one limited-repair round, fixing ONLY the listed VIOLATION records
+    -- but renders each violation as a natural-language description (see
+    _format_violation_natural_language()) instead of raw tool evidence, so
+    the model is never shown (and so cannot echo back) binding status
+    strings, verifier names, or claim text embedding an option id. Only
+    builds prompt text; never calls a model itself."""
+    return REPAIR_PROMPT_INSTRUCTIONS_V2.format(
+        violations=_format_violations_for_repair_v2(violations),
+        question=question,
+        documents=_format_documents_for_extraction(documents),
+        draft=draft,
+    )
+
+
+# ---------------------------------------------------------------------------
 # Assignment 3 (a3/advice-verify), package 3 (consultant item 8): a SHORTER
 # extraction prompt. Append-only by instruction -- EXTRACTION_PROMPT_
 # TEMPLATE_V3/build_extraction_prompt_v3() above are left untouched

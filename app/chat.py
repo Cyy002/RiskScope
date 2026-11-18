@@ -1797,19 +1797,77 @@ def _advice_verify_diag_fields(outcome, include_raw):
         fields['unresolved_violations'] = list(outcome['unresolved_violations'])[:_ADVICE_DIAG_MAX_ITEMS]
     if outcome.get('exception'):
         fields['exception'] = outcome['exception']
+    if outcome.get('repair_internal_leak_rounds'):
+        fields['repair_internal_leak_rounds'] = list(outcome['repair_internal_leak_rounds'])
     return fields
 
 
 #: Package 7 (R5): longest raw extraction reply that is parsed at all.
 _ADVICE_MAX_RAW_CHARS = 200000
 
+#: Package 6 fix (consultant item 4): deterministic, content-based
+#: detection that a repair round's new draft leaked internal pipeline
+#: vocabulary (binding status strings, verifier names, the claim
+#: template's "方案 <id> 的計算/聲稱" wording, raw evidence-field labels)
+#: into user-facing text -- independent of whatever the repair prompt
+#: itself asked the model to avoid, since a model can simply ignore an
+#: instruction. Checked regardless of which repair-prompt version is
+#: used.
+_ADVICE_VERIFY_LEAKED_TERM_RE = re.compile(
+    r'REJECTED_BINDING|UNVERIFIED_ASSUMED_INPUT|ARITHMETIC_FAILED|INPUTS_BOUND_AND_ARITHMETIC_CHECKED|'
+    r'ambiguous binding|binding\.verify_calculation|binding\.critical_path|工具狀態|工具重算|驗證器|'
+    r'方案\s*\S+\s*的計算|方案\s*\S+\s*聲稱|方案\s*\S+\s*的比較聲稱|重算值\s*=|宣稱值\s*=|'
+    r'\bVIOLATION\b|\bUNKNOWN\(',
+    re.IGNORECASE)
+
+
+def _advice_verify_contains_internal_terms(text):
+    """True iff `text` contains any of the internal-vocabulary patterns
+    `_ADVICE_VERIFY_LEAKED_TERM_RE` lists -- used to reject a repair
+    round's new draft as a repair FAILURE (not adopted as a candidate)
+    even when its own re-verification happened to clear every violation,
+    per the task's "該輪視為修正失敗（不採用該稿）"."""
+    return bool(text) and bool(_ADVICE_VERIFY_LEAKED_TERM_RE.search(text))
+
 
 def _advice_verify_violation_key(record):
-    """Package 7 (R4): the stable identity of one VIOLATION across rounds --
-    verifier + option id + claim text (the claim string already embeds the
-    option id and the calculation/comparison/quantity it is about). A
-    record from a later round with the same key is "the same claim"."""
+    """Package 7 (R4), package 6 fix (consultant item 3): the stable
+    identity of one claim across rounds. Prefers the record's own
+    `match_key` (verifier-specific, content-based -- see
+    app/advice_verify.py's `_v1_match_key()`/`_v4_task_set_key()` and the
+    inline match_key literals in verify_v2_comparisons()/
+    verify_v3_time_roles(): normalized formula+input values for V1,
+    left/op/right for V2, value+unit+role for V3, task-set+claim-type for
+    V4) so a model renaming an option id or a calc's human-readable
+    `name` between repair rounds never breaks the match. Falls back to the
+    OLD option_id+claim key only when a record has no match_key (should
+    not happen for V1-V4 after package 6; kept for forward-compatibility
+    with any future verifier that does not set one)."""
+    match_key = record.get('match_key')
+    if match_key is not None:
+        return (str(record.get('verifier')), match_key)
     return (str(record.get('verifier')), str(record.get('option_id')), str(record.get('claim')))
+
+
+def _advice_verify_v1_arithmetic_resolved(record):
+    """Package 6 fix (consultant item 1/2): the generic "all matching
+    records are PASS" rule never resolves a V1 claim whose inputs could
+    never be grounded against the ledger (binding ambiguity/rejection
+    keeps the verdict at UNKNOWN(AMBIGUOUS) or UNKNOWN(MISSING_DATA)
+    forever, even after a genuinely correct repair -- the real RC1 bug:
+    the repaired draft correctly recomputed 18+7+2=27, but binding still
+    rejected it as ambiguously bound, so the claim never resolved and the
+    pipeline downgraded every time). A V1 record resolves this claim when
+    its OWN evidence shows the self-recompute agreed with the claimed
+    result (`arithmetic_consistent=True`, set by app/advice_verify.py's
+    verify_v1_calculations()/_self_recompute_check()) AND that result is
+    itself draft-quoted (`draft_support=True`) -- regardless of whether
+    the verdict itself is PASS or UNKNOWN. Every other verifier keeps the
+    plain "PASS required" rule (unchanged)."""
+    if record.get('verifier') != 'V1':
+        return False
+    return any(isinstance(ev, dict) and ev.get('arithmetic_consistent') is True and ev.get('draft_support') is True
+               for ev in record.get('evidence') or [])
 
 
 def _advice_verify_update_unresolved(unresolved, verify_result, complete):
@@ -1818,10 +1876,12 @@ def _advice_verify_update_unresolved(unresolved, verify_result, complete):
 
     A previously unresolved key is resolved ONLY when this round's
     extraction is `complete` (structurally valid, nothing dropped) AND the
-    key is present again AND every record with that key is PASS. A missing
-    claim, a dropped item, UNKNOWN, an empty extraction, or a failed round
-    (verify_result None) never resolves anything. Every VIOLATION of this
-    round is (re-)added."""
+    key is present again AND (every record with that key is PASS, OR --
+    package 6 fix, V1 only -- any record with that key satisfies
+    _advice_verify_v1_arithmetic_resolved()). A missing claim, a dropped
+    item, UNKNOWN (for every other verifier), an empty extraction, or a
+    failed round (verify_result None) never resolves anything. Every
+    VIOLATION of this round is (re-)added."""
     out = dict(unresolved)
     if verify_result is None:
         return out
@@ -1831,7 +1891,10 @@ def _advice_verify_update_unresolved(unresolved, verify_result, complete):
     if complete:
         for k in list(out):
             recs = by_key.get(k)
-            if recs and all(r.get('verdict') == 'PASS' for r in recs):
+            if not recs:
+                continue
+            if all(r.get('verdict') == 'PASS' for r in recs) or any(
+                    _advice_verify_v1_arithmetic_resolved(r) for r in recs):
                 del out[k]
     for r in verify_result.get('results') or []:
         if r.get('verdict') == 'VIOLATION':
@@ -1930,7 +1993,7 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
     # Package 2b/7 diagnostics (flag-on 'advice_verify' meta only; see
     # chat_turn() and _advice_verify_diag_fields()).
     diag_state = {'extraction_failure': None, 'dropped_items': [], 'normalized_fields': [], 'stop_reason': None,
-                  'unresolved_violations': [], 'exception': None}
+                  'unresolved_violations': [], 'exception': None, 'repair_internal_leak_rounds': []}
 
     def now_left():
         return deadline - time.monotonic()
@@ -2032,8 +2095,13 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
             trusted = _advice_verify_trusted_values(chosen['result']) if chosen.get('result') else set()
         except Exception:  # noqa: BLE001 -- diagnostics must never break the turn
             trusted = set()
+        # Package 6 fix: read straight from each stored violation RECORD
+        # (never the key tuple itself, whose shape now varies -- a
+        # verifier-specific match_key is a 2-tuple, the old fallback a
+        # 3-tuple).
         diag_state['unresolved_violations'] = [
-            {'verifier': k[0], 'option_id': k[1], 'claim': k[2]} for k in unresolved]
+            {'verifier': v.get('verifier'), 'option_id': v.get('option_id'), 'claim': v.get('claim')}
+            for v in unresolved.values()]
         return {'status': status, 'final_text': final_text, 'note': note, 'trusted_values': trusted,
                 'rounds': max(0, len(state['per_round']) - 1), 'llm_calls': state['llm_calls'],
                 'elapsed_s': elapsed(), 'per_round': state['per_round'],
@@ -2060,11 +2128,23 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
         for round_num in range(1, config.ADVICE_MAX_REPAIR_ROUNDS + 1):
             if not can_call():
                 return stop('budget_exceeded')
-            repair_prompt = reasoning.build_repair_prompt(prompt_question, extraction_documents, current_text,
-                                                          list(state['unresolved'].values()))
+            repair_prompt = reasoning.build_repair_prompt_v2(prompt_question, extraction_documents, current_text,
+                                                              list(state['unresolved'].values()))
             new_text, _diag = do_call(repair_prompt)
             if new_text is None:
                 return stop('budget_exceeded' if diag_state['stop_reason'] or not can_call() else 'downgraded')
+            if _advice_verify_contains_internal_terms(new_text):
+                # Package 6 fix (consultant item 4): this round's repair
+                # leaked internal vocabulary into user-facing text -- it is
+                # never adopted as a candidate (not even re-verified), so
+                # it can never resolve anything or be selected; the model
+                # call already counted against the budget, and the NEXT
+                # round (if any) retries the repair from the same
+                # `current_text` base.
+                diag_state['repair_internal_leak_rounds'].append(round_num)
+                if past_deadline('deadline_after_call'):
+                    return stop('budget_exceeded')
+                continue
             verify_r, complete_r = extract_and_verify(new_text, round_num)
             # A failed re-extraction resolves nothing; that candidate is never selected.
             state['unresolved'] = _advice_verify_update_unresolved(state['unresolved'], verify_r, complete_r)

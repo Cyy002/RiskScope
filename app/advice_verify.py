@@ -88,15 +88,22 @@ _VALID_VERDICTS = {'PASS', 'VIOLATION', 'UNKNOWN'}
 _VALID_REASON_CODES = {'MISSING_DATA', 'OUT_OF_SCOPE', 'AMBIGUOUS'}
 
 
-def _record(verifier, option_id, claim, verdict, reason_code, evidence):
+def _record(verifier, option_id, claim, verdict, reason_code, evidence, match_key=None):
     if verdict not in _VALID_VERDICTS:
         raise ValueError(f'invalid verdict {verdict!r}')
     if verdict == 'UNKNOWN' and reason_code not in _VALID_REASON_CODES:
         raise ValueError(f'UNKNOWN verdict requires reason_code in {_VALID_REASON_CODES}, got {reason_code!r}')
     if verdict != 'UNKNOWN' and reason_code is not None:
         raise ValueError(f'{verdict} verdict must have reason_code=None, got {reason_code!r}')
+    # Package 6 fix (consultant item 3): an optional verifier-specific,
+    # content-based identity for this claim ACROSS extraction rounds (see
+    # _v1_match_key() and friends below) -- never derived from option_id
+    # or the model's freely-rewordable claim/name text. None (the default)
+    # means the caller has no such key for this record; app/chat.py's
+    # repair loop then falls back to its OLD (verifier, option_id, claim)
+    # key for it.
     return {'verifier': verifier, 'option_id': option_id, 'claim': claim,
-            'verdict': verdict, 'reason_code': reason_code, 'evidence': list(evidence or [])}
+            'verdict': verdict, 'reason_code': reason_code, 'evidence': list(evidence or []), 'match_key': match_key}
 
 
 def _quantity_evidence(q):
@@ -775,26 +782,53 @@ def _calc_inputs_to_binding(inputs):
     return out
 
 
-def _self_recompute_violation(calc, option_id, draft_text, base_evidence, binding_status):
-    """Package 5 fix (consultant item 1, recall-smoke RC1/RC2): a
-    REJECTED_BINDING/ARITHMETIC_FAILED/UNVERIFIED_ASSUMED_INPUT status from
-    binding.verify_calculation() means the INPUT GROUNDING against the
-    ledger failed or was ambiguous (real RC1/RC2 case: the same number
-    appears in both the question and a document, so `_resolve()` finds two
-    matching source quantities and binding rejects the whole calculation
-    as ambiguous) -- it does NOT mean the formula itself cannot be
-    deterministically evaluated from the extraction's OWN stated input
-    values. This recomputes `calc['formula']` directly from
-    calc['inputs'][var]['value'] via binding_mod.safe_eval() (the SAME
+def _v1_match_key(calc):
+    """Package 6 fix (consultant item 3): a V1 claim's cross-round identity
+    for the repair loop's unresolved-tracking, built ONLY from the calc's
+    own formula+inputs -- never option_id, never the model's freely-
+    chosen, re-wordable `name` label. Every variable token in `formula` is
+    replaced by ITS OWN declared input value (so a model renaming "18"/
+    "7"/"2" to "a"/"b"/"c" between repair rounds, or vice versa, is still
+    recognized as the SAME claim), then normalized for whitespace/
+    fullwidth via `_normalize_for_match()`. Returns None when formula/
+    inputs are missing or malformed (caller then falls back to the old
+    option_id+claim key for this record)."""
+    formula = calc.get('formula')
+    inputs = calc.get('inputs')
+    if not isinstance(formula, str) or not isinstance(inputs, dict) or not inputs:
+        return None
+    substituted = formula
+    for var in sorted(inputs, key=len, reverse=True):
+        spec = inputs.get(var)
+        if isinstance(spec, dict) and spec.get('value') is not None and var:
+            substituted = substituted.replace(str(var), str(spec.get('value')))
+    return ('calc', _normalize_for_match(substituted), _normalize_for_match(str(calc.get('unit') or '')))
+
+
+def _self_recompute_check(calc, draft_text=''):
+    """Package 5 fix (consultant item 1, recall-smoke RC1/RC2), extended in
+    package 6 (consultant item 1): evaluates `calc['formula']` directly
+    from calc['inputs'][var]['value'] via binding_mod.safe_eval() (the SAME
     evaluator binding.verify_calculation() itself uses, reused rather than
-    reimplemented; this never touches the ledger, so it works regardless
-    of binding status). Returns a VIOLATION record when the claimed
-    `result` disagrees with this self-recompute by more than
-    V1_RESULT_TOLERANCE AND `result_draft_quote` is draft-supported (same
-    gate as the already-bound path); returns None in every other case
-    (unparseable inputs/formula, unit mismatch, or no disagreement) so the
-    caller keeps its own existing UNKNOWN verdict -- this function only
-    ever ADDS a VIOLATION, never removes or downgrades one."""
+    reimplemented) -- NEVER touches the ledger, so this works regardless of
+    binding status (a REJECTED_BINDING/ARITHMETIC_FAILED/UNVERIFIED_
+    ASSUMED_INPUT status means the INPUT GROUNDING against the ledger
+    failed or was ambiguous -- real RC1/RC2 case: the same number appears
+    in both the question and a document, so `_resolve()` finds two
+    matching source quantities and binding rejects the whole calculation
+    as ambiguous -- it does NOT mean the formula itself cannot be
+    deterministically evaluated from the draft's own stated inputs).
+
+    Returns None when it cannot be computed at all (no claimed `result`,
+    unparseable inputs/formula, or an unresolvable/mismatched unit
+    dimension) -- the caller then has NO self-recompute signal at all, as
+    before package 5. Otherwise returns {'recomputed_display',
+    'recomputed_canonical', 'claimed_display', 'claimed_canonical',
+    'dimension', 'consistent': bool, 'draft_supported': bool} --
+    `consistent` is True iff the recompute agrees with the claimed result
+    within V1_RESULT_TOLERANCE; `draft_supported` is whether
+    `result_draft_quote` (+ the claimed number) is findable in
+    `draft_text` via `_draft_supports()`, independent of `consistent`."""
     claimed = calc.get('result')
     if claimed is None or (isinstance(claimed, str) and not claimed.strip()):
         return None
@@ -827,18 +861,10 @@ def _self_recompute_violation(calc, option_id, draft_text, base_evidence, bindin
         exceeds = claimed_canonical != 0
     else:
         exceeds = abs(claimed_canonical - recomputed_canonical) / abs(recomputed_canonical) > V1_RESULT_TOLERANCE
-    if not exceeds:
-        return None
-    if not _draft_supports(draft_text, calc.get('result_draft_quote'), claimed):
-        return None
-    name = calc.get('name')
-    claim = f"方案 {option_id} 的計算「{name}」：{calc.get('formula')}"
-    evidence = [dict(base_evidence, note=f'輸入來源未確認（binding status={binding_status}），以草稿自身輸入值重算'),
-                {'recomputed_value': str(recomputed_display), 'recomputed_unit': calc.get('unit'),
-                 'claimed_value': claimed, 'claimed_unit': calc.get('result_unit'),
-                 'recomputed_canonical_value': str(recomputed_canonical),
-                 'claimed_canonical_value': str(claimed_canonical), 'dimension': calc_dim}]
-    return _record('V1', option_id, claim, 'VIOLATION', None, evidence)
+    return {'recomputed_display': recomputed_display, 'recomputed_canonical': recomputed_canonical,
+            'claimed_display': claimed_display, 'claimed_canonical': claimed_canonical, 'dimension': calc_dim,
+            'consistent': not exceeds,
+            'draft_supported': _draft_supports(draft_text, calc.get('result_draft_quote'), claimed)}
 
 
 def verify_v1_calculations(option, ldg, draft_text=''):
@@ -864,14 +890,23 @@ def verify_v1_calculations(option, ldg, draft_text=''):
         case where the SAME number appears in both the question and a
         document, so binding rejects the calculation as ambiguously bound
         even though the formula and its own stated inputs are fine): FIRST
-        tries _self_recompute_violation(), which evaluates the formula
+        tries _self_recompute_check(), which evaluates the formula
         using ONLY the extraction's own declared input values (never the
         ledger) and flags VIOLATION if the claimed `result` disagrees by
         more than V1_RESULT_TOLERANCE with draft support -- binding's
         rejection is downgraded to an evidence annotation ("輸入來源未確認"),
-        it no longer blocks the arithmetic comparison. Only when that
-        self-recompute finds nothing (unparseable inputs/formula, unit
-        mismatch, or genuinely no disagreement) does this fall back to:
+        it no longer blocks the arithmetic comparison. Package 6 fix
+        (consultant item 1): when the self-recompute instead finds the
+        claimed result CONSISTENT (no VIOLATION), the fallback UNKNOWN
+        record's evidence still carries `arithmetic_consistent`/
+        `inputs_grounded`/`draft_support` so a later repair round can be
+        recognized as having fixed this claim (see app/chat.py's
+        _advice_verify_v1_arithmetic_resolved()) even though the verdict
+        stays UNKNOWN because binding never confirms the grounding. Only
+        when the self-recompute cannot be computed at all (unparseable
+        inputs/formula, or an unresolvable/mismatched unit dimension) does
+        this fall back to the plain per-status UNKNOWN with no extra
+        annotation:
           REJECTED_BINDING                              -> UNKNOWN(AMBIGUOUS)
           UNVERIFIED_ASSUMED_INPUT                       -> UNKNOWN(MISSING_DATA)
           ARITHMETIC_FAILED                              -> UNKNOWN(AMBIGUOUS)
@@ -914,9 +949,11 @@ def verify_v1_calculations(option, ldg, draft_text=''):
         formula = calc.get('formula')
         option_id = option.get('id')
         claim = f"方案 {option_id} 的計算「{name}」：{formula}"
+        match_key = _v1_match_key(calc)
         if isinstance(formula, str) and _FORMULA_COMPARISON_RE.search(formula):
             results.append(_record('V1', option_id, claim, 'UNKNOWN', 'OUT_OF_SCOPE',
-                                    [{'reason': 'formula_contains_comparison_operator', 'formula': formula}]))
+                                    [{'reason': 'formula_contains_comparison_operator', 'formula': formula}],
+                                    match_key=match_key))
             continue
         binding_calc = {'name': name, 'formula': formula,
                          'inputs': _calc_inputs_to_binding(calc.get('inputs')), 'unit': calc.get('unit')}
@@ -925,12 +962,33 @@ def verify_v1_calculations(option, ldg, draft_text=''):
                           'inputs': outcome['inputs'], 'issues': outcome['issues'], 'value': outcome['value']}
         status = outcome['status']
         if status in ('REJECTED_BINDING', 'UNVERIFIED_ASSUMED_INPUT', 'ARITHMETIC_FAILED'):
-            self_violation = _self_recompute_violation(calc, option_id, draft_text, base_evidence, status)
-            if self_violation is not None:
-                results.append(self_violation)
-                continue
+            # Package 6 fix (consultant item 1): the self-recompute check is
+            # now run EVERY time (not only when it would produce a
+            # VIOLATION), so a genuinely-consistent-but-ungrounded result
+            # can be tagged `arithmetic_consistent=True` on its UNKNOWN
+            # record -- this is what lets a later repair round recognize
+            # the claim as fixed even though binding never confirms the
+            # grounding (see app/chat.py's _advice_verify_v1_arithmetic_
+            # resolved()).
+            check = _self_recompute_check(calc, draft_text)
             fallback_reason = 'MISSING_DATA' if status == 'UNVERIFIED_ASSUMED_INPUT' else 'AMBIGUOUS'
-            results.append(_record('V1', option_id, claim, 'UNKNOWN', fallback_reason, [base_evidence]))
+            if check is not None and not check['consistent'] and check['draft_supported']:
+                claimed = calc.get('result')
+                evidence = [dict(base_evidence, note=f'輸入來源未確認（binding status={status}），以草稿自身輸入值重算'),
+                            {'recomputed_value': str(check['recomputed_display']), 'recomputed_unit': calc.get('unit'),
+                             'claimed_value': claimed, 'claimed_unit': calc.get('result_unit'),
+                             'recomputed_canonical_value': str(check['recomputed_canonical']),
+                             'claimed_canonical_value': str(check['claimed_canonical']), 'dimension': check['dimension'],
+                             'arithmetic_consistent': False, 'inputs_grounded': False, 'draft_support': True,
+                             'human_summary': (f"有一個計算的正確結果應為 {check['recomputed_display']}{calc.get('unit') or ''}，"
+                                                f"回覆寫成了 {claimed}{calc.get('result_unit') or ''}，請改成正確的數字。")}]
+                results.append(_record('V1', option_id, claim, 'VIOLATION', None, evidence, match_key=match_key))
+                continue
+            extra = [base_evidence]
+            if check is not None:
+                extra.append({'arithmetic_consistent': check['consistent'], 'inputs_grounded': False,
+                               'draft_support': check['draft_supported']})
+            results.append(_record('V1', option_id, claim, 'UNKNOWN', fallback_reason, extra, match_key=match_key))
             continue
         # status == 'INPUTS_BOUND_AND_ARITHMETIC_CHECKED'
         calc_dim = _unit_dimension(calc.get('unit'))
@@ -940,23 +998,25 @@ def verify_v1_calculations(option, ldg, draft_text=''):
                                       'display': recomputed_display, 'unit': calc.get('unit')}
         claimed = calc.get('result')
         if claimed is None or (isinstance(claimed, str) and not claimed.strip()):
-            results.append(_record('V1', option_id, claim, 'PASS', None, [base_evidence]))
+            results.append(_record('V1', option_id, claim, 'PASS', None, [base_evidence], match_key=match_key))
             continue
         try:
             claimed_dec = Decimal(str(claimed).replace(',', ''))
         except Exception:
             results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
-                                    [base_evidence, {'claimed_result': claimed, 'parse_error': True}]))
+                                    [base_evidence, {'claimed_result': claimed, 'parse_error': True}], match_key=match_key))
             continue
         result_dim = _unit_dimension(calc.get('result_unit'))
         if calc_dim is None or result_dim is None or calc_dim != result_dim or recomputed_canonical is None:
             results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
-                                    [base_evidence, {'recomputed_unit': calc.get('unit'), 'claimed_unit': calc.get('result_unit')}]))
+                                    [base_evidence, {'recomputed_unit': calc.get('unit'), 'claimed_unit': calc.get('result_unit')}],
+                                    match_key=match_key))
             continue
         claimed_display, claimed_canonical = _declared_scale(claimed, calc.get('result_unit'))
         if claimed_canonical is None:
             results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
-                                    [base_evidence, {'recomputed_unit': calc.get('unit'), 'claimed_unit': calc.get('result_unit')}]))
+                                    [base_evidence, {'recomputed_unit': calc.get('unit'), 'claimed_unit': calc.get('result_unit')}],
+                                    match_key=match_key))
             continue
         if recomputed_canonical == 0:
             exceeds = claimed_canonical != 0
@@ -965,15 +1025,19 @@ def verify_v1_calculations(option, ldg, draft_text=''):
         diff_evidence = [base_evidence, {'recomputed_value': str(recomputed_display), 'recomputed_unit': calc.get('unit'),
                                           'claimed_value': claimed, 'claimed_unit': calc.get('result_unit'),
                                           'recomputed_canonical_value': str(recomputed_canonical),
-                                          'claimed_canonical_value': str(claimed_canonical), 'dimension': calc_dim}]
+                                          'claimed_canonical_value': str(claimed_canonical), 'dimension': calc_dim,
+                                          'arithmetic_consistent': not exceeds, 'inputs_grounded': True}]
         if not exceeds:
-            results.append(_record('V1', option_id, claim, 'PASS', None, diff_evidence))
+            results.append(_record('V1', option_id, claim, 'PASS', None, diff_evidence, match_key=match_key))
             continue
         if _draft_supports(draft_text, calc.get('result_draft_quote'), claimed):
-            results.append(_record('V1', option_id, claim, 'VIOLATION', None, diff_evidence))
+            diff_evidence[-1]['draft_support'] = True
+            diff_evidence[-1]['human_summary'] = (f"有一個計算的正確結果應為 {recomputed_display}{calc.get('unit') or ''}，"
+                                                   f"回覆寫成了 {claimed}{calc.get('result_unit') or ''}，請改成正確的數字。")
+            results.append(_record('V1', option_id, claim, 'VIOLATION', None, diff_evidence, match_key=match_key))
         else:
             results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
-                                    diff_evidence + [{'draft_support': False}]))
+                                    diff_evidence + [{'draft_support': False}], match_key=match_key))
     return results, verified_values
 
 
@@ -1130,31 +1194,43 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text='')
             continue
         left_text, op, right_text = comp.get('left'), comp.get('op'), comp.get('right')
         claim = f"方案 {option.get('id')} 的比較聲稱：{left_text} {op} {right_text}"
+        # Package 6 fix (consultant item 3): cross-round identity built
+        # from the comparison's own normalized content (left/right text +
+        # the op SYMBOL, after _normalize_op() -- so "少於" and "<" key the
+        # same) -- never option_id.
+        match_key = ('compare', _normalize_for_match(str(left_text)), _normalize_op(op),
+                     _normalize_for_match(str(right_text)))
         left_val, left_dim, left_ev = _resolve_comparison_side(left_text, ldg, verified_calc_values)
         right_val, right_dim, right_ev = _resolve_comparison_side(right_text, ldg, verified_calc_values)
         evidence = left_ev + right_ev
         if left_val is None or right_val is None:
-            results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'MISSING_DATA', evidence))
+            results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'MISSING_DATA', evidence,
+                                    match_key=match_key))
             continue
         if _same_resolved_quantity(left_text, left_ev, right_text, right_ev):
             results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
-                                    evidence + [{'self_comparison': True}]))
+                                    evidence + [{'self_comparison': True}], match_key=match_key))
             continue
         if (left_dim or right_dim) and left_dim != right_dim and {left_dim, right_dim} != {'money', 'amount_wan'}:
-            results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence))
+            results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence,
+                                    match_key=match_key))
             continue
         fn = _OPS.get(_normalize_op(op))
         if fn is None:
-            results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence))
+            results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence,
+                                    match_key=match_key))
             continue
         if fn(left_val, right_val):
-            results.append(_record('V2', option.get('id'), claim, 'PASS', None, evidence))
+            results.append(_record('V2', option.get('id'), claim, 'PASS', None, evidence, match_key=match_key))
             continue
         if _draft_quote_contains_numbers(draft_text, comp.get('draft_quote'), left_text, right_text):
-            results.append(_record('V2', option.get('id'), claim, 'VIOLATION', None, evidence))
+            human_summary = (f"「{left_text}」與「{right_text}」的大小關係其實跟回覆寫的相反，請把對應的結論改成正確的大小關係。"
+                              if left_text and right_text else '有一個數字比較的結論與正確答案不一致，請重新檢查並修正。')
+            results.append(_record('V2', option.get('id'), claim, 'VIOLATION', None,
+                                    evidence + [{'human_summary': human_summary}], match_key=match_key))
         else:
             results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
-                                    evidence + [{'draft_support': False}]))
+                                    evidence + [{'draft_support': False}], match_key=match_key))
     return results
 
 
@@ -1201,6 +1277,10 @@ _V3_ROLE_WORDS = {
     '交期': {'deadline', 'lead_time'}, '前置時間': {'lead_time'},
 }
 _V3_ROLES_CHECKED = {'duration', 'remaining_time', 'deadline', 'lead_time'}
+#: Package 6 fix (consultant item 4): Traditional-Chinese labels for a V3
+#: VIOLATION's natural-language `human_summary` -- never the English role
+#: name itself in user-facing text.
+_V3_ROLE_LABELS = {'duration': '工期', 'remaining_time': '剩餘時間', 'deadline': '期限', 'lead_time': '前置時間'}
 _V3_ROLE_WORD_RE = re.compile('|'.join(sorted(_V3_ROLE_WORDS, key=len, reverse=True)))
 #: Compound phrases expressing a RELATIVE deadline (Codex review R7) -- the
 #: SAME number is simultaneously "how much time is left" and "when it's
@@ -1311,26 +1391,34 @@ def verify_v3_time_roles(option, ldg, draft_text=''):
         if _unit_dimension(unit) not in ('time', 'hour', 'minute'):
             continue
         claim = f"方案 {option.get('id')} 聲稱 {value}{unit or ''} 的角色是 {role}"
+        # Package 6 fix (consultant item 3): cross-round identity built
+        # from the quantity's own value+unit+declared role -- never
+        # option_id.
+        match_key = ('role', _normalize_for_match(str(value)), _normalize_for_match(str(unit or '')), str(role))
         hits = ldg.grounds(value, unit)
         if not hits:
-            results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'MISSING_DATA', []))
+            results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'MISSING_DATA', [], match_key=match_key))
             continue
         union = set()
         for h in hits:
             union |= _resolve_role_for_hit(h)
         evidence = [_quantity_evidence(h) for h in hits]
         if role in union and len(union) == 1:
-            results.append(_record('V3', option.get('id'), claim, 'PASS', None, evidence))
+            results.append(_record('V3', option.get('id'), claim, 'PASS', None, evidence, match_key=match_key))
         elif role in union:
-            results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence))
+            results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence, match_key=match_key))
         elif len(union) == 1:
             if _draft_supports(draft_text, q.get('draft_quote'), value):
-                results.append(_record('V3', option.get('id'), claim, 'VIOLATION', None, evidence))
+                actual_role = next(iter(union))
+                human_summary = (f"「{value}{unit or ''}」在文件裡其實是「{_V3_ROLE_LABELS.get(actual_role, actual_role)}」，"
+                                  f"不是回覆所寫的「{_V3_ROLE_LABELS.get(role, role)}」，請改成正確的用途。")
+                results.append(_record('V3', option.get('id'), claim, 'VIOLATION', None,
+                                        evidence + [{'human_summary': human_summary}], match_key=match_key))
             else:
                 results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
-                                        evidence + [{'draft_support': False}]))
+                                        evidence + [{'draft_support': False}], match_key=match_key))
         else:
-            results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence))
+            results.append(_record('V3', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS', evidence, match_key=match_key))
     return results
 
 
@@ -1389,6 +1477,20 @@ def _documents_text(documents):
 
 def _after_edge_id(edge):
     return edge.get('id') if isinstance(edge, dict) else edge
+
+
+def _v4_task_set_key(tasks):
+    """Package 6 fix (consultant item 3): the content-based part of a V4
+    claim's cross-round identity -- the option's own tasks[] (id,
+    normalized duration+unit, sorted predecessor ids), NEVER option_id.
+    Unlike V1-V3 this intentionally does NOT strip the tasks' own `id`
+    values: a task's id is part of the SCHEDULE's content (it is what
+    `after` edges reference), not a wrapper artifact like option_id."""
+    return tuple(sorted(
+        (str(t.get('id')), _normalize_for_match(str(t.get('duration'))), _normalize_for_match(str(t.get('unit') or '')),
+         tuple(sorted(str(_after_edge_id(e)) for e in (t.get('after') or []) if isinstance(e, dict) or e is not None)))
+        for t in tasks if isinstance(t, dict)
+    ))
 
 
 def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_text=''):
@@ -1469,13 +1571,22 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
         return []
     claims_deadline = option.get('claims_meets_deadline') or 'absent'
     claims_shorten = option.get('claims_shortens_total_duration') or 'absent'
+    # Package 6 fix (consultant item 3): cross-round identity for the two
+    # yes-gated claims -- the claim TYPE (fixed literal, never parsed out
+    # of the claim string) plus the option's own task-set content; never
+    # option_id.
+    task_set_key = _v4_task_set_key(tasks)
+    deadline_key = ('schedule', 'meets_deadline', task_set_key)
+    shorten_key = ('schedule', 'shortens_duration', task_set_key)
     results = []
     if claims_deadline == 'conditional':
         results.append(_record('V4', option_id, f'方案 {option_id} 聲稱趕得上期限（conditional）',
-                                'UNKNOWN', 'AMBIGUOUS', [{'claim_field': 'claims_meets_deadline', 'value': 'conditional'}]))
+                                'UNKNOWN', 'AMBIGUOUS', [{'claim_field': 'claims_meets_deadline', 'value': 'conditional'}],
+                                match_key=deadline_key))
     if claims_shorten == 'conditional':
         results.append(_record('V4', option_id, f'方案 {option_id} 聲稱可縮短總工期（conditional）',
-                                'UNKNOWN', 'AMBIGUOUS', [{'claim_field': 'claims_shortens_total_duration', 'value': 'conditional'}]))
+                                'UNKNOWN', 'AMBIGUOUS', [{'claim_field': 'claims_shortens_total_duration', 'value': 'conditional'}],
+                                match_key=shorten_key))
     if claims_deadline != 'yes' and claims_shorten != 'yes':
         return results
 
@@ -1484,10 +1595,10 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
         incomplete_evidence = [{'modifies_tasks_incomplete': True}]
         if claims_deadline == 'yes':
             results.append(_record('V4', option_id, f'方案 {option_id} 聲稱趕得上期限',
-                                    'UNKNOWN', 'MISSING_DATA', incomplete_evidence))
+                                    'UNKNOWN', 'MISSING_DATA', incomplete_evidence, match_key=deadline_key))
         if claims_shorten == 'yes':
             results.append(_record('V4', option_id, f'方案 {option_id} 聲稱可縮短總工期',
-                                    'UNKNOWN', 'MISSING_DATA', incomplete_evidence))
+                                    'UNKNOWN', 'MISSING_DATA', incomplete_evidence, match_key=shorten_key))
         return results
     hit_words = [w for w in _V4_RESOURCE_WORDS if w in ((question or '') + '\n' + _documents_text(documents))]
     if hit_words:
@@ -1582,26 +1693,31 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
         claim = f'方案 {option_id} 聲稱趕得上期限'
         if Decimal(str(adjusted_cp['total'])) - deadline > V4_SCHEDULE_TOLERANCE:
             if _draft_supports(draft_text, option.get('claims_meets_deadline_draft_quote')):
-                results.append(_record('V4', option_id, claim, 'VIOLATION', None, tool_evidence))
+                human_summary = (f"依照目前的任務安排，實際需要 {adjusted_cp['total']} 天才能完成，"
+                                  f"超過期限 {deadline} 天，請把對應結論改成無法如期完成（或說明需要如何調整）。")
+                results.append(_record('V4', option_id, claim, 'VIOLATION', None,
+                                        tool_evidence + [{'human_summary': human_summary}], match_key=deadline_key))
             else:
                 results.append(_record('V4', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
-                                        tool_evidence + [{'draft_support': False}]))
+                                        tool_evidence + [{'draft_support': False}], match_key=deadline_key))
         else:
-            results.append(_record('V4', option_id, claim, 'PASS', None, tool_evidence))
+            results.append(_record('V4', option_id, claim, 'PASS', None, tool_evidence, match_key=deadline_key))
 
     if claims_shorten == 'yes':
         claim = f'方案 {option_id} 聲稱可縮短總工期'
         if not modifies:
             results.append(_record('V4', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
-                                    [{'claims_shortens_total_duration': 'yes_but_no_modifies_tasks'}]))
+                                    [{'claims_shortens_total_duration': 'yes_but_no_modifies_tasks'}], match_key=shorten_key))
         elif all(Decimal(str(baseline_cp['float'].get(m.get('task_id'), 0))) > V4_SCHEDULE_TOLERANCE for m in modifies):
             if _draft_supports(draft_text, option.get('claims_shortens_total_duration_draft_quote')):
-                results.append(_record('V4', option_id, claim, 'VIOLATION', None, tool_evidence))
+                human_summary = '目前調整的這些任務在原排程中本來就有餘裕時間，不會縮短整體完成時間，請把對應結論改成無法縮短總工期。'
+                results.append(_record('V4', option_id, claim, 'VIOLATION', None,
+                                        tool_evidence + [{'human_summary': human_summary}], match_key=shorten_key))
             else:
                 results.append(_record('V4', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
-                                        tool_evidence + [{'draft_support': False}]))
+                                        tool_evidence + [{'draft_support': False}], match_key=shorten_key))
         else:
-            results.append(_record('V4', option_id, claim, 'PASS', None, tool_evidence))
+            results.append(_record('V4', option_id, claim, 'PASS', None, tool_evidence, match_key=shorten_key))
 
     return results
 
