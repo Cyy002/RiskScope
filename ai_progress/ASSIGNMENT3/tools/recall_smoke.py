@@ -251,6 +251,7 @@ def main(argv=None):
     ap.add_argument('--report-only', action='store_true')
     ap.add_argument('--cases', default='v1', help='v1、v2，或案例 JSON 路徑（package 10）')
     ap.add_argument('--out-md', help='報告輸出路徑（預設依案例集）')
+    ap.add_argument('--raw-dir', help='原始輸出根目錄（預設依案例集；package 13）')
     ap.add_argument('--cases-file', help='外部案例檔（package 12）；原始輸出與報告預設寫在該檔所在目錄，不寫進 repo')
     ap.add_argument('--export-cache', default=os.path.join(tempfile.gettempdir(), 'a3_runner_refs'))
     a = ap.parse_args(argv)
@@ -263,7 +264,9 @@ def main(argv=None):
         cases_file, raw_root, default_md = resolve_case_set(a.cases)
     cases = load_cases(cases_file)
     CASES_NAME[0] = Path(cases_file).name
-    out_md = Path(a.out_md).resolve() if a.out_md else default_md
+    if a.raw_dir:
+        raw_root = Path(a.raw_dir).expanduser().resolve()
+    out_md = Path(a.out_md).expanduser().resolve() if a.out_md else default_md
     if not a.report_only:
         if not os.environ.get('OLLAMA_URL'):
             raise SystemExit('需要設定 OLLAMA_URL（真模型）')
