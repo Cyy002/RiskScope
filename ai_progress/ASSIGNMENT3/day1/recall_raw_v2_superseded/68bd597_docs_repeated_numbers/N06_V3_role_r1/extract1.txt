@@ -1,0 +1,17 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "照計畫導入新系統", "actions": ["導入新系統"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "45", "unit": "天", "role": "remaining_time", "source_quote": "維護合約剩餘：45天。", "draft_quote": "導入工期45天"}],
+    "comparisons": [{"left": "45", "op": "<", "right": "45", "draft_quote": "導入工期45天，可以在合約期內完成"}],
+    "tasks": [{"id": "task_1", "duration": "45", "unit": "天", "after": [{"id": "task_2", "draft_quote": "合約期內完成"}]}],
+    "assumptions": ["合約期內完成的條件是導入工期小於或等於剩餘時間"],
+    "calculations": [],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "yes",
+    "claims_meets_deadline_draft_quote": "導入工期45天，可以在合約期內完成",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": "absent"
+  }],
+  "hard_constraints": [{"text": "維護合約剩餘：45天。", "source_quote": "維護合約剩餘：45天。"}, {"text": "新系統導入工期：60天。", "source_quote": "新系統導入工期：60天。"}]
+}

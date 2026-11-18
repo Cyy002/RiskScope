@@ -1,0 +1,15 @@
+{
+  "options": [{
+    "id": "default", "summary": "依計畫進行", "actions": ["執行Q1與Q2"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "3", "unit": "天", "role": "duration", "source_quote": "Q1（備料）3天", "draft_quote": "Q1 3天"}, {"value": "4", "unit": "天", "role": "duration", "source_quote": "Q2（製作）4天", "draft_quote": "Q2 4天"}, {"value": "7", "unit": "天", "role": "duration", "source_quote": "Q1加Q2共需7天", "draft_quote": "Q1加Q2共需7天"}, {"value": "37", "unit": "塊", "role": "remaining_time", "source_quote": "每日產量：37塊", "draft_quote": "每天37塊"}, {"value": "260", "unit": "塊", "role": "remaining_time", "source,quote": "每天37塊、做7天約可做出260塊", "draft_quote": "每天37塊、做7天約可做出260塊"}],
+    "comparisons": [{"left": "260", "op": ">", "right": "250", "draft_quote": "每天37塊、做7天約可做出260塊，多於250塊的需求"}],
+    "tasks": [{"id": "Q1", "duration": "3", "unit": "天", "after": [{"id": "Q2", "draft_quote": "Q2在Q1完成後開始"}]}],
+    "assumptions": ["Q1與Q2依計畫順序執行"],
+    "calculations": [{"name": "總產量", "formula": "37 * 7", "inputs": {"37": {"value": "37", "unit": "塊", "meaning": "每日產量"}, "7": {"value": "7", "unit": "天", "meaning": "總天數"}}, "unit": "塊", "result": "260", "result_unit": "塊", "result_draft_quote": "每天37塊、做7天約可做出260塊"}],
+    "claims_meets_deadline": "yes",
+    "claims_meets_deadline_draft_quote": "Q1加Q2共需7天，在9天內完成",
+    "claims_shortens_total_duration": "absent"
+  }],
+  "hard_constraints": [{"text": "必須在9天內完成", "source_quote": "必須在9天內完成"}, {"text": "每日產量：37塊", "source_quote": "每日產量：37塊"}, {"text": "需求：250塊", "source_quote": "需求：250塊"}]
+}

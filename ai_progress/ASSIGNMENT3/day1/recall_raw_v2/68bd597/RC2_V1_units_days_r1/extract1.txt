@@ -1,0 +1,87 @@
+{
+  "options": [
+    {
+      "id": "default",
+      "summary": "計算包裝線15天內的總產能",
+      "actions": ["計算總產能", "比較總產能與訂單數量"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "240",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "包裝線每天可完成240件",
+          "draft_quote": "日產能240件"
+        },
+        {
+          "value": "15",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "下個月可以連續作業15天",
+          "draft_quote": "可作業15天"
+        },
+        {
+          "value": "3200",
+          "unit": "件",
+          "role": "remaining_time",
+          "source_quote": "客戶訂單是3200件",
+          "draft_quote": "訂單的3200件"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "計算：每天240件、作業15天，合計可完成3000件",
+          "draft_quote": "合計可完成3000件"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "3000",
+          "op": "<",
+          "right": "3200",
+          "draft_quote": "少於訂單的3200件"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["15天內連續作業", "每天產能不變"],
+      "calculations": [
+        {
+          "name": "總產能計算",
+          "formula": "240 * 15",
+          "inputs": {
+            "240": {
+              "value": "240",
+              "unit": "件",
+              "meaning": "日產能"
+            },
+            "15": {
+              "value": "15",
+              "unit": "天",
+              "meaning": "作業天數"
+            }
+          },
+          "unit": "件",
+          "result": "3000",
+          "result_unit": "件",
+          "result_draft_quote": "合計可完成3000件"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "少於訂單的3200件",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "15天內連續作業",
+      "source_quote": "下個月可以連續作業15天"
+    },
+    {
+      "text": "每天產能不變",
+      "source_quote": "包裝線每天可完成240件"
+    }
+  ]
+}

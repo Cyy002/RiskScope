@@ -1,0 +1,83 @@
+{
+  "options": [
+    {
+      "id": "option_1",
+      "summary": "計算總花費並與預算比較",
+      "actions": ["計算總花費", "與預算比較"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "15",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "使用者問題或文件中的逐字引文",
+          "draft_quote": "烤箱15萬元"
+        },
+        {
+          "value": "8000",
+          "unit": "元",
+          "role": "cost",
+          "source_quote": "使用者問題或文件中的逐字引文",
+          "draft_quote": "安裝費8000元"
+        },
+        {
+          "value": "20",
+          "unit": "萬元",
+          "role": "budget",
+          "source_quote": "使用者問題或文件中的逐字引文",
+          "draft_quote": "預算20萬元"
+        },
+        {
+          "value": "23",
+          "unit": "萬元",
+          "role": "total_cost",
+          "source_quote": "使用者問題或文件中的逐字引文",
+          "draft_quote": "總共23萬元"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "23",
+          "op": ">",
+          "right": "20",
+          "draft_quote": "總共23萬元，超過20萬元的預算"
+        }
+      ],
+      "tasks": [],
+      "assumptions": [],
+      "calculations": [
+        {
+          "name": "總花費計算",
+          "formula": "15 + 0.08",
+          "inputs": {
+            "15": {
+              "value": "15",
+              "unit": "萬元",
+              "meaning": "烤箱價格"
+            },
+            "0.08": {
+              "value": "8000",
+              "unit": "萬元",
+              "meaning": "安裝費"
+            }
+          },
+          "unit": "萬元",
+          "result": "23",
+          "result_unit": "萬元",
+          "result_draft_quote": "總共23萬元"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "absent",
+      "claims_meets_deadline_draft_quote": "string",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": "string"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "總花費不得超過預算",
+      "source_quote": "使用者問題或文件中的逐字引文"
+    }
+  ]
+}

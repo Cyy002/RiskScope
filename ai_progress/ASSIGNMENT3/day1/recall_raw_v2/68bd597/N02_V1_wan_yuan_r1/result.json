@@ -1,0 +1,116 @@
+{
+ "case": "N02_V1_wan_yuan",
+ "wall_s": 29.5,
+ "error": null,
+ "outcome": {
+  "status": "no_violation",
+  "final_text": "核心問題：總花費是否在預算內。\n已知事實：烤箱15萬元，安裝費8000元，預算20萬元。\n計算：15萬元加上安裝費，總共23萬元，超過20萬元的預算。\n建議：請廠商降價或延後採購。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 0,
+  "llm_calls": 1,
+  "elapsed_s": 29.499,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 2
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [
+   {
+    "round": 0,
+    "path": "options[0].quantities[2]",
+    "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+   },
+   {
+    "round": 0,
+    "path": "options[0].quantities[3]",
+    "reason": "options[0].quantities[3].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+   }
+  ],
+  "normalized_fields": [],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 29.5,
+   "status": "success",
+   "out_chars": 1913,
+   "raw_file": "extract1.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [
+    {
+     "path": "options[0].quantities[2]",
+     "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+    },
+    {
+     "path": "options[0].quantities[3]",
+     "reason": "options[0].quantities[3].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+    }
+   ],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的計算「總花費計算」：15 + 8",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "UNVERIFIED_ASSUMED_INPUT",
+       "inputs": [
+        {
+         "var": "15",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "15萬元",
+         "used_value": 150000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "8",
+         "grounded": false
+        }
+       ],
+       "issues": [
+        "8: no source quantity (assumed input, not grounded)"
+       ],
+       "value": 23
+      }
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：23 > 20",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "共要花多少？預算",
+       "value": "20萬元",
+       "ref": "q3"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

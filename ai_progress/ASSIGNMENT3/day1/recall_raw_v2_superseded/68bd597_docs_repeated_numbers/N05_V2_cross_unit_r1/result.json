@@ -1,0 +1,123 @@
+{
+ "case": "N05_V2_cross_unit",
+ "wall_s": 17.4,
+ "error": null,
+ "outcome": {
+  "status": "no_violation",
+  "final_text": "核心問題：議程能否在借用時間內結束。\n已知事實：會議室可用2小時，議程150分鐘。\n比較：150分鐘少於2小時，時間足夠。\n建議：照原議程進行。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 0,
+  "llm_calls": 1,
+  "elapsed_s": 17.405,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 3
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 17.4,
+   "status": "success",
+   "out_chars": 921,
+   "raw_file": "extract1.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：150分鐘 少於 2小時",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "今天的議程排了",
+       "value": "150分鐘",
+       "ref": "q2"
+      },
+      {
+       "source_id": "N05-D1",
+       "label": "",
+       "value": "150分鐘",
+       "ref": "q4"
+      },
+      {
+       "source_id": "user_turn_1",
+       "label": "會議室只能借用",
+       "value": "2小時",
+       "ref": "q1"
+      },
+      {
+       "source_id": "N05-D1",
+       "label": "",
+       "value": "2小時",
+       "ref": "q3"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 150分鐘 的角色是 remaining_time",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "今天的議程排了",
+       "value": "150分鐘",
+       "ref": "q2"
+      },
+      {
+       "source_id": "N05-D1",
+       "label": "",
+       "value": "150分鐘",
+       "ref": "q4"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 2小時 的角色是 deadline",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "會議室只能借用",
+       "value": "2小時",
+       "ref": "q1"
+      },
+      {
+       "source_id": "N05-D1",
+       "label": "",
+       "value": "2小時",
+       "ref": "q3"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

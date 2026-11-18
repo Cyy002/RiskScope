@@ -1,0 +1,208 @@
+{
+ "case": "N07_V4_baseline",
+ "wall_s": 23.47,
+ "error": null,
+ "outcome": {
+  "status": "no_violation",
+  "final_text": "核心問題：網站改版能否在15天內上線。\n已知事實：P1 5天；P2 7天，P2在P1完成後開始；P3 4天，P3在P2完成後開始；P4 3天，P4在P1完成後開始。\n判斷：依目前排程，可以在15天內上線。\n建議：維持排程，每三天檢查一次進度。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 0,
+  "llm_calls": 1,
+  "elapsed_s": 23.473,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 0,
+     "UNKNOWN": 4
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [
+   {
+    "round": 0,
+    "path": "options[0].tasks[1]",
+    "reason": "options[0].tasks[1].after[0].draft_quote: 缺少欄位或型別不是字串"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks[2]",
+    "reason": "options[0].tasks[2].after[0].draft_quote: 缺少欄位或型別不是字串"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks[3]",
+    "reason": "options[0].tasks[3].after[0].draft_quote: 缺少欄位或型別不是字串"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks[0]",
+    "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合"
+   }
+  ],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].comparisons"
+   },
+   {
+    "round": 0,
+    "path": "options[0].calculations"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].assumptions"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 23.47,
+   "status": "success",
+   "out_chars": 1143,
+   "raw_file": "extract1.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [
+    {
+     "path": "options[0].tasks[1]",
+     "reason": "options[0].tasks[1].after[0].draft_quote: 缺少欄位或型別不是字串"
+    },
+    {
+     "path": "options[0].tasks[2]",
+     "reason": "options[0].tasks[2].after[0].draft_quote: 缺少欄位或型別不是字串"
+    },
+    {
+     "path": "options[0].tasks[3]",
+     "reason": "options[0].tasks[3].after[0].draft_quote: 缺少欄位或型別不是字串"
+    },
+    {
+     "path": "options[0].tasks[0]",
+     "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合"
+    }
+   ],
+   "results": [
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 5天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "5天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "N07-D1",
+       "label": "P1需求訪談",
+       "value": "5天",
+       "ref": "q6"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 7天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "7天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "N07-D1",
+       "label": "P2版面製作",
+       "value": "7天",
+       "ref": "q7"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 4天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "4天",
+       "ref": "q3"
+      },
+      {
+       "source_id": "N07-D1",
+       "label": "P3上線測試",
+       "value": "4天",
+       "ref": "q8"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 3天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "3天",
+       "ref": "q4"
+      },
+      {
+       "source_id": "N07-D1",
+       "label": "P4內容搬移",
+       "value": "3天",
+       "ref": "q9"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 15天 的角色是 deadline",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "必須在",
+       "value": "15天",
+       "ref": "q5"
+      },
+      {
+       "source_id": "N07-D1",
+       "label": "",
+       "value": "15天",
+       "ref": "q10"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

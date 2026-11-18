@@ -44,7 +44,21 @@ DAY1 = run_a3.REPO_ROOT / 'ai_progress/ASSIGNMENT3/day1'
 RAW = DAY1 / 'recall_raw'
 OUT_MD = DAY1 / 'RECALL_SMOKE.md'
 CASES = TOOLS / 'recall_cases.json'
+CASES_NAME = ['recall_cases.json']  # set by main() for the report header
 WORKER = TOOLS / '_recall_worker.py'
+#: Package 10: named case sets -> (cases file, raw output dir, default report).
+CASE_SETS = {
+    'v1': (TOOLS / 'recall_cases.json', DAY1 / 'recall_raw', DAY1 / 'RECALL_SMOKE.md'),
+    'v2': (TOOLS / 'recall_cases_v2.json', DAY1 / 'recall_raw_v2', DAY1 / 'RECALL_V2.md'),
+}
+
+
+def resolve_case_set(arg):
+    """'v1' / 'v2' or a path to a cases JSON (raw dir derived from its name)."""
+    if arg in CASE_SETS:
+        return CASE_SETS[arg]
+    path = Path(arg).resolve()
+    return path, DAY1 / f'recall_raw_{path.stem}', DAY1 / f'RECALL_{path.stem}.md'
 
 
 def load_cases(path=CASES):
@@ -123,10 +137,11 @@ def classify(case, res):
     return row
 
 
-def collect(cases):
+def collect(cases, raw=None):
+    raw = raw or RAW
     by_id = {c['id']: c for c in cases}
     rows = []
-    for tag_dir in sorted(p for p in RAW.glob('*') if p.is_dir()):
+    for tag_dir in sorted(p for p in raw.glob('*') if p.is_dir()):
         meta = json.loads((tag_dir / 'meta.json').read_text(encoding='utf-8')) if (tag_dir / 'meta.json').exists() else {}
         for run_dir in sorted(p for p in tag_dir.glob('*_r*') if p.is_dir()):
             cid, _, k = run_dir.name.rpartition('_r')
@@ -141,6 +156,8 @@ def collect(cases):
             rows.append({'tag': tag_dir.name, 'ref': meta.get('ref'), 'case': cid, 'run': int(k),
                          'group': by_id[cid]['group'], 'expected': by_id[cid]['expected'],
                          'raw_dir': str(run_dir.relative_to(DAY1)), **classify(by_id[cid], res)})
+    order = {c['id']: i for i, c in enumerate(cases)}
+    rows.sort(key=lambda r: (r['tag'], order.get(r['case'], 0), r['run']))
     return rows
 
 
@@ -148,12 +165,26 @@ def _yn(v):
     return '是' if v else '否'
 
 
-def report(cases):
-    rows = collect(cases)
-    L = ['# 正例偵測率（recall）冒煙測試（package 8）', '',
+def per_verifier(rows):
+    """Package 10: detection by expected verifier + control false positives."""
+    out = {}
+    for r in rows:
+        if r.get('missing') or r['group'] != 'error':
+            continue
+        v = out.setdefault(r['expected']['verifier'], [0, 0])
+        v[0] += 1 if r['detected'] else 0
+        v[1] += 1
+    ctl = [r for r in rows if not r.get('missing') and r['group'] == 'control']
+    return out, (sum(1 for r in ctl if r['false_positive']), len(ctl))
+
+
+def report(cases, raw=None, out_md=None, title=None):
+    rows = collect(cases, raw)
+    L = [title or '# 正例偵測率（recall）冒煙測試（package 8）', '',
          '- 方法：跳過草稿生成，把預先寫好的草稿直接送進 `chat._run_advice_verify_pipeline(question, documents, draft)`；'
-         '抽取與修正使用真模型 qwen3:8b；app 版本以 `git archive <ref>` 匯出。案例在 `tools/recall_cases.json`'
-         '（5 組埋錯 + 3 組控制，皆為本工具自行撰寫的通用合成內容）。',
+         '抽取與修正使用真模型 qwen3:8b；app 版本以 `git archive <ref>` 匯出。'
+         f"案例在 `tools/{CASES_NAME[0]}`（{sum(c['group'] == 'error' for c in cases)} 組埋錯 + "
+         f"{sum(c['group'] == 'control' for c in cases)} 組控制，皆為本工具自行撰寫的通用合成內容）。",
          '- 「偵測」= 初次驗證（round 0）中**預期驗證器**判 VIOLATION。「改正」= 移除【系統驗證註記】後的定稿中出現重算正確值。',
          '- 本工具只記錄與分類，不修改任何規則或提示詞。', '']
     tags = sorted({r['tag'] for r in rows})
@@ -166,8 +197,10 @@ def report(cases):
         anyv = sum(1 for r in err if r['violations_r0'])
         fp = sum(1 for r in ctl if r['false_positive'])
         walls = [r['wall_s'] for r in tr if r.get('wall_s') is not None]
+        byv, _ = per_verifier(tr)
         L += [f'## ref `{ref}`（tag {tag}）', '',
               f'- **偵測率（預期驗證器）：{det}/{len(err)}**；任一驗證器有 VIOLATION：{anyv}/{len(err)}',
+              '- 依預期驗證器：' + '；'.join(f'{v} {d}/{n}' for v, (d, n) in sorted(byv.items())),
               f'- **控制組誤判：{fp}/{len(ctl)}**',
               f"- 初次抽取有效：{sum(1 for r in tr if r.get('initial_valid'))}/{len([r for r in tr if not r.get('missing')])}；"
               f"進入修正：{sum(1 for r in tr if r.get('repair_ran'))}；每例耗時 中位 {statistics.median(walls):.1f} s、最大 {max(walls):.1f} s"
@@ -195,7 +228,7 @@ def report(cases):
             note = (r.get('note') or '（無註記）').replace('\n', ' ／ ')
             L.append(f"- {r['case']} r{r['run']}：{note[:400]}（原始輸出：`{r['raw_dir']}/`）")
         L.append('')
-    OUT_MD.write_text('\n'.join(L) + '\n', encoding='utf-8')
+    (out_md or OUT_MD).write_text('\n'.join(L) + '\n', encoding='utf-8')
     return rows
 
 
@@ -207,16 +240,21 @@ def main(argv=None):
     ap.add_argument('--only', default='')
     ap.add_argument('--case-timeout', type=int, default=900)
     ap.add_argument('--report-only', action='store_true')
+    ap.add_argument('--cases', default='v1', help='v1、v2，或案例 JSON 路徑（package 10）')
+    ap.add_argument('--out-md', help='報告輸出路徑（預設依案例集）')
     ap.add_argument('--export-cache', default=os.path.join(tempfile.gettempdir(), 'a3_runner_refs'))
     a = ap.parse_args(argv)
-    cases = load_cases()
+    cases_file, raw_root, default_md = resolve_case_set(a.cases)
+    cases = load_cases(cases_file)
+    CASES_NAME[0] = Path(cases_file).name
+    out_md = Path(a.out_md).resolve() if a.out_md else default_md
     if not a.report_only:
         if not os.environ.get('OLLAMA_URL'):
             raise SystemExit('需要設定 OLLAMA_URL（真模型）')
         full = run_a3.resolve_ref(a.ref)
         tag = a.tag or full[:7]
         app_root = run_a3.export_ref(full, a.export_cache)
-        tag_dir = RAW / tag
+        tag_dir = raw_root / tag
         tag_dir.mkdir(parents=True, exist_ok=True)
         (tag_dir / 'meta.json').write_text(json.dumps({'ref': full, 'ref_arg': a.ref, 'model': os.environ.get('OLLAMA_MODEL'),
                                                        'ollama_url': os.environ.get('OLLAMA_URL'), 'runs': a.runs,
@@ -237,8 +275,9 @@ def main(argv=None):
         meta = json.loads((tag_dir / 'meta.json').read_text(encoding='utf-8'))
         meta['finished'] = run_a3.now_iso()
         (tag_dir / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding='utf-8')
-    rows = report(cases)
-    print(f'# {len(rows)} rows -> {OUT_MD}')
+    title = None if a.cases == 'v1' else f'# 正例偵測率（recall）冒煙測試：案例集 {a.cases}（{len(cases)} 組）'
+    rows = report(cases, raw_root, out_md, title)
+    print(f'# {len(rows)} rows -> {out_md}')
     return 0
 
 

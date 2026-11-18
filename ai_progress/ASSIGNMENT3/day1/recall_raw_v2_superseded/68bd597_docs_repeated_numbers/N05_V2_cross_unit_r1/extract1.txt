@@ -1,0 +1,17 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "照原議程進行", "actions": ["進行原議程"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "150", "unit": "分鐘", "role": "remaining_time", "source_quote": "今天的議程排了150分鐘。", "draft_quote": "議程總長：150分鐘。"}, {"value": "2", "unit": "小時", "role": "deadline", "source_quote": "會議室只能借用2小時。", "draft_quote": "會議室可用時間：2小時。"}],
+    "comparisons": [{"left": "150分鐘", "op": "少於", "right": "2小時", "draft_quote": "比較：15，分鐘少於2小時，時間足夠。"}],
+    "tasks": [],
+    "assumptions": ["議程不會延長"],
+    "calculations": [],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "yes",
+    "claims_meets_deadline_draft_quote": "比較：150分鐘少於2小時，時間足夠。",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": "absent"
+  }],
+  "hard_constraints": [{"text": "會議室只能借用2小時", "source_quote": "會議室只能借用2小時。"}, {"text": "今天的議程排了150分鐘", "source_quote": "今天的議程排了150分鐘。"}]
+}

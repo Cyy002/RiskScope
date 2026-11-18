@@ -1,0 +1,9 @@
+{
+ "ref": "68bd597f652739e5d4be894d29bdfac602a89cdf",
+ "ref_arg": "a3/merged",
+ "model": "qwen3:8b",
+ "ollama_url": "http://127.0.0.1:11434",
+ "runs": 1,
+ "started": "2026-11-18T12:06:55+08:00",
+ "finished": "2026-11-18T12:12:27+08:00"
+}

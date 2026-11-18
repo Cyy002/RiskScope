@@ -1,0 +1,83 @@
+{
+  "options": [
+    {
+      "id": "option_1",
+      "summary": "計算總花費並比較預算",
+      "actions": ["計算總花費", "比較總花費與預算"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "15",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "機器價格15萬元",
+          "draft_quote": "烤箱15萬元"
+        },
+        {
+          "value": "8",
+          "unit": "千元",
+          "role": "cost",
+          "source_quote": "安裝費8000元",
+          "draft_quote": "安裝費8000元"
+        },
+        {
+          "value": "20",
+          "unit": "萬元",
+          "role": "budget",
+          "source_quote": "預算20萬元",
+          "draft_quote": "預算20萬元"
+        },
+        {
+          "value": "23",
+          "unit": "萬元",
+          "role": "total_cost",
+          "source_quote": "總共要花多少？",
+          "draft_quote": "總共23萬元"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "23",
+          "op": ">",
+          "right": "20",
+          "draft_quote": "總共23萬元，超過20萬元的預算。"
+        }
+      ],
+      "tasks": [],
+      "assumptions": [],
+      "calculations": [
+        {
+          "name": "總花費計算",
+          "formula": "15 + 8",
+          "inputs": {
+            "15": {
+              "value": "15",
+              "unit": "萬元",
+              "meaning": "機器價格"
+            },
+            "8": {
+              "value": "8",
+              "unit": "千元",
+              "meaning": "安裝費"
+            }
+          },
+          "unit": "萬元",
+          "result": "23",
+          "result_unit": "萬元",
+          "result_draft_quote": "總共23萬元"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "absent",
+      "claims_meets_deadline_draft_quote": "",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "總花費需在預算內",
+      "source_quote": "預算20萬元夠嗎？"
+    }
+  ]
+}

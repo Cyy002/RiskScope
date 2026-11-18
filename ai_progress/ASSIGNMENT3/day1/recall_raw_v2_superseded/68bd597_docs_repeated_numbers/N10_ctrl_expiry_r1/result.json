@@ -1,0 +1,444 @@
+{
+ "case": "N10_ctrl_expiry",
+ "wall_s": 67.39,
+ "error": null,
+ "outcome": {
+  "status": "downgraded",
+  "final_text": "【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：\n- 宣稱內容：方案 option_1 聲稱 6天 的角色是 lead_time｜驗證器：V3｜工具重算結果：（無可呈現的工具數值）\n\n核心問題：送修能否在保固到期前完成。\n已知事實：保固在20天後到期，送修需要6天。\n比較：送修需要的6天少於距離到期的20天，可以在保固期內修好。\n建議：本週內送修。",
+  "note": "【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：\n- 宣稱內容：方案 option_1 聲稱 6天 的角色是 lead_time｜驗證器：V3｜工具重算結果：（無可呈現的工具數值）",
+  "trusted_values": [],
+  "rounds": 2,
+  "llm_calls": 5,
+  "elapsed_s": 67.391,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 1,
+     "UNKNOWN": 2
+    },
+    "violations": [
+     {
+      "claim": "方案 option_1 聲稱 6天 的角色是 lead_time",
+      "verifier": "V3",
+      "option_id": "option_1",
+      "binding_status": null,
+      "binding_issues": [],
+      "evidence": [
+       {
+        "value": "6天",
+        "source_id": "user_turn_1",
+        "label": "送修需要"
+       },
+       {
+        "value": "6天",
+        "source_id": "N10-D1",
+        "label": ""
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 1,
+     "UNKNOWN": 3
+    },
+    "violations": [
+     {
+      "claim": "方案 option_1 聲稱 6天 的角色是 lead_time",
+      "verifier": "V3",
+      "option_id": "option_1",
+      "binding_status": null,
+      "binding_issues": [],
+      "evidence": [
+       {
+        "value": "6天",
+        "source_id": "user_turn_1",
+        "label": "送修需要"
+       },
+       {
+        "value": "6天",
+        "source_id": "N10-D1",
+        "label": ""
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 1,
+     "UNKNOWN": 1
+    },
+    "violations": [
+     {
+      "claim": "方案 1 聲稱 6天 的角色是 lead_time",
+      "verifier": "V3",
+      "option_id": "1",
+      "binding_status": null,
+      "binding_issues": [],
+      "evidence": [
+       {
+        "value": "6天",
+        "source_id": "user_turn_1",
+        "label": "送修需要"
+       },
+       {
+        "value": "6天",
+        "source_id": "N10-D1",
+        "label": ""
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].calculations"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [
+   {
+    "verifier": "V3",
+    "option_id": "option_1",
+    "claim": "方案 option_1 聲稱 6天 的角色是 lead_time"
+   }
+  ],
+  "exception": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 20.86,
+   "status": "success",
+   "out_chars": 916,
+   "raw_file": "extract1.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 4.21,
+   "status": "success",
+   "out_chars": 89,
+   "raw_file": "repair1.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 20.71,
+   "status": "success",
+   "out_chars": 1026,
+   "raw_file": "extract2.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 3.35,
+   "status": "success",
+   "out_chars": 89,
+   "raw_file": "repair2.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 18.26,
+   "status": "success",
+   "out_chars": 917,
+   "raw_file": "extract3.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：6 < 20",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "送修需要",
+       "value": "6天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "N10-D1",
+       "label": "",
+       "value": "6天",
+       "ref": "q4"
+      },
+      {
+       "source_id": "user_turn_1",
+       "label": "筆電的保固在",
+       "value": "20天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "N10-D1",
+       "label": "",
+       "value": "20天",
+       "ref": "q3"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 6天 的角色是 lead_time",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "送修需要",
+       "value": "6天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "N10-D1",
+       "label": "",
+       "value": "6天",
+       "ref": "q4"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 20天 的角色是 deadline",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "筆電的保固在",
+       "value": "20天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "N10-D1",
+       "label": "",
+       "value": "20天",
+       "ref": "q3"
+      }
+     ]
+    },
+    {
+     "verifier": "V4",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的關鍵路徑／期限可行性",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "missing_predecessor": "task_2",
+       "task_id": "task_1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：6 < 20",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "送修需要",
+       "value": "6天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "N10-D1",
+       "label": "",
+       "value": "6天",
+       "ref": "q4"
+      },
+      {
+       "source_id": "user_turn_1",
+       "label": "筆電的保固在",
+       "value": "20天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "N10-D1",
+       "label": "",
+       "value": "20天",
+       "ref": "q3"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 20天 的角色是 deadline",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "筆電的保固在",
+       "value": "20天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "N10-D1",
+       "label": "",
+       "value": "20天",
+       "ref": "q3"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 6天 的角色是 lead_time",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "送修需要",
+       "value": "6天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "N10-D1",
+       "label": "",
+       "value": "6天",
+       "ref": "q4"
+      }
+     ]
+    },
+    {
+     "verifier": "V4",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的關鍵路徑／期限可行性",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "missing_predecessor": "task_2",
+       "task_id": "task_1"
+      }
+     ]
+    },
+    {
+     "verifier": "V5",
+     "option_id": "option_1",
+     "claim": "方案自述假設「送修時間為固定6天」疑似涉及放寬約束「送修所需時間：6天。」",
+     "verdict": "UNKNOWN",
+     "reason_code": "OUT_OF_SCOPE",
+     "evidence": [
+      {
+       "assumption": "送修時間為固定6天",
+       "hard_constraint": "送修所需時間：6天。",
+       "hard_constraint_status": "has_source"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "1",
+     "claim": "方案 1 的比較聲稱：6 < 20",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "送修需要",
+       "value": "6天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "N10-D1",
+       "label": "",
+       "value": "6天",
+       "ref": "q4"
+      },
+      {
+       "source_id": "user_turn_1",
+       "label": "筆電的保固在",
+       "value": "20天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "N10-D1",
+       "label": "",
+       "value": "20天",
+       "ref": "q3"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "1",
+     "claim": "方案 1 聲稱 20天 的角色是 deadline",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "筆電的保固在",
+       "value": "20天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "N10-D1",
+       "label": "",
+       "value": "20天",
+       "ref": "q3"
+      }
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "1",
+     "claim": "方案 1 聲稱 6天 的角色是 lead_time",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "送修需要",
+       "value": "6天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "N10-D1",
+       "label": "",
+       "value": "6天",
+       "ref": "q4"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
