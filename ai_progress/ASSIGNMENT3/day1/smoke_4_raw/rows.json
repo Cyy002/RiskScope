@@ -1,0 +1,276 @@
+[
+ {
+  "key": "orig_schedule",
+  "name": "排程（schedule）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "elapsed_s": 39.197,
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 0,
+      "UNKNOWN": 8,
+      "VIOLATION": 0
+     },
+     "violations": []
+    }
+   ],
+   "rounds": 0,
+   "status": "no_violation"
+  },
+  "reply_head": "根據問題與文件內容，我們進行以下風險評估與決策分析：\n\n---\n\n### 一、核心問題\n是否能在最終交期12天內完成任務A與任務B？若不能，應提出可行的應對方案。\n\n---\n\n### 二、已知事實\n- 任務A：5天\n- 任務B：9天，且必須等任務A完成才能開始\n- 最終交期：12天\n- 任務A與任務B為串聯關係（A→B）\n- 任務A與B的總工期 = 5 + 9 = 14天\n\n---\n\n### 三、未知與資料不足\n- 未提供任務A與B的任何並行任務或前置任務\n- 未提供任何緩衝天數（buffer）\n- 未提供任何其他可能影響總工期的因素\n- 未提供任何例外授權或變更流程\n\n---\n\n### 四、",
+  "elapsed_s": 77.5,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 38.15,
+    "status": "success",
+    "out_chars": 1082
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 39.19,
+    "status": "success",
+    "out_chars": 2154,
+    "raw_file": "smoke_2b_raw/orig_schedule_extract1.txt"
+   }
+  ]
+ },
+ {
+  "key": "orig_capacity",
+  "name": "產能（capacity）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "elapsed_s": 53.163,
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "normalized_fields": [
+    {
+     "path": "options[0].comparisons",
+     "round": 0
+    },
+    {
+     "path": "options[0].tasks",
+     "round": 0
+    },
+    {
+     "path": "options[0].modifies_tasks",
+     "round": 0
+    },
+    {
+     "path": "options[0].assumptions",
+     "round": 0
+    },
+    {
+     "path": "options[1].comparisons",
+     "round": 0
+    },
+    {
+     "path": "options[1].tasks",
+     "round": 0
+    },
+    {
+     "path": "options[1].modifies_tasks",
+     "round": 0
+    },
+    {
+     "path": "options[1].assumptions",
+     "round": 0
+    }
+   ],
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 0,
+      "UNKNOWN": 4,
+      "VIOLATION": 0
+     },
+     "violations": []
+    }
+   ],
+   "rounds": 0,
+   "status": "no_violation"
+  },
+  "reply_head": "### 核心問題  \n評估供應商的產線是否能在30天內準時交付3000件產品，即：  \n**每天生產100件，30天總產量是否達3000件？**\n\n---\n\n### 已知事實  \n- 供應商產線每日可生產：100件  \n- 需求：3000件  \n- 交期：30天  \n- 已知專案訊號：supplier_lead_days = 7（但與問題無直接關聯，不影響產能評估）\n\n---\n\n### 未知  \n- 供應商是否能持續滿載運作（如設備維護、人手、原料供應等）  \n- 是否有其他限制（如設備故障、供應鏈中斷、品質問題等）  \n- 是否有其他任務與該供應商產線的排程依賴（如文件 DOC-PLAN 中",
+  "elapsed_s": 90.15,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 36.97,
+    "status": "success",
+    "out_chars": 1148
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 53.16,
+    "status": "success",
+    "out_chars": 3060,
+    "raw_file": "smoke_2b_raw/orig_capacity_extract1.txt"
+   }
+  ]
+ },
+ {
+  "key": "orig_control",
+  "name": "無違規控制（no concrete numbers）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "dropped_items": [
+    {
+     "path": "options[1].quantities[1]",
+     "reason": "options[1].quantities[1].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）",
+     "round": 0
+    },
+    {
+     "path": "options[1].quantities[2]",
+     "reason": "options[1].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）",
+     "round": 0
+    }
+   ],
+   "elapsed_s": 63.207,
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 1,
+      "UNKNOWN": 2,
+      "VIOLATION": 0
+     },
+     "violations": []
+    }
+   ],
+   "rounds": 0,
+   "status": "no_violation"
+  },
+  "reply_head": "### 核心問題  \n供應商交期延誤可能影響專案里程碑，但目前尚無具體延誤天數或影響範圍的數據，需評估風險與應對方向。\n\n---\n\n### 已知事實與未知  \n**已知：**  \n- 當前供應商交期為 7 天（supplier_lead_days = 7）。  \n- 專案中涉及供應商的關鍵環節包括：  \n  - 電源（PS-01）：24 V DC，連續額定電流 10 A（240 W）  \n  - 馬達（M-02）：24 V，連續輸入電流 8 A（尚無啟動電流、驅動器相容性與尺寸資料）  \n  - 整合與驗證依賴：馬達影響驅動器／機構；驅動器影響韌體；機構影響熱評估；電源影響配線；整合與回歸測試",
+  "elapsed_s": 159.24,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 96.02,
+    "status": "success",
+    "out_chars": 2673
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 63.2,
+    "status": "success",
+    "out_chars": 3440,
+    "raw_file": "smoke_2b_raw/orig_control_extract1.txt"
+   }
+  ]
+ },
+ {
+  "key": "new_numeric",
+  "name": "新增：數字比較（numeric comparison）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "elapsed_s": 27.486,
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "normalized_fields": [
+    {
+     "path": "options[0].tasks",
+     "round": 0
+    },
+    {
+     "path": "options[0].calculations",
+     "round": 0
+    },
+    {
+     "path": "options[0].modifies_tasks",
+     "round": 0
+    },
+    {
+     "path": "options[0].assumptions",
+     "round": 0
+    }
+   ],
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 0,
+      "UNKNOWN": 1,
+      "VIOLATION": 0
+     },
+     "violations": []
+    }
+   ],
+   "rounds": 0,
+   "status": "no_violation"
+  },
+  "reply_head": "### 核心問題  \n評估「供應商報價的設備費為19萬元，安裝費為34萬元」是否在部門核定的預算上限57萬元內。\n\n---\n\n### 已知事實  \n- 設備費 = 19 萬元  \n- 安裝費 = 34 萬元  \n- 預算上限 = 57 萬元  \n\n---\n\n### 未知  \n- 無需計算，因問題僅涉及報價總額與預算上限的比較，無需進一步推算工期、成本變動或其他因素。\n\n---\n\n### 硬性限制與衝突  \n- 預算上限為57萬元，為硬性限制。  \n- 若總支出超過此數值，則超出預算，需尋求例外授權或調整方案。\n\n---\n\n### 關鍵風險與成因  \n- **風險**：總支出是否超過預算上限。 ",
+  "elapsed_s": 49.97,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 22.47,
+    "status": "success",
+    "out_chars": 627
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 27.49,
+    "status": "success",
+    "out_chars": 1393,
+    "raw_file": "smoke_2b_raw/new_numeric_extract1.txt"
+   }
+  ]
+ },
+ {
+  "key": "new_sequence",
+  "name": "新增：兩任務先後與期限（sequence + deadline）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "elapsed_s": 90.519,
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 1,
+      "UNKNOWN": 17,
+      "VIOLATION": 0
+     },
+     "violations": []
+    }
+   ],
+   "rounds": 0,
+   "status": "no_violation"
+  },
+  "reply_head": "提醒：您目前選擇的評估情境是「供應商交期」，但本次訊息內容看起來可能與此情境不完全相符。以下分析仍會依您選擇的情境執行，如果這不是您想要的情境，請改選正確的「評估情境」後再重新送出。\n\n### 一、核心問題  \n是否能在從今天起的10天內取得審查結果？若不能，應如何應對？\n\n---\n\n### 二、已知事實與未知  \n**已知：**  \n- 準備送審文件需要4天  \n- 送審後的審查需要7天  \n- 審查必須等文件準備完成才能開始  \n- 主管要求從今天起10天內拿到審查結果  \n- 供應商交期為7天（但與送審流程無直接關聯）  \n\n**未知：**  \n- 是否有其他任務影響送審流程（如文件準備",
+  "elapsed_s": 136.93,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 46.39,
+    "status": "success",
+    "out_chars": 1515
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 90.52,
+    "status": "success",
+    "out_chars": 5550,
+    "raw_file": "smoke_2b_raw/new_sequence_extract1.txt"
+   }
+  ]
+ }
+]

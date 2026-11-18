@@ -1,0 +1,121 @@
+{
+  "options": [
+    {
+      "id": "可行方案",
+      "summary": "假設供應商能持續滿載運作，則30天可生產3000件，符合交期要求",
+      "actions": ["確保供應鏈穩定", "設備正常運作", "監控其他任務是否影響交付"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "供應商的產線每天可生產100件",
+          "draft_quote": "每日產量 = 100 件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "交期是30天",
+          "draft_quote": "天數 = 30 天"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "remaining_time",
+          "source_quote": "我們這個月需要3000件",
+          "draft_quote": "總產量 = 3000 件"
+        }
+      ],
+      "calculations": [
+        {
+          "name": "總產量計算",
+          "formula": "每日產量 * 天數",
+          "inputs": {
+            "每日產量": {
+              "value": "100",
+              "unit": "件",
+              "meaning": "每日產量"
+            },
+            "天數": {
+              "value": "30",
+              "unit": "天",
+              "meaning": "天數"
+            }
+          },
+          "unit": "件",
+          "result": "3000",
+          "result_unit": "件",
+          "result_draft_quote": "總產量 = 100 × 30 = 3000 件"
+        }
+      ],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "根據現有資料，理論上供應商的產能足夠在30天內完成3000件的生產",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "不可行方案",
+      "summary": "若供應商無法持續滿載運作，則無法在30天內完成3000件",
+      "actions": ["延長交期", "尋找備用供應商", "增加成本與風險"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "供應商的產線每天可生產100件",
+          "draft_quote": "每日產量 = 100 件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "交期是30天",
+          "draft_quote": "天數 = 30 天"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "remaining_time",
+          "source_quote": "我們這個月需要3000件",
+          "draft_quote": "總產量 = 3000 件"
+        }
+      ],
+      "calculations": [
+        {
+          "name": "總產量計算",
+          "formula": "每日產量 * 天數",
+          "inputs": {
+            "每日產量": {
+              "value": "100",
+              "unit": "件",
+              "meaning": "每日產量"
+            },
+            "天數": {
+              "value": "30",
+              "unit": "天",
+              "meaning": "天數"
+            }
+          },
+          "unit": "件",
+          "result": "3000",
+          "result_unit": "件",
+          "result_draft_quote": "總產量 = 100 × 30 = 3000 件"
+        }
+      ],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "若供應商無法持續滿載運作，則無法在30天內完成3000件"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "交期限制：需在30天內完成3000件",
+      "source_quote": "交期是30天"
+    },
+    {
+      "text": "產能限制：每日100件，理論上30天可達3000件",
+      "source_quote": "供應商的產線每天可生產100件"
+    }
+  ]
+}
