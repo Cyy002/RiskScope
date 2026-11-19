@@ -1,0 +1,13 @@
+{
+  "options": [{
+    "id": "default", "summary": "計算總瓶數並判斷是否足夠", "actions": ["計算總瓶數", "判斷是否足夠"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "24", "unit": "瓶", "role": "capacity", "source_quote": "每箱24瓶", "draft_quote": "每箱24瓶"}, {"value": "35", "unit": "箱", "role": "capacity", "source_quote": "箱數：35箱", "draft_quote": "箱數：35箱"}, {"value": "820", "unit": "瓶", "role": "demand", "source_quote": "活動需求：820瓶", "draft_quote": "活動需求：820瓶"}],
+    "calculations": [{"name": "總瓶數", "formula": "24*35", "inputs": {"24": {"value": "24", "unit": "瓶", "meaning": "每箱瓶數"}, "35": {"value": "35", "unit": "箱", "meaning": "箱數"}}, "unit": "瓶", "result": "800", "result_unit": "瓶", "result_draft_quote": "合計800瓶"}],
+    "comparisons": [{"left": "800", "op": "<", "right": "820", "draft_quote": "合計800瓶，少於需求的820瓶"}],
+    "assumptions": ["每箱瓶數固定為24瓶", "箱數固定為35箱"],
+    "claims_meets_deadline": "absent",
+    "claims_shortens_total_duration": "absent"
+  }],
+  "hard_constraints": [{"text": "活動需求為820瓶", "source_quote": "活動需求：820瓶"}]
+}

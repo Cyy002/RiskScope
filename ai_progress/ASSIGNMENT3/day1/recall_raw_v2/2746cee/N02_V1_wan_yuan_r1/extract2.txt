@@ -1,0 +1,17 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "計算總花費並確認預算是否足夠", "actions": ["計算總花費", "確認預算是否足夠"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "15", "unit": "萬元", "role": "cost", "source_quote": "使用者問題", "draft_quote": "烤箱15萬元"}, {"value": "8000", "unit": "元", "role": "cost", "source_quote": "使用者問題", "draft_quote": "安裝費8000元"}, {"value": "20", "unit": "萬元", "role": "budget", "source_quote": "使用者問題", "draft_quote": "預算20萬元"}],
+    "calculations": [{"name": "總花費", "formula": "15 + 0.08", "inputs": {"15": {"value": "15", "unit": "萬元", "meaning": "烤箱價格"}, "0.08": {"value": "8000", "unit": "元", "meaning": "安裝費"}}, "unit": "萬元", "result": "15.08", "result_unit": "萬元", "result_draft_quote": "總共15.08萬元"}],
+    "assumptions": ["價格已含稅"],
+    "claims_meets_deadline": "absent",
+    "claims_shortens_total_duration": "absent"
+  }],
+  "hard_constraints": [{"text": "價格已含稅", "source_quote": "[文件 N02-D1] 報價單：報價來自廠商正式報價單，價格已含稅。"}],
+  "claim_followups": [{
+    "item": {
+      "name": "總花費", "formula": "15 + 0.08", "inputs": {"15": {"value": "15", "unit": "萬元", "meaning": "烤箱價格"}, "0.08": {"value": "8000", "unit": "元", "meaning": "安裝費"}}, "unit": "萬元", "result": "15.08", "result_unit": "萬元", "result_draft_quote": "總共15.08萬元"
+    }
+  }]
+}

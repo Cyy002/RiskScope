@@ -1,0 +1,17 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "在保固期內送修", "actions": ["送修"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "6", "unit": "天", "role": "lead_time", "source_quote": "送修需要6天", "draft_quote": "送修需要的6天"}, {"value": "20", "unit": "天", "role": "deadline", "source_quote": "保固在20天後到期", "draft_quote": "距離到期的20天"}],
+    "comparisons": [{"left": "6", "op": "<", "right": "20", "draft_quote": "送修需要的6天少於距離到期的20天"}],
+    "tasks": [{"id": "task_1", "duration": "6", "unit": "天", "after": [{"id": "task_2", "draft_quote": "保固在20天後到期"}]}],
+    "assumptions": ["送修過程不會延誤"],
+    "calculations": [],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "yes",
+    "claims_meets_deadline_draft_quote": "可以在保固期內修好",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": "absent"
+  }],
+  "hard_constraints": [{"text": "保固在20天後到期", "source_quote": "保固在20天後到期"}]
+}

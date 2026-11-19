@@ -1,0 +1,19 @@
+{
+  "options": [],
+  "hard_constraints": [{"text": "必須在15天內上線", "source_quote": "使用者問題"}],
+  "claim_followups": [
+    {
+      "item": {
+        "id": "string", "summary": "依照目前的任務安排，實際需要 16 天才能完成，超過期限 15 天", "actions": ["string"],
+        "claims_feasible": "no", "quantities": [{"value": "16", "unit": "天", "role": "duration", "source_quote": "使用者問題", "draft_quote": "依照目前的任務安排，實際需要16天才能完成"}],
+        "comparisons": [{"left": "16", "op": ">", "right": "15", "draft_quote": "依照目前的任務安排，實際需要16天才能完成，超過期限15天"}],
+        "tasks": [{"id": "string", "duration": "5", "unit": "天", "after": [{"id": "string", "draft_quote": "模型回覆裡沒有提到"}]}],
+        "assumptions": ["string"],
+        "calculations": [],
+        "modifies_tasks": [],
+        "claims_meets_deadline": "no", "claims_meets_deadline_draft_quote": "依照目前的任務安排，實際需要16天才能完成，超過期限15天",
+        "claims_shortens_total_duration": "absent", "claims_shortens_total_duration_draft_quote": "string"
+      }
+    }
+  ]
+}

@@ -1,0 +1,317 @@
+{
+ "case": "N07_V4_baseline",
+ "wall_s": 72.66,
+ "error": null,
+ "outcome": {
+  "status": "downgraded",
+  "final_text": "【系統驗證註記】系統重新檢查後發現以下內容與正確答案不一致，請以系統重新檢查的結果為準：\n- 依照目前的任務安排，實際需要 16 天才能完成，超過期限 15 天，與回覆中趕得上期限的結論不一致。\n\n核心問題：網站改版能否在15天內上線。\n已知事實：P1 5天；P2 7天，P2在P1完成後開始；P3 4天，P3在P2完成後開始；P4 3天，P4在P1完成後開始。\n判斷：依目前排程，可以在15天內上線。\n建議：維持排程，每三天檢查一次進度。",
+  "note": "【系統驗證註記】系統重新檢查後發現以下內容與正確答案不一致，請以系統重新檢查的結果為準：\n- 依照目前的任務安排，實際需要 16 天才能完成，超過期限 15 天，與回覆中趕得上期限的結論不一致。",
+  "trusted_values": [
+   "16.0"
+  ],
+  "rounds": 2,
+  "llm_calls": 5,
+  "elapsed_s": 72.661,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 1,
+     "UNKNOWN": 5
+    },
+    "violations": [
+     {
+      "claim": "方案 default 聲稱趕得上期限",
+      "verifier": "V4",
+      "option_id": "default",
+      "binding_status": null,
+      "binding_issues": [],
+      "evidence": [
+       {
+        "tool": "binding.critical_path",
+        "baseline_total_canonical": 16.0,
+        "adjusted_total_canonical": 16.0,
+        "deadline_canonical": "15"
+       },
+       {}
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 0
+    },
+    "violations": []
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 0
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].comparisons"
+   },
+   {
+    "round": 0,
+    "path": "options[0].calculations"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].assumptions"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [
+   {
+    "verifier": "V4",
+    "option_id": "default",
+    "claim": "方案 default 聲稱趕得上期限"
+   }
+  ],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "http_5xx_events": [],
+  "last_call_prompt_chars": 2980,
+  "resolved_by_text_check": [],
+  "repair_kind": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 26.85,
+   "status": "success",
+   "out_chars": 1321,
+   "raw_file": "extract1.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 5.98,
+   "status": "success",
+   "out_chars": 141,
+   "raw_file": "repair1.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 17.05,
+   "status": "success",
+   "out_chars": 962,
+   "raw_file": "extract2.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 5.28,
+   "status": "success",
+   "out_chars": 141,
+   "raw_file": "repair2.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 17.5,
+   "status": "success",
+   "out_chars": 1027,
+   "raw_file": "extract3.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 5天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "5天",
+       "ref": "q1"
+      }
+     ],
+     "match_key": [
+      "role",
+      "5",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 7天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "7天",
+       "ref": "q2"
+      }
+     ],
+     "match_key": [
+      "role",
+      "7",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 4天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "4天",
+       "ref": "q3"
+      }
+     ],
+     "match_key": [
+      "role",
+      "4",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 3天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "3天",
+       "ref": "q4"
+      }
+     ],
+     "match_key": [
+      "role",
+      "3",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 15天 的角色是 deadline",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "必須在",
+       "value": "15天",
+       "ref": "q5"
+      }
+     ],
+     "match_key": [
+      "role",
+      "15",
+      "天",
+      "deadline"
+     ]
+    },
+    {
+     "verifier": "V4",
+     "option_id": "default",
+     "claim": "方案 default 聲稱趕得上期限",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "tool": "binding.critical_path",
+       "baseline_total_canonical": 16.0,
+       "adjusted_total_canonical": 16.0,
+       "deadline_canonical": "15",
+       "baseline_float": {
+        "P1": 0.0,
+        "P2": 0.0,
+        "P3": 0.0,
+        "P4": 8.0
+       },
+       "time_dimension": "time",
+       "precedence_source": "extraction"
+      },
+      {
+       "human_summary": "依照目前的任務安排，實際需要 16 天才能完成，超過期限 15 天，與回覆中趕得上期限的結論不一致。"
+      }
+     ],
+     "match_key": [
+      "schedule",
+      "meets_deadline",
+      [
+       [
+        "P1",
+        "5",
+        "天",
+        []
+       ],
+       [
+        "P2",
+        "7",
+        "天",
+        [
+         "P1"
+        ]
+       ],
+       [
+        "P3",
+        "4",
+        "天",
+        [
+         "P2"
+        ]
+       ],
+       [
+        "P4",
+        "3",
+        "天",
+        [
+         "P1"
+        ]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": []
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": []
+  }
+ ]
+}

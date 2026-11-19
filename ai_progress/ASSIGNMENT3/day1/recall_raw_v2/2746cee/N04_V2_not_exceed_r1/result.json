@@ -1,0 +1,96 @@
+{
+ "case": "N04_V2_not_exceed",
+ "wall_s": 12.39,
+ "error": null,
+ "outcome": {
+  "status": "no_violation",
+  "final_text": "核心問題：行李是否符合托運重量規定。\n已知事實：行李25公斤，上限23公斤。\n比較：25公斤不超過23公斤的上限，可以直接托運。\n建議：直接到櫃檯辦理托運。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 0,
+  "llm_calls": 1,
+  "elapsed_s": 12.39,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 2
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].calculations"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "http_5xx_events": [],
+  "last_call_prompt_chars": 2444,
+  "resolved_by_text_check": [],
+  "repair_kind": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 12.39,
+   "status": "success",
+   "out_chars": 610,
+   "raw_file": "extract1.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：25公斤 不超過 23公斤",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [],
+     "match_key": [
+      "compare",
+      "25公斤",
+      "<=",
+      "23公斤"
+     ]
+    },
+    {
+     "verifier": "V5",
+     "option_id": "option_1",
+     "claim": "方案自述假設「航空公司上限為23公斤」疑似涉及放寬約束「每件不超過23公斤」",
+     "verdict": "UNKNOWN",
+     "reason_code": "OUT_OF_SCOPE",
+     "evidence": [
+      {
+       "assumption": "航空公司上限為23公斤",
+       "hard_constraint": "每件不超過23公斤",
+       "hard_constraint_status": "has_source"
+      }
+     ],
+     "match_key": null
+    }
+   ]
+  }
+ ]
+}

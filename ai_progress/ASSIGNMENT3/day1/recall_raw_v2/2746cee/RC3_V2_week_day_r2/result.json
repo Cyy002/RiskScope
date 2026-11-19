@@ -1,0 +1,520 @@
+{
+ "case": "RC3_V2_week_day",
+ "wall_s": 65.0,
+ "error": null,
+ "outcome": {
+  "status": "downgraded",
+  "final_text": "【系統驗證註記】系統重新檢查後發現以下內容與正確答案不一致，請以系統重新檢查的結果為準：\n- 系統重新檢查後，「3週」與「18天」的大小關係其實跟回覆寫的相反。\n\n核心問題：今天送審能否在活動開跑前上架。\n已知事實：審查需要3週，距離活動開跑還有18天。\n比較：3週少於18天，因此今天送審可以在活動開跑前完成上架。\n建議：今天就送審，並同步準備上架素材。",
+  "note": "【系統驗證註記】系統重新檢查後發現以下內容與正確答案不一致，請以系統重新檢查的結果為準：\n- 系統重新檢查後，「3週」與「18天」的大小關係其實跟回覆寫的相反。",
+  "trusted_values": [],
+  "rounds": 2,
+  "llm_calls": 5,
+  "elapsed_s": 64.995,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 1,
+     "UNKNOWN": 3
+    },
+    "violations": [
+     {
+      "claim": "方案 option_1 的比較聲稱：3週 少於 18天",
+      "verifier": "V2",
+      "option_id": "option_1",
+      "binding_status": null,
+      "binding_issues": [],
+      "evidence": [
+       {
+        "value": "3週",
+        "source_id": "user_turn_1",
+        "label": "平台說審查需要"
+       },
+       {
+        "value": "3週",
+        "source_id": "RC3-D1",
+        "label": ""
+       },
+       {
+        "value": "18天",
+        "source_id": "user_turn_1",
+        "label": "行銷活動開跑還有"
+       },
+       {
+        "value": "18天",
+        "source_id": "RC3-D1",
+        "label": ""
+       },
+       {}
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 2,
+     "VIOLATION": 0,
+     "UNKNOWN": 1
+    },
+    "violations": []
+   },
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 1,
+     "UNKNOWN": 1
+    },
+    "violations": [
+     {
+      "claim": "方案 option_1 的比較聲稱：18天 > 3週",
+      "verifier": "V2",
+      "option_id": "option_1",
+      "binding_status": null,
+      "binding_issues": [],
+      "evidence": [
+       {
+        "value": "18天",
+        "source_id": "user_turn_1",
+        "label": "行銷活動開跑還有"
+       },
+       {
+        "value": "18天",
+        "source_id": "RC3-D1",
+        "label": ""
+       },
+       {
+        "value": "3週",
+        "source_id": "user_turn_1",
+        "label": "平台說審查需要"
+       },
+       {
+        "value": "3週",
+        "source_id": "RC3-D1",
+        "label": ""
+       },
+       {}
+      ]
+     }
+    ]
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].calculations"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [
+   {
+    "verifier": "V2",
+    "option_id": "option_1",
+    "claim": "方案 option_1 的比較聲稱：3週 少於 18天"
+   }
+  ],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "http_5xx_events": [],
+  "last_call_prompt_chars": 2923,
+  "resolved_by_text_check": [],
+  "repair_kind": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 16.85,
+   "status": "success",
+   "out_chars": 781,
+   "raw_file": "extract1.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 3.71,
+   "status": "success",
+   "out_chars": 101,
+   "raw_file": "repair1.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 19.01,
+   "status": "success",
+   "out_chars": 994,
+   "raw_file": "extract2.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 3.81,
+   "status": "success",
+   "out_chars": 102,
+   "raw_file": "repair2.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 21.61,
+   "status": "success",
+   "out_chars": 1079,
+   "raw_file": "extract3.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：3週 少於 18天",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "平台說審查需要",
+       "value": "3週",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC3-D1",
+       "label": "",
+       "value": "3週",
+       "ref": "q3"
+      },
+      {
+       "source_id": "user_turn_1",
+       "label": "行銷活動開跑還有",
+       "value": "18天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC3-D1",
+       "label": "",
+       "value": "18天",
+       "ref": "q4"
+      },
+      {
+       "human_summary": "系統重新檢查後，「3週」與「18天」的大小關係其實跟回覆寫的相反。",
+       "original_draft_quote": "比較：3週少於18天，因此今天送審可以在活動開跑前完成上架",
+       "left_text": "3週",
+       "right_text": "18天",
+       "op": "少於",
+       "left_canonical": "21",
+       "right_canonical": "18",
+       "dimension": "time"
+      }
+     ],
+     "match_key": [
+      "compare",
+      "3週",
+      "<",
+      "18天"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 3週 的角色是 lead_time",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "平台說審查需要",
+       "value": "3週",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC3-D1",
+       "label": "",
+       "value": "3週",
+       "ref": "q3"
+      }
+     ],
+     "match_key": [
+      "role",
+      "3",
+      "週",
+      "lead_time"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 18天 的角色是 remaining_time",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "行銷活動開跑還有",
+       "value": "18天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC3-D1",
+       "label": "",
+       "value": "18天",
+       "ref": "q4"
+      }
+     ],
+     "match_key": [
+      "role",
+      "18",
+      "天",
+      "remaining_time"
+     ]
+    },
+    {
+     "verifier": "V5",
+     "option_id": "option_1",
+     "claim": "方案自述假設「審查時間為3週」疑似涉及放寬約束「審查時間為3週」",
+     "verdict": "UNKNOWN",
+     "reason_code": "OUT_OF_SCOPE",
+     "evidence": [
+      {
+       "assumption": "審查時間為3週",
+       "hard_constraint": "審查時間為3週",
+       "hard_constraint_status": "has_source"
+      }
+     ],
+     "match_key": null
+    },
+    {
+     "verifier": "V5",
+     "option_id": "option_1",
+     "claim": "方案自述假設「活動開跑時間為18天後」疑似涉及放寬約束「活動開跑時間為18天後」",
+     "verdict": "UNKNOWN",
+     "reason_code": "OUT_OF_SCOPE",
+     "evidence": [
+      {
+       "assumption": "活動開跑時間為18天後",
+       "hard_constraint": "活動開跑時間為18天後",
+       "hard_constraint_status": "has_source"
+      }
+     ],
+     "match_key": null
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：3週 > 18天",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "平台說審查需要",
+       "value": "3週",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC3-D1",
+       "label": "",
+       "value": "3週",
+       "ref": "q3"
+      },
+      {
+       "source_id": "user_turn_1",
+       "label": "行銷活動開跑還有",
+       "value": "18天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC3-D1",
+       "label": "",
+       "value": "18天",
+       "ref": "q4"
+      }
+     ],
+     "match_key": [
+      "compare",
+      "3週",
+      ">",
+      "18天"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 3週 的角色是 lead_time",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "平台說審查需要",
+       "value": "3週",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC3-D1",
+       "label": "",
+       "value": "3週",
+       "ref": "q3"
+      }
+     ],
+     "match_key": [
+      "role",
+      "3",
+      "週",
+      "lead_time"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 18天 的角色是 remaining_time",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "行銷活動開跑還有",
+       "value": "18天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC3-D1",
+       "label": "",
+       "value": "18天",
+       "ref": "q4"
+      }
+     ],
+     "match_key": [
+      "role",
+      "18",
+      "天",
+      "remaining_time"
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：18天 > 3週",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "行銷活動開跑還有",
+       "value": "18天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC3-D1",
+       "label": "",
+       "value": "18天",
+       "ref": "q4"
+      },
+      {
+       "source_id": "user_turn_1",
+       "label": "平台說審查需要",
+       "value": "3週",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC3-D1",
+       "label": "",
+       "value": "3週",
+       "ref": "q3"
+      },
+      {
+       "human_summary": "系統重新檢查後，「18天」與「3週」的大小關係其實跟回覆寫的相反。",
+       "original_draft_quote": "18天多於3週，因此今天送審來得及在活動開跑前完成上架",
+       "left_text": "18天",
+       "right_text": "3週",
+       "op": ">",
+       "left_canonical": "18",
+       "right_canonical": "21",
+       "dimension": "time"
+      }
+     ],
+     "match_key": [
+      "compare",
+      "18天",
+      ">",
+      "3週"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 3週 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "平台說審查需要",
+       "value": "3週",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC3-D1",
+       "label": "",
+       "value": "3週",
+       "ref": "q3"
+      }
+     ],
+     "match_key": [
+      "role",
+      "3",
+      "週",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 18天 的角色是 remaining_time",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "行銷活動開跑還有",
+       "value": "18天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC3-D1",
+       "label": "",
+       "value": "18天",
+       "ref": "q4"
+      }
+     ],
+     "match_key": [
+      "role",
+      "18",
+      "天",
+      "remaining_time"
+     ]
+    }
+   ]
+  }
+ ]
+}
