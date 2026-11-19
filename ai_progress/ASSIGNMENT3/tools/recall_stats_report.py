@@ -102,6 +102,9 @@ def build(cases_file, raw_dir, tag):
         body = rt.strip_note(oc.get('final_text') or '')
         repairs = sorted(run_dir.glob('repair*.txt'))
         rec = {'label': labels[r['case']], 'run': r['run'], 'group': r['group'], 'status': r['status'],
+               'repair_kind': oc.get('repair_kind') if oc.get('status') == 'repaired' else None,
+               'http_5xx_retries': int(oc.get('http_5xx_retries') or 0),
+               'http_error_calls': sum(1 for c in res.get('calls', []) if c.get('status') == 'http_error'),
                'initial_valid': r['initial_valid'], 'leak_final': leaked_terms(body),
                'leak_repair': sorted({t for f in repairs for t in leaked_terms(f.read_text(encoding='utf-8'))}),
                'n_repair_drafts': len(repairs)}
@@ -145,6 +148,13 @@ def summary(recs):
     out['控制組誤判'] = _frac(sum(r['false_positive'] for r in ctl), len(ctl))
     out['偵測後修正成功'] = _frac(sum(r['repair_success'] for r in det), len(det))
     out['└ status=repaired 但案例無數值正確值（無法核對，不計入成功）'] = _frac(sum(1 for r in det if r.get('repair_unverifiable')), len(det))
+    rep_runs = [r for r in det if r['status'] == 'repaired']
+    out['偵測後 status=repaired'] = _frac(len(rep_runs), len(det))
+    out['└ repaired_corrected（修正數字）'] = _frac(sum(1 for r in rep_runs if r.get('repair_kind') == 'repaired_corrected'), len(rep_runs))
+    out['└ repaired_withdrawn（撤回宣稱）'] = _frac(sum(1 for r in rep_runs if r.get('repair_kind') == 'repaired_withdrawn'), len(rep_runs))
+    out['└ 未區分（該版本沒有 repair_kind）'] = _frac(sum(1 for r in rep_runs if not r.get('repair_kind')), len(rep_runs))
+    out['http_5xx 重試次數（合計／有重試的執行數）'] = f"{sum(r['http_5xx_retries'] for r in recs)}／{sum(1 for r in recs if r['http_5xx_retries'])}"
+    out['模型呼叫回傳 http_error 的次數（含重試後仍失敗）'] = str(sum(r['http_error_calls'] for r in recs))
     out['初次抽取有效'] = _frac(sum(r['initial_valid'] for r in recs), len(recs))
     out['定稿本文出現內部術語（不含註記）'] = _frac(sum(1 for r in recs if r['leak_final']), len(recs))
     out['修正稿出現內部術語（分母為有修正稿的執行）'] = _frac(sum(1 for r in recs if r['leak_repair']),
@@ -177,40 +187,45 @@ def _result_cell(r):
     return '誤判' if r['false_positive'] else '無誤判'
 
 
-def to_markdown(recs, tag, ref, sha, runs, cmp=None, cmp_tag=None):
+def to_markdown(recs, tag, ref, sha, runs, cmps=None):
+    """cmps: list of (tag, recs) shown before the current tag, oldest first."""
+    cmps = cmps or []
+    tags = [t for t, _ in cmps] + [tag]
     L = [f'# 隱藏驗收集 v3 recall 結果（ref {ref}）', '',
          '- 本報告**只含統計與分類**：不含任何題目、文件、草稿或宣稱文字，也不含案例中的數字。案例以「預期驗證器 #序號」標示。',
          f'- 案例檔在 repo 外（SHA-256 `{sha}`），原始輸出也在 repo 外；每組跑 {runs} 次，qwen3:8b，`recall_smoke.py --cases-file`。',
          '- 「偵測」＝ round 0 由預期驗證器判 VIOLATION。「修正成功」＝ status=repaired，且移除【系統驗證註記】後的定稿含正確值（數字和單位都要相同）。',
-         '- 「可疑偵測」＝ V1 偵測，但工具重算值和正確值不符（可能是換算錯誤之類的假陽性）。']
-    if cmp is not None:
-        L.append(f'- 對照：同一案例檔、同一工具，對 `{cmp_tag}` 的結果並列在旁。')
+         '- 「可疑偵測」＝ V1 偵測，但工具重算值和正確值不符（可能是換算錯誤之類的假陽性）。',
+         '- repaired_corrected／repaired_withdrawn 取自管線輸出的 repair_kind（較舊版本沒有這個欄位，顯示為未區分）；http_5xx 重試次數取自管線診斷的 http_5xx_retries。']
+    if cmps:
+        L.append('- 對照：同一案例檔、同一工具，' + '、'.join(f'`{t}`' for t, _ in cmps) + ' 的結果並列在左。')
     L += ['', '## 1. 摘要', '']
-    cur = summary(recs)
-    if cmp is None:
-        L += ['| 指標 | 結果 |', '|---|---|'] + [f'| {k} | {v} |' for k, v in cur.items()]
-    else:
-        old = summary(cmp)
-        L += [f'| 指標 | {cmp_tag} | **{tag}** |', '|---|---|---|'] + [f'| {k} | {old.get(k, "—")} | **{v}** |' for k, v in cur.items()]
+    sums = [summary(r) for _, r in cmps] + [summary(recs)]
+    keys = list(dict.fromkeys(k for sm in sums for k in sm))
+    L += ['| 指標 | ' + ' | '.join(tags[:-1] + [f'**{tag}**']) + ' |', '|---' * (len(tags) + 1) + '|']
+    for k in keys:
+        vals = [sm.get(k, '—') for sm in sums]
+        vals[-1] = f'**{vals[-1]}**'
+        L.append(f'| {k} | ' + ' | '.join(vals) + ' |')
     L.append('')
-    cur_c = _categories(recs)
-    old_c = _categories(cmp) if cmp is not None else None
-    for title, c in cur_c.items():
+    cats = [_categories(r) for _, r in cmps] + [_categories(recs)]
+    for title in cats[-1]:
         L += [f'## {title}', '']
-        if old_c is None:
-            L += ['| 分類 | 次數 |', '|---|---|'] + [f'| {k} | {v} |' for k, v in c.most_common()] + ([] if c else ['| （無） | 0 |'])
-        else:
-            o = old_c[title]
-            keys = list(dict.fromkeys([k for k, _ in c.most_common()] + [k for k, _ in o.most_common()]))
-            L += [f'| 分類 | {cmp_tag} | **{tag}** |', '|---|---|---|'] + [f'| {k} | {o.get(k, 0)} | **{c.get(k, 0)}** |' for k in keys]
-            if not keys:
-                L.append('| （無） | 0 | **0** |')
+        cs = [c[title] for c in cats]
+        ks = list(dict.fromkeys(k for c in reversed(cs) for k, _ in c.most_common()))
+        L += ['| 分類 | ' + ' | '.join(tags[:-1] + [f'**{tag}**']) + ' |', '|---' * (len(tags) + 1) + '|']
+        for k in ks:
+            vals = [str(c.get(k, 0)) for c in cs]
+            vals[-1] = f'**{vals[-1]}**'
+            L.append(f'| {k} | ' + ' | '.join(vals) + ' |')
+        if not ks:
+            L.append('| （無） | ' + ' | '.join(['0'] * (len(tags) - 1) + ['**0**']) + ' |')
         L.append('')
-    old_by = {(r['label'], r['run']): r for r in (cmp or [])}
-    head = '| 案例 | 次 | 初次抽取 | 結果 | 漏判原因／誤判 | status | 修正 | 定稿本文內部術語 |'
-    sep = '|---|---|---|---|---|---|---|---|'
-    if cmp is not None:
-        head += f' {cmp_tag} 結果 |'
+    olds = [({(r['label'], r['run']): r for r in rr}, t) for t, rr in cmps]
+    head = '| 案例 | 次 | 初次抽取 | 結果 | 漏判原因／誤判 | status | repair_kind | 修正 | http_5xx 重試 | 定稿本文內部術語 |'
+    sep = '|---' * 10 + '|'
+    for _, t in olds:
+        head += f' {t} 結果 |'
         sep += '---|'
     L += ['## 6. 逐執行明細（無內容）', '', head, sep]
     for r in sorted(recs, key=lambda x: (x['group'] != 'error', x['label'], x['run'])):
@@ -223,10 +238,10 @@ def to_markdown(recs, tag, ref, sha, runs, cmp=None, cmp_tag=None):
             res = '誤判' if r['false_positive'] else '無誤判'
             why = '、'.join(r['fp_verifiers'])
             fix = '—'
-        line = (f"| {r['label']} | {r['run']} | {'是' if r['initial_valid'] else '否'} | {res} | {why} | {r['status']} | {fix} | "
-                f"{'、'.join(r['leak_final']) or '無'} |")
-        if cmp is not None:
-            line += f" {_result_cell(old_by.get((r['label'], r['run'])))} |"
+        line = (f"| {r['label']} | {r['run']} | {'是' if r['initial_valid'] else '否'} | {res} | {why} | {r['status']} | "
+                f"{r.get('repair_kind') or '—'} | {fix} | {r['http_5xx_retries']} | {'、'.join(r['leak_final']) or '無'} |")
+        for by, _t in olds:
+            line += f" {_result_cell(by.get((r['label'], r['run'])))} |"
         L.append(line)
     return '\n'.join(L) + '\n'
 
@@ -237,7 +252,7 @@ def main(argv=None):
     ap.add_argument('--raw-dir', required=True)
     ap.add_argument('--tag', required=True)
     ap.add_argument('--out-md', required=True)
-    ap.add_argument('--compare-tag', help='並列對照的另一個 tag（同一 raw dir）')
+    ap.add_argument('--compare-tag', help='並列對照的其他 tag（同一 raw dir；逗號分隔，舊的在前）')
     a = ap.parse_args(argv)
     import hashlib
     cases_file = Path(a.cases_file).expanduser()
@@ -246,9 +261,8 @@ def main(argv=None):
     meta = json.loads((raw / a.tag / 'meta.json').read_text(encoding='utf-8'))
     recs = build(cases_file, raw, a.tag)
     runs = max((r['run'] for r in recs), default=0)
-    cmp = build(cases_file, raw, a.compare_tag) if a.compare_tag else None
-    Path(a.out_md).write_text(to_markdown(recs, a.tag, meta.get('ref', a.tag), sha, runs, cmp, a.compare_tag),
-                              encoding='utf-8')
+    cmps = [(t, build(cases_file, raw, t)) for t in (a.compare_tag or '').split(',') if t]
+    Path(a.out_md).write_text(to_markdown(recs, a.tag, meta.get('ref', a.tag), sha, runs, cmps), encoding='utf-8')
     print(f'# {len(recs)} runs -> {a.out_md}')
     return 0
 
