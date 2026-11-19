@@ -142,3 +142,20 @@ ADVICE_BUDGET_SECONDS = 420
 #: SMOKE_2b.md) and stops immediately into the downgrade path with status
 #: 'budget_exceeded' and stop_reason 'insufficient_budget_for_next_call'.
 ADVICE_MIN_CALL_SECONDS = 60
+#: Package 8 fix (consultant item 1, hidden v3 set's 5 real HTTP 500s --
+#: all on a repair round's targeted re-extraction, which adds a
+#: claim_followups[] section on top of the usual extraction prompt):
+#: Ollama's own per-request `num_ctx` for every advice-verify pipeline
+#: call (extraction, its json_parse retry, and repair), generous enough
+#: that a longer targeted-confirmation prompt is never silently truncated
+#: or pushed past the model's default context window -- a plausible
+#: contributor to a model-side 500 this project cannot otherwise
+#: diagnose from the client side. Never applied to any OTHER call
+#: (_generic_free_form_reply()'s own draft/reply calls keep Ollama's
+#: default), so this cannot change behavior anywhere outside the
+#: RS_ADVICE_VERIFY-gated pipeline.
+ADVICE_OLLAMA_NUM_CTX = 8192
+#: Package 8 fix: one backoff retry when Ollama itself returns a 5xx
+#: (its own transient/server-side failure, distinct from this project's
+#: timeout/connection-error paths) -- see app/chat.py's do_call().
+ADVICE_HTTP_5XX_RETRY_BACKOFF_SECONDS = 2.0

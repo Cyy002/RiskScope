@@ -1214,6 +1214,7 @@ def verify_v1_calculations(option, ldg, draft_text=''):
                              'recomputed_canonical_value': str(check['recomputed_canonical']),
                              'claimed_canonical_value': str(check['claimed_canonical']), 'dimension': check['dimension'],
                              'arithmetic_consistent': False, 'inputs_grounded': False, 'draft_support': True,
+                             'original_draft_quote': calc.get('result_draft_quote'),
                              'human_summary': (f"有一個計算的正確結果應為 {check['recomputed_display']}{calc.get('unit') or ''}，"
                                                 f"回覆寫成了 {claimed}{calc.get('result_unit') or ''}，請改成正確的數字。")}]
                 results.append(_record('V1', option_id, claim, 'VIOLATION', None, evidence, match_key=match_key))
@@ -1285,6 +1286,7 @@ def verify_v1_calculations(option, ldg, draft_text=''):
             continue
         if _draft_supports(draft_text, calc.get('result_draft_quote'), claimed):
             diff_evidence[-1]['draft_support'] = True
+            diff_evidence[-1]['original_draft_quote'] = calc.get('result_draft_quote')
             diff_evidence[-1]['human_summary'] = (f"有一個計算的正確結果應為 {recomputed_display}{calc.get('unit') or ''}，"
                                                    f"回覆寫成了 {claimed}{calc.get('result_unit') or ''}，請改成正確的數字。")
             results.append(_record('V1', option_id, claim, 'VIOLATION', None, diff_evidence, match_key=match_key))
@@ -1489,7 +1491,9 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text='')
             human_summary = (f"「{left_text}」與「{right_text}」的大小關係其實跟回覆寫的相反，請把對應的結論改成正確的大小關係。"
                               if left_text and right_text else '有一個數字比較的結論與正確答案不一致，請重新檢查並修正。')
             results.append(_record('V2', option.get('id'), claim, 'VIOLATION', None,
-                                    evidence + [{'human_summary': human_summary}], match_key=match_key))
+                                    evidence + [{'human_summary': human_summary, 'original_draft_quote': comp.get('draft_quote'),
+                                                 'left_text': left_text, 'right_text': right_text, 'op': op}],
+                                    match_key=match_key))
         else:
             results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
                                     evidence + [{'draft_support': False}], match_key=match_key))
@@ -2200,6 +2204,135 @@ def verify_advice_with_followups(extraction, question, documents, draft_text, pe
             if outcome:
                 resolutions[i] = outcome
     return verify_result, resolutions
+
+
+#: Package 8 fix (consultant item 2, hidden v3's dominant remaining
+#: repair-failure mode "重新抽取漏掉該宣稱"): reverse of `_CHINESE_OP_WORDS`
+#: (symbol -> every word mapping to it) plus the opposite SYMBOL itself,
+#: used by text_check_resolves_claim()'s V2 branch to look for the
+#: OPPOSITE relation's wording directly in the repaired draft's own text.
+_WORDS_BY_OP_SYMBOL = {}
+for _word, _sym in _CHINESE_OP_WORDS.items():
+    _WORDS_BY_OP_SYMBOL.setdefault(_sym, set()).add(_word)
+_OPPOSITE_OP_SYMBOL = {'<': '>', '>': '<', '<=': '>=', '>=': '<=', '≤': '≥', '≥': '≤'}
+
+
+def _clause_around_substring(text, substring):
+    """Returns the delimiter-bounded clause of `text` containing the
+    first literal occurrence of `substring`, or None if not found.
+    Reuses `_CLAUSE_DELIM_CHARS` (already defined for V3's clause
+    analysis) -- never a new delimiter set."""
+    if not substring:
+        return None
+    idx = text.find(substring)
+    if idx == -1:
+        return None
+    start = max((text.rfind(d, 0, idx) for d in _CLAUSE_DELIM_CHARS), default=-1) + 1
+    ends = [i for i in (text.find(d, idx) for d in _CLAUSE_DELIM_CHARS) if i != -1]
+    end = min(ends) if ends else len(text)
+    return text[start:end]
+
+
+def _v1_text_check(claim, new_draft_text):
+    wrong_value = wrong_unit = correct_value = correct_unit = original_quote = None
+    for ev in claim.get('evidence') or []:
+        if not isinstance(ev, dict):
+            continue
+        if wrong_value is None and 'claimed_value' in ev:
+            wrong_value, wrong_unit = ev.get('claimed_value'), ev.get('claimed_unit')
+        if correct_value is None and 'recomputed_value' in ev:
+            correct_value, correct_unit = ev.get('recomputed_value'), ev.get('recomputed_unit')
+        if original_quote is None and isinstance(ev.get('original_draft_quote'), str):
+            original_quote = ev['original_draft_quote']
+    if correct_value is None or not original_quote:
+        return False, None
+    norm_draft = _normalize_for_match(new_draft_text)
+    norm_correct = _normalize_for_match(f"{correct_value}{correct_unit or ''}")
+    if not norm_correct or norm_correct not in norm_draft:
+        return False, None
+    if wrong_value is not None:
+        norm_wrong = _normalize_for_match(f"{wrong_value}{wrong_unit or ''}")
+        if norm_wrong and norm_wrong in norm_draft:
+            return False, None  # the wrong value is STILL present -- not resolved
+    # "same clause as a keyword from the original quote" -- the quote
+    # text immediately BEFORE the wrong number (never the number itself),
+    # which a minimal "only fix the flagged number" edit (the realistic
+    # 漏項 scenario this is meant to catch) leaves untouched even when the
+    # rest of the sentence is rephrased.
+    norm_quote = _normalize_for_match(original_quote)
+    norm_wrong = _normalize_for_match(str(wrong_value)) if wrong_value is not None else ''
+    keyword = norm_quote.split(norm_wrong, 1)[0] if norm_wrong and norm_wrong in norm_quote else norm_quote
+    keyword = re.sub(r'\d+(\.\d+)?', '', keyword).strip()
+    if len(keyword) < 3:  # too little residual context to trust as a real keyword
+        return False, None
+    clause = _clause_around_substring(norm_draft, norm_correct)
+    if clause is None or keyword not in clause:
+        return False, None
+    return True, original_quote
+
+
+def _v2_text_check(claim, new_draft_text):
+    original_quote = left_text = right_text = op = None
+    for ev in claim.get('evidence') or []:
+        if not isinstance(ev, dict):
+            continue
+        if original_quote is None and isinstance(ev.get('original_draft_quote'), str):
+            original_quote = ev['original_draft_quote']
+            left_text, right_text, op = ev.get('left_text'), ev.get('right_text'), ev.get('op')
+    if not original_quote or not left_text or not right_text:
+        return False, None
+    norm_draft = _normalize_for_match(new_draft_text)
+    norm_quote = _normalize_for_match(original_quote)
+    if norm_quote and norm_quote in norm_draft:
+        return False, None  # the original (wrong) sentence is STILL there -- not resolved
+    opposite_symbol = _OPPOSITE_OP_SYMBOL.get(_normalize_op(op))
+    if not opposite_symbol:
+        return False, None
+    opposite_words = set(_WORDS_BY_OP_SYMBOL.get(opposite_symbol, set())) | {opposite_symbol}
+    norm_left, norm_right = _normalize_for_match(left_text), _normalize_for_match(right_text)
+    # Find a clause containing BOTH original values plus an opposite-polarity word.
+    idx = 0
+    while True:
+        idx = norm_draft.find(norm_left, idx)
+        if idx == -1:
+            break
+        start = max((norm_draft.rfind(d, 0, idx) for d in _CLAUSE_DELIM_CHARS), default=-1) + 1
+        ends = [i for i in (norm_draft.find(d, idx) for d in _CLAUSE_DELIM_CHARS) if i != -1]
+        end = min(ends) if ends else len(norm_draft)
+        clause = norm_draft[start:end]
+        if norm_right in clause and any(w in clause for w in opposite_words):
+            return True, original_quote
+        idx += 1
+    return False, None
+
+
+def text_check_resolves_claim(claim, new_draft_text):
+    """Package 8 fix (consultant item 2, hidden v3 set's dominant
+    remaining repair-failure mode "重新抽取漏掉該宣稱"): a deterministic,
+    EXTRACTION-INDEPENDENT last resort for V1/V2 claims only -- looks
+    directly at the repaired draft's own TEXT (never a model call, never
+    re-extracts). V1: resolves when the originally-claimed WRONG value+
+    unit no longer appears anywhere in the new draft, the tool's own
+    correct value+unit DOES appear, and it appears in the same clause as
+    a keyword taken from the claim's own original quote (so a correct
+    number appearing in a totally unrelated sentence is never credited).
+    V2: resolves when the original (wrong) comparison sentence is gone
+    AND an opposite-polarity comparison word appears in the same clause
+    as both original quantities. Returns (True, evidence_quote) or
+    (False, None) -- False is the conservative default (R4 unweakened):
+    an empty/excepted/timed-out round, or a wrong value that simply
+    vanished WITHOUT the correct value/opposite relation appearing in
+    the same context, never resolves. V3/V4 are not supported here (V3
+    already has its own extraction-fidelity fix; V4's claim is a whole
+    task graph, not a single value)."""
+    if not isinstance(new_draft_text, str) or not new_draft_text:
+        return False, None
+    verifier = claim.get('verifier')
+    if verifier == 'V1':
+        return _v1_text_check(claim, new_draft_text)
+    if verifier == 'V2':
+        return _v2_text_check(claim, new_draft_text)
+    return False, None
 
 
 def summarize(results):

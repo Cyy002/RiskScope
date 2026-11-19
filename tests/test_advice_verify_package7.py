@@ -76,7 +76,7 @@ X = E(calculations=[_calc('29', '總成本約為29萬元')])
 def scripted(extractions, repairs, free_form=D, log=None):
     state = {'e': 0, 'r': 0}
 
-    def fake(prompt, timeout=30, keep_alive='10m'):
+    def fake(prompt, timeout=30, keep_alive='10m', options=None):
         if log is not None:
             log.append(prompt)
         if _USER_SUPPLIED in prompt:

@@ -83,7 +83,7 @@ FIXED = E(calculations=[_calc('27', '總成本應為27萬元')])
 def scripted(extractions, repairs, free_form=D, log=None):
     state = {'e': 0, 'r': 0}
 
-    def fake(prompt, timeout=30, keep_alive='10m'):
+    def fake(prompt, timeout=30, keep_alive='10m', options=None):
         if log is not None:
             log.append(prompt)
         if _USER_SUPPLIED in prompt:
@@ -160,12 +160,12 @@ def test_repair_prompt_v2_never_passes_raw_binding_status_to_the_model(monkeypat
 # 3. A leaked repair round is never adopted.
 # ---------------------------------------------------------------------------
 def test_leaked_repair_round_is_not_adopted_and_falls_through_to_downgraded(monkeypatch):
-    """The 【系統驗證註記】 block itself is a program-generated, deliberately
-    technical disclaimer (unchanged by this package -- see app/chat.py's
-    _advice_verify_evidence_text()) and is ALLOWED to show binding status/
-    recomputed-vs-claimed values; what must never happen is the MODEL's
-    own leaked repair TEXT (repair1.txt, with its "方案 default 的計算"
-    phrasing and embedded issue strings) being adopted as the draft body."""
+    """The 【系統驗證註記】 block itself is a program-generated disclaimer
+    (as of package 8, rendered in plain user-readable Chinese, see
+    app/chat.py's _advice_verify_user_readable_summary()); what must
+    never happen regardless is the MODEL's own leaked repair TEXT
+    (repair1.txt, with its "方案 default 的計算" phrasing and embedded
+    issue strings) being adopted as the draft body."""
     out = run_pipeline(monkeypatch, [X], [_REAL_RC1_REPAIR1])
     assert out['status'] == 'downgraded'
     assert out['final_candidate'] == 'original'

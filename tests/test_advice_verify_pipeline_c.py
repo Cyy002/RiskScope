@@ -75,7 +75,7 @@ def scripted(extractions, repairs, free_form=D, log=None, on_extract=None):
     strings, or None (call failure)."""
     st = {'e': 0, 'r': 0}
 
-    def fake(prompt, timeout=30, keep_alive='10m'):
+    def fake(prompt, timeout=30, keep_alive='10m', options=None):
         if log is not None:
             log.append((prompt[:40], timeout))
         if _USER_SUPPLIED in prompt:

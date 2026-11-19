@@ -172,7 +172,7 @@ _EXTRACT_USER_SUPPLIED_MARKER = '只負責從使用者訊息'
 
 
 def _fake_ollama(draft, extraction_raw):
-    def fake(prompt, timeout=30, keep_alive='10m'):
+    def fake(prompt, timeout=30, keep_alive='10m', options=None):
         if _EXTRACT_USER_SUPPLIED_MARKER in prompt:
             return '{}', {'status': 'success', 'elapsed_seconds': 0.01}
         if _ADVICE_EXTRACTION_MARKER in prompt:
