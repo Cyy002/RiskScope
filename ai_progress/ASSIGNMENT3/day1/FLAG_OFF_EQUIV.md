@@ -1,7 +1,7 @@
 # Flag-off 等價證明（Assignment 3；head = HEAD）
 
 - base：`822b9f9` = `822b9f96ca0681ec95a2300adc7337f6061f657f`（advice-verify 尚未接入 chat.py）
-- head：`HEAD` = `f7fac33b17787d24882c04c4b147626644a52a87`
+- head：`HEAD` = `b0c0758e0ecf3603a80b81f4802a6e12da75e5b2`
 - 方法：兩個 ref 以 `git archive` 匯出到暫存目錄，各自在獨立 Python 程序中、RS_ADVICE_VERIFY 關閉、同一個腳本化假 call_ollama（chat.call_ollama 與 llm_client.call_ollama 皆替換）下，經 HTTP API 執行 chat_turn。
 - 比對：HTTP 回應全文、資料庫 analyses.result_json 全文、送給模型的 prompt 序列（逐筆 SHA-256）；只忽略 analysis_id、session.id 與時間戳類鍵（*_at 等）。
 - 題數：6（其中 2 輪共用同一 session，測試跨輪狀態）；全部為通用合成題。
