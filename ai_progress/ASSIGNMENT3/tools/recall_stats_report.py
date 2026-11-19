@@ -84,7 +84,17 @@ def _repair_failure_category(trace, status, stop_reason, extraction_failure=None
     return '其他'
 
 
-def build(cases_file, raw_dir, tag):
+def _quantile(values, q):
+    xs = sorted(values)
+    if not xs:
+        return None
+    pos = (len(xs) - 1) * q
+    lo = int(pos)
+    hi = min(lo + 1, len(xs) - 1)
+    return xs[lo] + (xs[hi] - xs[lo]) * (pos - lo)
+
+
+def build(cases_file, raw_dir, tag, show_ids=False):
     cases = rs.load_cases(cases_file)
     by_id = {c['id']: c for c in cases}
     rows = [r for r in rs.collect(cases, raw_dir) if r['tag'] == tag and not r.get('missing')]
@@ -92,7 +102,7 @@ def build(cases_file, raw_dir, tag):
     for c in cases:
         v = c['expected']['verifier'] or '控制'
         counter[v] += 1
-        labels[c['id']] = f'{v} #{counter[v]}'
+        labels[c['id']] = c['id'] if show_ids else f'{v} #{counter[v]}'
     out = []
     for r in rows:
         case = by_id[r['case']]
@@ -105,6 +115,7 @@ def build(cases_file, raw_dir, tag):
                'repair_kind': oc.get('repair_kind') if oc.get('status') == 'repaired' else None,
                'http_5xx_retries': int(oc.get('http_5xx_retries') or 0),
                'http_error_calls': sum(1 for c in res.get('calls', []) if c.get('status') == 'http_error'),
+               'expected_verifier': case['expected']['verifier'], 'wall_s': res.get('wall_s'),
                'initial_valid': r['initial_valid'], 'leak_final': leaked_terms(body),
                'leak_repair': sorted({t for f in repairs for t in leaked_terms(f.read_text(encoding='utf-8'))}),
                'n_repair_drafts': len(repairs)}
@@ -123,6 +134,8 @@ def build(cases_file, raw_dir, tag):
                 success = oc.get('status') == 'repaired' and verifiable and any(
                     rt.value_present(v, body) for v in exp.get('correct_values') or [])
                 rec['repair_success'] = success
+                rec['corrected_without_value'] = (oc.get('status') == 'repaired' and oc.get('repair_kind') == 'repaired_corrected'
+                                                  and verifiable and not success)
                 rec['repair_failure'] = None if (success or rec['repair_unverifiable']) else _repair_failure_category(
                     tr, oc.get('status'), oc.get('stop_reason'), oc.get('extraction_failure'))
         else:
@@ -142,7 +155,7 @@ def summary(recs):
     det = [r for r in err if r['detected']]
     out = {'偵測率（預期驗證器）': _frac(len(det), len(err))}
     for v in ('V1', 'V2', 'V3', 'V4'):
-        e = [r for r in err if r['label'].startswith(v)]
+        e = [r for r in err if r['expected_verifier'] == v]
         out[f'└ {v}'] = _frac(sum(r['detected'] for r in e), len(e))
     out['可疑偵測（V1 重算值≠正確值）'] = _frac(sum(1 for r in det if r.get('suspicious')), len(det))
     out['控制組誤判'] = _frac(sum(r['false_positive'] for r in ctl), len(ctl))
@@ -151,8 +164,16 @@ def summary(recs):
     rep_runs = [r for r in det if r['status'] == 'repaired']
     out['偵測後 status=repaired'] = _frac(len(rep_runs), len(det))
     out['└ repaired_corrected（修正數字）'] = _frac(sum(1 for r in rep_runs if r.get('repair_kind') == 'repaired_corrected'), len(rep_runs))
+    out['└ repaired_text_check（文字檢查解除，另列）'] = _frac(sum(1 for r in rep_runs if r.get('repair_kind') == 'repaired_text_check'), len(rep_runs))
     out['└ repaired_withdrawn（撤回宣稱）'] = _frac(sum(1 for r in rep_runs if r.get('repair_kind') == 'repaired_withdrawn'), len(rep_runs))
     out['└ 未區分（該版本沒有 repair_kind）'] = _frac(sum(1 for r in rep_runs if not r.get('repair_kind')), len(rep_runs))
+    n_corr = sum(1 for r in rep_runs if r.get('repair_kind') == 'repaired_corrected')
+    out['repaired_corrected 但最終文字不含正確值'] = _frac(sum(1 for r in rep_runs if r.get('corrected_without_value')), n_corr)
+    st = Counter(r['status'] for r in recs)
+    out['status 分布（全部執行）'] = '、'.join(f'{k} {v}' for k, v in sorted(st.items(), key=lambda x: (-x[1], str(x[0]))))
+    walls = [r['wall_s'] for r in recs if r.get('wall_s') is not None]
+    med, p90 = _quantile(walls, 0.5), _quantile(walls, 0.9)
+    out['每次執行耗時 中位數／p90（秒）'] = f'{med:.1f}／{p90:.1f}' if walls else '—'
     out['http_5xx 重試次數（合計／有重試的執行數）'] = f"{sum(r['http_5xx_retries'] for r in recs)}／{sum(1 for r in recs if r['http_5xx_retries'])}"
     out['模型呼叫回傳 http_error 的次數（含重試後仍失敗）'] = str(sum(r['http_error_calls'] for r in recs))
     out['初次抽取有效'] = _frac(sum(r['initial_valid'] for r in recs), len(recs))
@@ -187,13 +208,18 @@ def _result_cell(r):
     return '誤判' if r['false_positive'] else '無誤判'
 
 
-def to_markdown(recs, tag, ref, sha, runs, cmps=None):
+def to_markdown(recs, tag, ref, sha, runs, cmps=None, title=None, public=False):
     """cmps: list of (tag, recs) shown before the current tag, oldest first."""
     cmps = cmps or []
     tags = [t for t, _ in cmps] + [tag]
-    L = [f'# 隱藏驗收集 v3 recall 結果（ref {ref}）', '',
-         '- 本報告**只含統計與分類**：不含任何題目、文件、草稿或宣稱文字，也不含案例中的數字。案例以「預期驗證器 #序號」標示。',
-         f'- 案例檔在 repo 外（SHA-256 `{sha}`），原始輸出也在 repo 外；每組跑 {runs} 次，qwen3:8b，`recall_smoke.py --cases-file`。',
+    if public:
+        head = [title or f'# recall 結果（ref {ref}）', '',
+                f'- 公開案例集（A 已看過），逐例列出案例 id；案例檔 SHA-256 `{sha}`；每組跑 {runs} 次，qwen3:8b，`recall_smoke.py`。']
+    else:
+        head = [title or f'# 隱藏驗收集 v3 recall 結果（ref {ref}）', '',
+                '- 本報告**只含統計與分類**：不含任何題目、文件、草稿或宣稱文字，也不含案例中的數字。案例以「預期驗證器 #序號」標示。',
+                f'- 案例檔在 repo 外（SHA-256 `{sha}`），原始輸出也在 repo 外；每組跑 {runs} 次，qwen3:8b，`recall_smoke.py --cases-file`。']
+    L = head + [
          '- 「偵測」＝ round 0 由預期驗證器判 VIOLATION。「修正成功」＝ status=repaired，且移除【系統驗證註記】後的定稿含正確值（數字和單位都要相同）。',
          '- 「可疑偵測」＝ V1 偵測，但工具重算值和正確值不符（可能是換算錯誤之類的假陽性）。',
          '- repaired_corrected／repaired_withdrawn 取自管線輸出的 repair_kind（較舊版本沒有這個欄位，顯示為未區分）；http_5xx 重試次數取自管線診斷的 http_5xx_retries。']
@@ -253,16 +279,23 @@ def main(argv=None):
     ap.add_argument('--tag', required=True)
     ap.add_argument('--out-md', required=True)
     ap.add_argument('--compare-tag', help='並列對照的其他 tag（同一 raw dir；逗號分隔，舊的在前）')
+    ap.add_argument('--compare-raw', action='append', default=[], help='TAG=RAW_DIR：從其他 raw dir 讀對照 tag（可重複）')
+    ap.add_argument('--show-ids', action='store_true', help='逐例列出案例 id（只用於公開案例集）')
+    ap.add_argument('--title', help='報告標題')
     a = ap.parse_args(argv)
     import hashlib
     cases_file = Path(a.cases_file).expanduser()
     raw = Path(a.raw_dir).expanduser()
     sha = hashlib.sha256(cases_file.read_bytes()).hexdigest()
     meta = json.loads((raw / a.tag / 'meta.json').read_text(encoding='utf-8'))
-    recs = build(cases_file, raw, a.tag)
+    recs = build(cases_file, raw, a.tag, a.show_ids)
     runs = max((r['run'] for r in recs), default=0)
-    cmps = [(t, build(cases_file, raw, t)) for t in (a.compare_tag or '').split(',') if t]
-    Path(a.out_md).write_text(to_markdown(recs, a.tag, meta.get('ref', a.tag), sha, runs, cmps), encoding='utf-8')
+    cmps = [(t, build(cases_file, raw, t, a.show_ids)) for t in (a.compare_tag or '').split(',') if t]
+    for spec in a.compare_raw:
+        t, d = spec.split('=', 1)
+        cmps.append((t, build(cases_file, Path(d).expanduser(), t.split('@')[0], a.show_ids)))
+    Path(a.out_md).write_text(to_markdown(recs, a.tag, meta.get('ref', a.tag), sha, runs, cmps, a.title, a.show_ids),
+                              encoding='utf-8')
     print(f'# {len(recs)} runs -> {a.out_md}')
     return 0
 
