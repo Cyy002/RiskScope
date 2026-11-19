@@ -1853,6 +1853,8 @@ def _advice_verify_diag_fields(outcome, include_raw):
         fields['repair_internal_leak_rounds'] = list(outcome['repair_internal_leak_rounds'])
     if outcome.get('http_5xx_retries'):
         fields['http_5xx_retries'] = outcome['http_5xx_retries']
+    if outcome.get('http_5xx_events'):
+        fields['http_5xx_events'] = list(outcome['http_5xx_events'])[:_ADVICE_DIAG_MAX_ITEMS]
     if outcome.get('repair_kind'):
         fields['repair_kind'] = outcome['repair_kind']
     if outcome.get('resolved_by_text_check'):
@@ -1976,6 +1978,69 @@ def _advice_verify_select_candidate(candidates):
     return best_i if best_i is not None else 0
 
 
+def _advice_verify_ollama_ps_snapshot():
+    """Best-effort probe of Ollama's own /api/ps for config.OLLAMA_MODEL --
+    never raises (diagnostics must never break the turn). Returns None if
+    the probe itself fails (Ollama unreachable, unexpected shape, etc);
+    otherwise {'loaded': bool, 'context_length': int|None}. A model
+    absent from /api/ps while this project just sent it a request
+    strongly suggests it is mid-(re)load (package 9, consultant item 4)."""
+    try:
+        import httpx
+        r = httpx.get(config.local_ollama_url() + '/api/ps', timeout=5)
+        r.raise_for_status()
+        for m in r.json().get('models', []):
+            if m.get('model') == config.OLLAMA_MODEL or m.get('name') == config.OLLAMA_MODEL:
+                return {'loaded': True, 'context_length': m.get('context_length')}
+        return {'loaded': False, 'context_length': None}
+    except Exception:  # noqa: BLE001 -- diagnostics must never break the turn
+        return None
+
+
+def _advice_verify_5xx_event(prompt):
+    """Package 9 fix (consultant item 4): per-5xx diagnostic -- prompt
+    length and whether Ollama's own /api/ps shows a reload in progress
+    (model not currently loaded, or loaded at a DIFFERENT context_length
+    than this pipeline's own config.ADVICE_OLLAMA_NUM_CTX) at the moment
+    of the failure."""
+    snapshot = _advice_verify_ollama_ps_snapshot()
+    reload_likely = None
+    if snapshot is not None:
+        reload_likely = (not snapshot['loaded']) or (
+            config.ADVICE_OLLAMA_NUM_CTX and snapshot['context_length'] != config.ADVICE_OLLAMA_NUM_CTX)
+    return {'prompt_chars': len(prompt), 'ollama_ps': snapshot, 'reload_likely': reload_likely}
+
+
+def _advice_verify_reverify_text_check_resolutions(state, final_text):
+    """Package 9 fix (consultant item 3, hidden v3 set: "status=repaired
+    但定稿不含正確值" rose to 2/13, both via resolved_by_text_check; a
+    manual check on the actual drafts found one where the correct
+    converted value was simply never written, and one where only the
+    flagged sentence was deleted while the wrong conclusion stayed
+    elsewhere in the text): text_check_resolves_claim() is checked
+    against the CANDIDATE text at the moment a round resolves a claim,
+    but only the text that ends up being the pipeline's FINAL adopted
+    text matters for a 'repaired_corrected' claim. This re-runs the same
+    deterministic check one more time against `final_text` for every
+    claim currently resolved via text_check; any that no longer holds is
+    pushed back into `unresolved` (R4 is never weakened: a stale/
+    incorrect resolution is corrected back to unresolved, never the
+    reverse). Returns True iff every text_check resolution still holds
+    (safe to treat as 'repaired')."""
+    claims = state.get('text_check_resolved_claims') or {}
+    all_hold = True
+    for key, claim in list(claims.items()):
+        if state['resolution_kind'].get(key) != 'text_check':
+            continue  # superseded by a later, stronger resolution avenue
+        ok, _ = advice_verify.text_check_resolves_claim(claim, final_text)
+        if not ok:
+            state['unresolved'][key] = claim
+            state['resolution_kind'].pop(key, None)
+            claims.pop(key, None)
+            all_hold = False
+    return all_hold
+
+
 def _advice_verify_call_with_hard_deadline(prompt, timeout_s):
     """Package 7 (R8): runs call_ollama in a daemon thread and waits at
     most `timeout_s` (join). HTTPX's `timeout` is per network operation, so
@@ -1993,8 +2058,14 @@ def _advice_verify_call_with_hard_deadline(prompt, timeout_s):
             # Package 8 fix (consultant item 1): a generous num_ctx for
             # every advice-verify pipeline call, never the default-
             # context-window call_ollama() every OTHER caller still gets.
-            box['value'] = call_ollama(prompt, timeout=max(timeout_s, 0.001),
-                                        options={'num_ctx': config.ADVICE_OLLAMA_NUM_CTX})
+            # Package 9 fix (consultant item 1): config.ADVICE_OLLAMA_NUM_CTX
+            # may be None, meaning "send no options at all" -- the same
+            # request shape _generic_free_form_reply()'s draft call makes,
+            # which avoids forcing Ollama to reload the model to a
+            # different context size between the draft and pipeline calls
+            # (see day1/NUM_CTX_STUDY.md).
+            options = {'num_ctx': config.ADVICE_OLLAMA_NUM_CTX} if config.ADVICE_OLLAMA_NUM_CTX else None
+            box['value'] = call_ollama(prompt, timeout=max(timeout_s, 0.001), options=options)
         except BaseException as exc:  # noqa: BLE001 -- re-raised in the caller
             box['error'] = exc
 
@@ -2063,7 +2134,7 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
     # chat_turn() and _advice_verify_diag_fields()).
     diag_state = {'extraction_failure': None, 'dropped_items': [], 'normalized_fields': [], 'stop_reason': None,
                   'unresolved_violations': [], 'exception': None, 'repair_internal_leak_rounds': [],
-                  'http_5xx_retries': 0, 'last_call_prompt_chars': None, 'resolved_by_text_check': [],
+                  'http_5xx_retries': 0, 'http_5xx_events': [], 'last_call_prompt_chars': None, 'resolved_by_text_check': [],
                   'repair_kind': None}
 
     def now_left():
@@ -2101,7 +2172,10 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
         gets exactly ONE backoff retry, gated by can_call() (so it never
         exceeds config.ADVICE_MAX_LLM_CALLS or runs past the deadline)
         and counted as its own call against both budgets, per the task's
-        explicit "計入呼叫與時間預算"."""
+        explicit "計入呼叫與時間預算". Package 9 fix (consultant item 4):
+        every 5xx is logged with the prompt length and whether Ollama's
+        own /api/ps shows a model reload in progress at that moment (see
+        day1/NUM_CTX_STUDY.md for why this matters)."""
         state['llm_calls'] += 1
         diag_state['last_call_prompt_chars'] = len(prompt)
         text, call_diag = _advice_verify_call_with_hard_deadline(prompt, state['last_left'])
@@ -2111,6 +2185,7 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
         if text is None and (call_diag or {}).get('status') == 'http_error' \
                 and (call_diag or {}).get('http_status', 0) >= 500 and can_call():
             diag_state['http_5xx_retries'] += 1
+            diag_state['http_5xx_events'].append(_advice_verify_5xx_event(prompt))
             time.sleep(config.ADVICE_HTTP_5XX_RETRY_BACKOFF_SECONDS)
             if not past_deadline('deadline_after_5xx_backoff'):
                 state['llm_calls'] += 1
@@ -2119,6 +2194,8 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
                     text, call_diag = retry_text, retry_diag
                 else:
                     call_diag = retry_diag or call_diag
+                    if (retry_diag or {}).get('status') == 'http_error' and (retry_diag or {}).get('http_status', 0) >= 500:
+                        diag_state['http_5xx_events'].append(_advice_verify_5xx_event(prompt))
         if past_deadline('deadline_after_call'):
             return None, {'status': 'timeout', 'detail': 'deadline_after_call'}
         return text, call_diag
@@ -2301,8 +2378,15 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
                 if text_resolved:
                     state['unresolved'].pop(key, None)
                     state['resolution_kind'][key] = 'text_check'
+                    state.setdefault('text_check_resolved_claims', {})[key] = claim
                     diag_state['resolved_by_text_check'].append(
                         {'verifier': claim.get('verifier'), 'evidence_quote': text_quote})
+            # Package 9 fix (consultant item 3): before trusting the
+            # unresolved set, re-confirm every text_check resolution still
+            # holds against THIS round's text (the one that would become
+            # the final adopted text if nothing remains unresolved) --
+            # may push claims back into `unresolved`.
+            _advice_verify_reverify_text_check_resolutions(state, new_text)
             state['candidates'].append({'text': new_text, 'result': verify_r,
                                         'unresolved_after': dict(state['unresolved'])})
             if verify_r is None:

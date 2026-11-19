@@ -151,6 +151,17 @@ def test_non_5xx_http_error_is_not_retried(monkeypatch):
 
 
 def test_num_ctx_is_passed_for_every_advice_verify_call(monkeypatch):
+    # Package 9 fix (consultant item 1, day1/NUM_CTX_STUDY.md): the
+    # empirical study found no detection benefit from a fixed num_ctx and
+    # a real latency cost (forcing Ollama to reload the model on every
+    # draft<->pipeline boundary) -- config.ADVICE_OLLAMA_NUM_CTX is now
+    # None by default, meaning every advice-verify call sends no
+    # `options` at all (same request shape as the draft call). This test
+    # still confirms the mechanism itself: whatever the config value is
+    # (falsy or truthy), every advice-verify call -- never just some --
+    # gets the SAME options shape, and a truthy override is honored (see
+    # tests/test_advice_verify_package9.py for the None-specific checks).
+    monkeypatch.setattr(config, 'ADVICE_OLLAMA_NUM_CTX', 8192)
     seen = []
 
     def fake(prompt, timeout=30, keep_alive='10m', options=None):
@@ -159,7 +170,7 @@ def test_num_ctx_is_passed_for_every_advice_verify_call(monkeypatch):
 
     monkeypatch.setattr(chat, 'call_ollama', fake)
     chat._run_advice_verify_pipeline(Q, DOCS, D)
-    assert seen and all(o == {'num_ctx': config.ADVICE_OLLAMA_NUM_CTX} for o in seen)
+    assert seen and all(o == {'num_ctx': 8192} for o in seen)
 
 
 # ---------------------------------------------------------------------------

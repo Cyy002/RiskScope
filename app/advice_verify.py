@@ -1509,7 +1509,15 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text='')
                               if left_text and right_text else '有一個數字比較的結論與正確答案不一致，請重新檢查並修正。')
             results.append(_record('V2', option.get('id'), claim, 'VIOLATION', None,
                                     evidence + [{'human_summary': human_summary, 'original_draft_quote': comp.get('draft_quote'),
-                                                 'left_text': left_text, 'right_text': right_text, 'op': op}],
+                                                 'left_text': left_text, 'right_text': right_text, 'op': op,
+                                                 # Package 9 fix (consultant item 3): a converted
+                                                 # canonical value (never just the two literal
+                                                 # quotes) for _v2_text_check() to require, so a
+                                                 # repair that restates "3週"/"18天" with a flipped
+                                                 # relation word but never actually computes "21天"
+                                                 # cannot be credited as resolved.
+                                                 'left_canonical': str(left_val), 'right_canonical': str(right_val),
+                                                 'dimension': left_dim or right_dim}],
                                     match_key=match_key))
         else:
             results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
@@ -2288,14 +2296,28 @@ def _v1_text_check(claim, new_draft_text):
     return True, original_quote
 
 
+#: Package 9 fix (consultant item 3): the canonical unit label for a
+#: dimension that _v2_text_check() knows how to re-render as a "correct
+#: displayed value" (see app/ledger.py's _UNITS -- 天/日 both have factor
+#: 1 for dimension 'time', so a canonical value IS already a day count).
+#: Scoped to 'time' only -- the one dimension the consultant's own
+#: example (3週 vs 18天) and the hidden v3 failure ("跨單位比較案例") both
+#: involve; money/amount_wan's cross-dimension comparison is a separate,
+#: more ambiguous case (which of 元/萬元/萬 to render in) left unchanged.
+_V2_CANONICAL_UNIT_LABEL = {'time': '天'}
+
+
 def _v2_text_check(claim, new_draft_text):
     original_quote = left_text = right_text = op = None
+    dimension = left_canonical = right_canonical = None
     for ev in claim.get('evidence') or []:
         if not isinstance(ev, dict):
             continue
         if original_quote is None and isinstance(ev.get('original_draft_quote'), str):
             original_quote = ev['original_draft_quote']
             left_text, right_text, op = ev.get('left_text'), ev.get('right_text'), ev.get('op')
+            dimension = ev.get('dimension')
+            left_canonical, right_canonical = ev.get('left_canonical'), ev.get('right_canonical')
     if not original_quote or not left_text or not right_text:
         return False, None
     norm_draft = _normalize_for_match(new_draft_text)
@@ -2307,6 +2329,27 @@ def _v2_text_check(claim, new_draft_text):
         return False, None
     opposite_words = set(_WORDS_BY_OP_SYMBOL.get(opposite_symbol, set())) | {opposite_symbol}
     norm_left, norm_right = _normalize_for_match(left_text), _normalize_for_match(right_text)
+    # Package 9 fix (consultant item 3, hidden v3's "status=repaired 但
+    # 定稿不含正確值"): restating the two ORIGINAL literal quantities with
+    # a flipped relation word is not enough to credit a cross-unit
+    # comparison as resolved -- a repair can get the conclusion right by
+    # pattern-matching the opposite word without ever actually computing
+    # the converted value. When the dimension is one this function knows
+    # how to render (currently 'time'), the canonical converted value
+    # (e.g. "21天" for "3週") must ALSO literally appear in the draft.
+    unit_label = _V2_CANONICAL_UNIT_LABEL.get(dimension)
+    required_converted = set()
+    if unit_label:
+        for canon in (left_canonical, right_canonical):
+            if canon is None:
+                continue
+            try:
+                required_converted.add(_normalize_for_match(f"{_format_display_number(canon)}{unit_label}"))
+            except Exception:  # noqa: BLE001 -- never let a formatting edge case crash verification
+                continue
+        required_converted = {v for v in required_converted if v and v not in (norm_left, norm_right)}
+        if required_converted and not any(v in norm_draft for v in required_converted):
+            return False, None
     # Find a clause containing BOTH original values plus an opposite-polarity word.
     idx = 0
     while True:

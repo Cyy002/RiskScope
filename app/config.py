@@ -142,19 +142,30 @@ ADVICE_BUDGET_SECONDS = 420
 #: SMOKE_2b.md) and stops immediately into the downgrade path with status
 #: 'budget_exceeded' and stop_reason 'insufficient_budget_for_next_call'.
 ADVICE_MIN_CALL_SECONDS = 60
-#: Package 8 fix (consultant item 1, hidden v3 set's 5 real HTTP 500s --
-#: all on a repair round's targeted re-extraction, which adds a
-#: claim_followups[] section on top of the usual extraction prompt):
-#: Ollama's own per-request `num_ctx` for every advice-verify pipeline
-#: call (extraction, its json_parse retry, and repair), generous enough
-#: that a longer targeted-confirmation prompt is never silently truncated
-#: or pushed past the model's default context window -- a plausible
-#: contributor to a model-side 500 this project cannot otherwise
-#: diagnose from the client side. Never applied to any OTHER call
-#: (_generic_free_form_reply()'s own draft/reply calls keep Ollama's
-#: default), so this cannot change behavior anywhere outside the
-#: RS_ADVICE_VERIFY-gated pipeline.
-ADVICE_OLLAMA_NUM_CTX = 8192
+#: Package 8 introduced a fixed `num_ctx` (8192) for every advice-verify
+#: pipeline call, hoping to stop a longer targeted-confirmation prompt
+#: from being silently truncated -- but the hidden v3 set's V4 detection
+#: then regressed 3/4 -> 0/4 and http_error count rose 5 -> 12. Package 9
+#: fix (consultant item 1): day1/NUM_CTX_STUDY.md's empirical comparison
+#: (none / 8192 / matched-to-the-draft-call's-measured-default, 6 cases x
+#: 2 runs each, real local Ollama) found (a) V4 detection flat across all
+#: three settings (0/6, 1/6, 1/6 -- noise, not a trend, confirming the
+#: hidden v3 "regression" was most likely qwen3:8b's own temperature=0.6
+#: sampling variance on a 2-4-sample set, not a num_ctx-caused bug --
+#: app/reasoning.py and verify_v4_critical_path() are byte-identical
+#: between package 7 and package 8); (b) http_5xx rate similar across
+#: all three (4, 3, 4 out of 12 -- NOT caused by the num_ctx switch
+#: itself); (c) a num_ctx that differs from the draft call's own
+#: (unset) context forces Ollama to reload the model on every
+#: draft<->pipeline boundary, measurably slower (8192's median/max: 52.8s
+#: /186.0s vs none's 41.3s/134.5s) for zero detection benefit. None means
+#: "send no `options` at all" (app/chat.py's hard-deadline wrapper treats
+#: any falsy value this way) -- the SAME request shape
+#: _generic_free_form_reply()'s own draft call already gets, so this
+#: constant no longer has to guess a number at all. Kept as a named
+#: constant (rather than removing the mechanism) so a future, GENUINELY
+#: larger prompt still has a documented, one-line way to force a floor.
+ADVICE_OLLAMA_NUM_CTX = None
 #: Package 8 fix: one backoff retry when Ollama itself returns a 5xx
 #: (its own transient/server-side failure, distinct from this project's
 #: timeout/connection-error paths) -- see app/chat.py's do_call().
