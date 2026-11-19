@@ -2042,34 +2042,56 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
             'raw_output_chars': len(raw or ''),
         }
 
-    def extract_and_verify(text, round_index):
-        """Returns (verify_result|None, complete: bool)."""
+    def extract_and_verify(text, round_index, pending_claims=None):
+        """Returns (verify_result|None, complete: bool, followup_
+        resolutions: dict). Package 7 fix (consultant item 4): a raw
+        reply that fails to parse as JSON (failure_kind 'json_parse' --
+        the model wrote prose/partial JSON around the object) gets ONE
+        retry with the SAME extraction prompt plus a short reinforcement
+        asking for JSON only, before giving up; the retry call counts
+        against the normal budget (can_call()/do_call() are unchanged).
+        Package 7 fix (consultant item 1): when `pending_claims` (the
+        current unresolved set, same list a repair round's note/prompt
+        already uses) is given, the SAME extraction call also asks for a
+        targeted `claim_followups[]` confirmation per claim (reasoning.
+        build_extraction_prompt_v6()) -- `followup_resolutions` maps each
+        INDEX in `pending_claims` that the follow-up alone resolved
+        (independent of whether the main extraction also captured it) to
+        'resolved'|'withdrawn' (see advice_verify.verify_advice_with_
+        followups())."""
         if not can_call():
-            return None, False
-        extraction_prompt = reasoning.build_extraction_prompt_v5(prompt_question, extraction_documents, text)
+            return None, False, {}
+        extraction_prompt = reasoning.build_extraction_prompt_v6(prompt_question, extraction_documents, text,
+                                                                  pending_claims)
         raw, call_diag = do_call(extraction_prompt)
         if raw is None:
             record_failure(round_index, 'llm_error', None, llm_status=(call_diag or {}).get('status'),
                            detail=(call_diag or {}).get('detail'))
-            return None, False
+            return None, False, {}
         if not isinstance(raw, str) or len(raw) > _ADVICE_MAX_RAW_CHARS:
             record_failure(round_index, 'json_parse', raw if isinstance(raw, str) else None,
                            detail='抽取輸出不是字串或過長')
-            return None, False
+            return None, False, {}
+        parsed = advice_verify.parse_extraction_output(raw)
+        if parsed['obj'] is None and parsed['failure_kind'] == 'json_parse' and can_call():
+            retry_raw, retry_diag = do_call(extraction_prompt + '\n\n上一次的輸出無法解析成合法 JSON，請只輸出一個合法 JSON 物件，不要有任何其他文字、說明或 markdown code fence。')
+            if retry_raw is not None and isinstance(retry_raw, str) and len(retry_raw) <= _ADVICE_MAX_RAW_CHARS:
+                raw, parsed = retry_raw, advice_verify.parse_extraction_output(retry_raw)
+        if parsed['obj'] is None:
+            record_failure(round_index, parsed['failure_kind'], raw, detail=parsed['detail'])
+            return None, False, {}
+        claim_followups = parsed['obj'].pop('claim_followups', None) if isinstance(parsed['obj'], dict) else None
         try:
-            parsed = advice_verify.parse_extraction_output(raw)
-            if parsed['obj'] is None:
-                record_failure(round_index, parsed['failure_kind'], raw, detail=parsed['detail'])
-                return None, False
-            verified = advice_verify.verify_advice(parsed['obj'], prompt_question, extraction_documents, text)
+            verified, resolutions = advice_verify.verify_advice_with_followups(
+                parsed['obj'], prompt_question, extraction_documents, text, pending_claims, claim_followups)
         except Exception as exc:  # noqa: BLE001 -- R5: structured failure, never an HTTP 500
             record_failure(round_index, 'verifier_exception', raw, detail=f'{type(exc).__name__}: {str(exc)[:300]}')
-            return None, False
+            return None, False, {}
         dropped = verified.get('dropped_items') or []
         if not verified.get('valid_extraction'):
             record_failure(round_index, verified.get('failure_kind') or 'schema', raw,
                            validation_errors=verified.get('validation_errors') or [])
-            return None, False
+            return None, False, {}
         for d in dropped:
             if len(diag_state['dropped_items']) >= _ADVICE_DIAG_MAX_ITEMS:
                 break
@@ -2078,7 +2100,7 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
             if len(diag_state['normalized_fields']) >= _ADVICE_DIAG_MAX_ITEMS:
                 break
             diag_state['normalized_fields'].append({'round': round_index, 'path': p})
-        return verified, not dropped
+        return verified, not dropped, resolutions
 
     def elapsed():
         return round(time.monotonic() - start, 3)
@@ -2112,7 +2134,7 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
         return outcome(status, _advice_verify_select_candidate(state['candidates']))
 
     def body():
-        verify0, complete0 = extract_and_verify(draft_text, 0)
+        verify0, complete0, _ = extract_and_verify(draft_text, 0)
         if verify0 is None:
             status = 'budget_exceeded' if diag_state['stop_reason'] or not can_call() else 'extraction_invalid'
             return outcome(status, 0)
@@ -2128,8 +2150,9 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
         for round_num in range(1, config.ADVICE_MAX_REPAIR_ROUNDS + 1):
             if not can_call():
                 return stop('budget_exceeded')
+            pending = list(state['unresolved'].values())
             repair_prompt = reasoning.build_repair_prompt_v2(prompt_question, extraction_documents, current_text,
-                                                              list(state['unresolved'].values()))
+                                                              pending)
             new_text, _diag = do_call(repair_prompt)
             if new_text is None:
                 return stop('budget_exceeded' if diag_state['stop_reason'] or not can_call() else 'downgraded')
@@ -2145,9 +2168,18 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
                 if past_deadline('deadline_after_call'):
                     return stop('budget_exceeded')
                 continue
-            verify_r, complete_r = extract_and_verify(new_text, round_num)
+            # Package 7 fix (consultant item 1): the SAME extraction call
+            # also asks for a targeted claim_followups[] confirmation per
+            # still-unresolved claim (pending_claims=pending) -- resolved
+            # independently of whether the main re-extraction also
+            # happened to capture it (the hidden v3 set's dominant repair-
+            # failure mode: "重新抽取漏掉該宣稱").
+            verify_r, complete_r, followup_resolutions = extract_and_verify(new_text, round_num, pending_claims=pending)
             # A failed re-extraction resolves nothing; that candidate is never selected.
             state['unresolved'] = _advice_verify_update_unresolved(state['unresolved'], verify_r, complete_r)
+            for i, claim in enumerate(pending):
+                if i in followup_resolutions:
+                    state['unresolved'].pop(_advice_verify_violation_key(claim), None)
             state['candidates'].append({'text': new_text, 'result': verify_r,
                                         'unresolved_after': dict(state['unresolved'])})
             if verify_r is None:

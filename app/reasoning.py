@@ -1145,3 +1145,73 @@ def build_extraction_prompt_v5(question, documents, draft_text):
         documents=_format_documents_for_extraction(documents),
         draft_text=draft_text,
     )
+
+
+# ---------------------------------------------------------------------------
+# Assignment 3 (a3/advice-verify), package 7 (consultant item 1, hidden v3
+# set: 5/12 repair failures were "重新抽取漏掉該宣稱" -- a repair round's
+# full re-extraction simply omitted the one calculation/comparison/role
+# claim that was actually being fixed, so the repair loop's resolution
+# check never got a chance to see it). This SAME schema as v5, PLUS an
+# optional, merged-into-the-SAME-call targeted follow-up: for each
+# previously-unresolved claim, the model is separately asked to report
+# whether the repaired draft still makes that SPECIFIC claim (echoed back
+# in the exact structured shape the main schema already uses for that
+# claim's own verifier), or has explicitly withdrawn it -- regardless of
+# whether the main `options[]` extraction also happens to capture it.
+# This adds NO extra LLM call (merged into the one extraction prompt), per
+# the task's explicit budget constraint.
+# ---------------------------------------------------------------------------
+#: Per-verifier instruction for which existing schema shape a claim
+#: follow-up's "item" field must match -- V4 is intentionally excluded
+#: (its claim is a whole task graph, not a single small item; package 7
+#: addresses V4's own 0/4 recall rate through other, more general fixes).
+_CLAIM_FOLLOWUP_SHAPE_HINT = {
+    'V1': '請用跟上面 calculations[] 完全一樣的格式回報（name、formula、inputs、unit、result、result_unit、result_draft_quote）',
+    'V2': '請用跟上面 comparisons[] 完全一樣的格式回報（left、op、right、draft_quote）',
+    'V3': '請用跟上面 quantities[] 完全一樣的格式回報（value、unit、role、draft_quote）',
+}
+
+
+def _format_pending_claims_for_extraction(pending_claims):
+    lines = []
+    for i, claim in enumerate(pending_claims):
+        hint = _CLAIM_FOLLOWUP_SHAPE_HINT.get(claim.get('verifier'), '請用最接近上面哪一種格式就用那種回報')
+        lines.append(f'{i + 1}. {_format_violation_natural_language(claim)}（{hint}）')
+    return '\n'.join(lines)
+
+
+EXTRACTION_FOLLOWUP_SUFFIX = (
+    '\n\n另外，請針對以下幾項先前被指出需要修正的宣稱，逐一確認「模型回覆」目前的狀況，並在輸出 JSON 最上層'
+    '加入 "claim_followups" 陣列（必須與下面列出的項目一一對應、依序排列，一項都不能少，即使某一項沒有變化'
+    '也要照實回報）：\n\n{items}\n\n'
+    '每個 claim_followups[i] 只能是以下三種格式之一：\n'
+    '1. 如果「模型回覆」仍對這件事做出具體的宣稱，照各項說明指定的格式把它完整抽取成 {{"item": {{...}}}}。\n'
+    '2. 如果「模型回覆」已經不再做這個宣稱（例如改寫成不確定、條件式，或整段撤回），輸出 '
+    '{{"removed_draft_quote": "逐字引用「模型回覆」中顯示已改變或撤回的那句話"}}。\n'
+    '3. 如果「模型回覆」裡完全找不到任何對應，輸出 {{}}。\n'
+)
+
+
+def build_extraction_prompt_v6(question, documents, draft_text, pending_claims=None):
+    """SAME schema as build_extraction_prompt_v5(); package 7 fix
+    (consultant item 1): when `pending_claims` (a list of app/
+    advice_verify.py verdict records still unresolved from a previous
+    repair round) is non-empty, additionally asks the model to report,
+    for EACH one and merged into this SAME call, whether `draft_text`
+    still makes that specific claim (echoed back in the structured shape
+    the main schema already uses for its verifier), or has explicitly
+    withdrawn/changed it (a draft-quoted removal). Each claim is
+    described to the model in natural language ONLY, via
+    _format_violation_natural_language() (reused from package 6) --
+    never a verifier name, internal field, or option id. Only returns
+    prompt text; never calls a model itself."""
+    base = EXTRACTION_PROMPT_TEMPLATE_V5.format(
+        question=question,
+        documents=_format_documents_for_extraction(documents),
+        draft_text=draft_text,
+    )
+    if not pending_claims:
+        return base
+    suffix = EXTRACTION_FOLLOWUP_SUFFIX.format(items=_format_pending_claims_for_extraction(pending_claims))
+    return base.rstrip('\n') + '\n' + suffix

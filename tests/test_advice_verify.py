@@ -668,7 +668,7 @@ def _v1_to_v4_violation_extraction():
             'quantities': [
                 {'value': '8', 'unit': '天', 'role': 'deadline', 'source_quote': 'x'},
                 {'value': '9', 'unit': '天', 'role': 'lead_time', 'source_quote': 'x',
-                 'draft_quote': '我們把9天視為本方案的工期估計'},
+                 'draft_quote': '我們把供應商的9天也算進本方案裡'},
             ],
             'comparisons': [{'left': '1', 'op': '>', 'right': '50',
                               'draft_quote': '我們判斷抽樣數1個大於允收數50個'}],
@@ -693,7 +693,7 @@ def _v1_to_v4_violation_extraction():
 _V1_TO_V4_QUESTION = ('任務A工期4天，任務B工期6天，B須等A完成才能開始。專案期限是8天，另有供應商工期9天。'
                       '採購成本為20萬元，安裝成本為5萬元。抽樣數50個，允收數1個。')
 _V1_TO_V4_DRAFT = ('任務A需要4天，任務B需要6天，B必須等A完成才能開始。我們判斷這個計畫趕得上8天的期限。'
-                   '我們把9天視為本方案的工期估計。總成本約為20萬元。我們判斷抽樣數1個大於允收數50個。')
+                   '我們把供應商的9天也算進本方案裡。總成本約為20萬元。我們判斷抽樣數1個大於允收數50個。')
 
 
 def test_v1_to_v4_each_produce_a_violation_when_draft_text_supports_them():

@@ -167,6 +167,117 @@ def _draft_supports(draft_text, draft_quote, *numbers):
 
 
 # ---------------------------------------------------------------------------
+# Package 7 fix (consultant item 2, hidden v3 set: V3 "判 PASS" misses /
+# V2 MISSING_DATA): extraction FIDELITY enforcement -- a model's extraction
+# sometimes silently "corrects" a declared value/role to what it knows is
+# objectively right, while leaving the accompanying draft_quote as the
+# (literally wrong) sentence the draft actually wrote. This hides a real
+# draft error from the verifier instead of reporting it faithfully. These
+# functions trust the QUOTE (what the draft literally says) over the
+# model's own declared field whenever they disagree and the quote is
+# unambiguous; when the quote cannot be reconciled with the declared field
+# at all, the item is flagged `unfaithful` so the caller skips it rather
+# than risk a wrong verdict built on a number/role the draft never stated.
+# ---------------------------------------------------------------------------
+def _numbers_in_text(text):
+    """All distinct bare numbers found in `text`, in order of first
+    appearance (app/ledger.py's own `_BARE` regex, reused not
+    reimplemented)."""
+    if not isinstance(text, str):
+        return []
+    norm = _normalize_for_match(text)
+    return list(dict.fromkeys(m.group(1) for m in ledger_mod._BARE.finditer(norm)))
+
+
+def _looks_like_literal_quantity(text):
+    """True iff `text` contains at least one digit -- used to tell a
+    literal number/quantity apart from a NAME reference (e.g. a V2
+    comparison side citing an earlier calculation's `name`, which must
+    never be overwritten by a bare number found in an unrelated quote)."""
+    return isinstance(text, str) and bool(re.search(r'\d', text))
+
+
+def _v1_enforce_result_fidelity(calc):
+    """Returns (possibly-corrected calc, unfaithful: bool). No-op when
+    `result` is absent/empty (nothing to check) or its own number is
+    already findable in `result_draft_quote` (faithful). Otherwise: the
+    quote has exactly one distinct number -> trust the QUOTE, override
+    `result` to match it; TWO OR MORE distinct numbers -> genuinely
+    ambiguous which one is meant, `unfaithful=True`. Zero numbers in the
+    quote is deliberately NOT treated as unfaithful here -- that quote
+    was never a candidate source for `result` in the first place (e.g. a
+    quote that is not really about any number at all), and is left to
+    the existing draft-support gate (_draft_supports()) downstream, which
+    already handles "this quote isn't really in the draft" correctly."""
+    result = calc.get('result')
+    quote = calc.get('result_draft_quote')
+    if result is None or (isinstance(result, str) and not result.strip()) or not isinstance(quote, str):
+        return calc, False
+    norm_result = _normalize_for_match(str(result))
+    norm_quote = _normalize_for_match(quote)
+    if norm_result and norm_result in norm_quote:
+        return calc, False
+    numbers = _numbers_in_text(quote)
+    if len(numbers) == 1:
+        return {**calc, 'result': numbers[0]}, False
+    return calc, len(numbers) >= 2
+
+
+def _v2_enforce_side_fidelity(comp):
+    """Returns (possibly-corrected comp, unfaithful: bool). Checks `left`/
+    `right` independently against `draft_quote`, same rule as
+    _v1_enforce_result_fidelity() (including the zero-numbers exception --
+    see its docstring) -- but ONLY for a side that itself looks like a
+    literal quantity (_looks_like_literal_quantity()); a pure NAME
+    reference (e.g. citing a V1-verified calculation by its `name`, no
+    digits at all) is left completely untouched, since it was never meant
+    to be found literally inside `draft_quote` in the first place."""
+    quote = comp.get('draft_quote')
+    if not isinstance(quote, str):
+        return comp, False
+    norm_quote = _normalize_for_match(quote)
+    out = dict(comp)
+    unfaithful = False
+    for side in ('left', 'right'):
+        val = comp.get(side)
+        if not _looks_like_literal_quantity(val):
+            continue
+        norm_val = _normalize_for_match(val)
+        if norm_val and norm_val in norm_quote:
+            continue
+        numbers = _numbers_in_text(quote)
+        if len(numbers) == 1:
+            out[side] = numbers[0]
+        elif len(numbers) >= 2:
+            unfaithful = True
+    return out, unfaithful
+
+
+def _v3_enforce_role_fidelity(quantity):
+    """Returns a possibly-corrected quantity (never flags `unfaithful` --
+    V3 already has its own, independent ambiguity handling downstream).
+    Scans the quantity's own `draft_quote` for one of V3's role words
+    (`_V3_ROLE_WORDS`/`_V3_ROLE_WORD_RE`, reused not reimplemented); if the
+    quote's own word set maps to a SINGLE role that differs from the
+    declared `role`, overrides `role` to match what the draft itself
+    literally says. No change when the quote has no role word, an
+    ambiguous (>1) set, or already agrees with the declared role."""
+    quote = quantity.get('draft_quote')
+    role = quantity.get('role')
+    if not isinstance(quote, str) or role not in _V3_ROLES_CHECKED:
+        return quantity
+    roles = set()
+    for m in _V3_ROLE_WORD_RE.finditer(quote):
+        roles |= _V3_ROLE_WORDS[m.group(0)]
+    for compound in _V3_RELATIVE_DEADLINE_COMPOUNDS:
+        if compound in quote:
+            roles |= {'deadline', 'remaining_time'}
+    if len(roles) == 1 and role not in roles:
+        return {**quantity, 'role': next(iter(roles))}
+    return quantity
+
+
+# ---------------------------------------------------------------------------
 # validate_extraction: schema check for the Day-0 extraction JSON, extended
 # with calculations[].result/result_unit/result_draft_quote,
 # tasks[].after[] (now edge objects carrying their own draft_quote), and
@@ -425,6 +536,41 @@ def _normalize_missing_lists(opt, path, normalized):
     return {**opt, **{f: [] for f in missing}}
 
 
+def _normalize_after_edge_key_typo(opt):
+    """Package 7 fix (consultant item 3, V4 0/4): a recurring extraction
+    key typo seen in real transcripts (ai_progress/ASSIGNMENT3/day1/
+    recall_raw*/.../RC5_V4_critical_path*/extract1.txt and .../N07_V4_
+    baseline*/extract1.txt) -- a tasks[].after[] edge dict with a key
+    literally named "draft,quote" (comma typo) instead of "draft_quote".
+    Renamed in-place on a COPY before schema validation, which would
+    otherwise reject that single edge for a missing draft_quote and, via
+    _clean_option()'s CPM-integrity cascade, drop the WHOLE option's
+    tasks[] over one mistyped key. Returns `opt` itself when nothing
+    needs fixing; never mutates `opt`."""
+    tasks = opt.get('tasks') if isinstance(opt, dict) else None
+    if not isinstance(tasks, list):
+        return opt
+    new_tasks, any_task_changed = [], False
+    for t in tasks:
+        if not isinstance(t, dict) or not isinstance(t.get('after'), list):
+            new_tasks.append(t)
+            continue
+        new_after, any_edge_changed = [], False
+        for e in t['after']:
+            if isinstance(e, dict) and 'draft_quote' not in e and 'draft,quote' in e:
+                fixed = {k: v for k, v in e.items() if k != 'draft,quote'}
+                fixed['draft_quote'] = e['draft,quote']
+                new_after.append(fixed)
+                any_edge_changed = True
+            else:
+                new_after.append(e)
+        if any_edge_changed:
+            t = {**t, 'after': new_after}
+            any_task_changed = True
+        new_tasks.append(t)
+    return {**opt, 'tasks': new_tasks} if any_task_changed else opt
+
+
 def _split_option_errors(opt, path):
     """Runs the unchanged _check_option() on one option and partitions its
     error strings into (option_level_errors, {(list_name, index): [errors]}).
@@ -563,7 +709,7 @@ def validate_extraction(obj, question='', documents=None):
     for i, original in enumerate(options):
         path = f'options[{i}]'
         before = len(normalized)
-        opt = _normalize_missing_lists(original, path, normalized)
+        opt = _normalize_after_edge_key_typo(_normalize_missing_lists(original, path, normalized))
         if len(normalized) > before:
             any_drop = True  # a normalized copy replaces the original
             errors += [f'{p}: 缺少欄位，已補為空陣列' for p in normalized[before:]]
@@ -1007,11 +1153,23 @@ def verify_v1_calculations(option, ldg, draft_text=''):
     for calc in option.get('calculations') or []:
         if not isinstance(calc, dict):
             continue
+        calc, unfaithful = _v1_enforce_result_fidelity(calc)
         name = calc.get('name')
         formula = calc.get('formula')
         option_id = option.get('id')
         claim = f"方案 {option_id} 的計算「{name}」：{formula}"
         match_key = _v1_match_key(calc)
+        if unfaithful:
+            # Package 7 fix (consultant item 2): result_draft_quote neither
+            # contains `result` literally nor a single unambiguous
+            # substitute number -- the claimed result cannot be trusted
+            # faithfully reflects what the draft said, so this calc is
+            # skipped rather than risking a verdict built on an invented
+            # number.
+            results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
+                                    [{'extraction_unfaithful': True, 'result_draft_quote': calc.get('result_draft_quote')}],
+                                    match_key=match_key))
+            continue
         if isinstance(formula, str) and _FORMULA_COMPARISON_RE.search(formula):
             results.append(_record('V1', option_id, claim, 'UNKNOWN', 'OUT_OF_SCOPE',
                                     [{'reason': 'formula_contains_comparison_operator', 'formula': formula}],
@@ -1287,6 +1445,7 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text='')
     for comp in option.get('comparisons') or []:
         if not isinstance(comp, dict):
             continue
+        comp, unfaithful = _v2_enforce_side_fidelity(comp)
         left_text, op, right_text = comp.get('left'), comp.get('op'), comp.get('right')
         claim = f"方案 {option.get('id')} 的比較聲稱：{left_text} {op} {right_text}"
         # Package 6 fix (consultant item 3): cross-round identity built
@@ -1295,6 +1454,14 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text='')
         # same) -- never option_id.
         match_key = ('compare', _normalize_for_match(str(left_text)), _normalize_op(op),
                      _normalize_for_match(str(right_text)))
+        if unfaithful:
+            # Package 7 fix (consultant item 2): a literal-quantity side
+            # neither appears in draft_quote nor has a single unambiguous
+            # substitute number -- skip rather than risk a wrong verdict.
+            results.append(_record('V2', option.get('id'), claim, 'UNKNOWN', 'AMBIGUOUS',
+                                    [{'extraction_unfaithful': True, 'draft_quote': comp.get('draft_quote')}],
+                                    match_key=match_key))
+            continue
         left_val, left_dim, left_ev = _resolve_comparison_side(left_text, ldg, verified_calc_values)
         right_val, right_dim, right_ev = _resolve_comparison_side(right_text, ldg, verified_calc_values)
         evidence = left_ev + right_ev
@@ -1479,6 +1646,7 @@ def verify_v3_time_roles(option, ldg, draft_text=''):
     for q in option.get('quantities') or []:
         if not isinstance(q, dict):
             continue
+        q = _v3_enforce_role_fidelity(q)
         role = q.get('role')
         if role not in _V3_ROLES_CHECKED:
             continue
@@ -1574,16 +1742,33 @@ def _after_edge_id(edge):
     return edge.get('id') if isinstance(edge, dict) else edge
 
 
+#: Package 7 fix (consultant item 3, V4 0/4): common placeholder tokens a
+#: model sometimes writes as an after[] edge's `id` when a task genuinely
+#: has NO predecessor at all, instead of the expected empty list (real
+#: RC5/N08 recall transcripts show "none"/"無前置"). Treated as "no
+#: predecessor", never as a reference to a missing task -- the general
+#: fix for a recurring false "missing_predecessor" precondition failure.
+_V4_NO_PREDECESSOR_PLACEHOLDERS = {'none', 'null', 'nil', 'na', 'n/a', '無', '無前置', '不適用', '沒有', '無依賴'}
+
+
+def _is_no_predecessor_placeholder(pred_id):
+    return isinstance(pred_id, str) and pred_id.strip().lower() in _V4_NO_PREDECESSOR_PLACEHOLDERS
+
+
 def _v4_task_set_key(tasks):
     """Package 6 fix (consultant item 3): the content-based part of a V4
     claim's cross-round identity -- the option's own tasks[] (id,
     normalized duration+unit, sorted predecessor ids), NEVER option_id.
     Unlike V1-V3 this intentionally does NOT strip the tasks' own `id`
     values: a task's id is part of the SCHEDULE's content (it is what
-    `after` edges reference), not a wrapper artifact like option_id."""
+    `after` edges reference), not a wrapper artifact like option_id.
+    Package 7 fix: a no-predecessor placeholder id (see
+    _is_no_predecessor_placeholder()) is excluded, so "none" vs an empty
+    after[] key the same."""
     return tuple(sorted(
         (str(t.get('id')), _normalize_for_match(str(t.get('duration'))), _normalize_for_match(str(t.get('unit') or '')),
-         tuple(sorted(str(_after_edge_id(e)) for e in (t.get('after') or []) if isinstance(e, dict) or e is not None)))
+         tuple(sorted(str(_after_edge_id(e)) for e in (t.get('after') or [])
+                      if (isinstance(e, dict) or e is not None) and not _is_no_predecessor_placeholder(_after_edge_id(e)))))
         for t in tasks if isinstance(t, dict)
     ))
 
@@ -1682,6 +1867,29 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
         results.append(_record('V4', option_id, f'方案 {option_id} 聲稱可縮短總工期（conditional）',
                                 'UNKNOWN', 'AMBIGUOUS', [{'claim_field': 'claims_shortens_total_duration', 'value': 'conditional'}],
                                 match_key=shorten_key))
+    # Package 7 fix (consultant item 3, V4 0/4 -- real RC5 case): a 'no'/
+    # 'absent' label normally means "nothing was claimed, nothing to
+    # verify" and produces no record at all. But a 'no'/'absent' label
+    # that STILL carries a non-empty draft_quote which is NOT itself
+    # found in the draft is a red flag that the label itself was not
+    # faithfully derived from what the draft actually said (the quote was
+    # invented alongside it) -- made visible here as an explicit
+    # UNKNOWN(AMBIGUOUS) record instead of silently vanishing, without
+    # inventing what the "right" label would have been.
+    if claims_deadline in ('no', 'absent') and isinstance(option.get('claims_meets_deadline_draft_quote'), str) \
+            and option['claims_meets_deadline_draft_quote'].strip() \
+            and not _draft_supports(draft_text, option['claims_meets_deadline_draft_quote']):
+        results.append(_record('V4', option_id, f'方案 {option_id} 聲稱趕得上期限的結論可信度',
+                                'UNKNOWN', 'AMBIGUOUS',
+                                [{'claims_unfaithful': True, 'claim_field': 'claims_meets_deadline',
+                                  'declared_value': claims_deadline}], match_key=deadline_key))
+    if claims_shorten in ('no', 'absent') and isinstance(option.get('claims_shortens_total_duration_draft_quote'), str) \
+            and option['claims_shortens_total_duration_draft_quote'].strip() \
+            and not _draft_supports(draft_text, option['claims_shortens_total_duration_draft_quote']):
+        results.append(_record('V4', option_id, f'方案 {option_id} 聲稱可縮短總工期的結論可信度',
+                                'UNKNOWN', 'AMBIGUOUS',
+                                [{'claims_unfaithful': True, 'claim_field': 'claims_shortens_total_duration',
+                                  'declared_value': claims_shorten}], match_key=shorten_key))
     if claims_deadline != 'yes' and claims_shorten != 'yes':
         return results
 
@@ -1707,6 +1915,8 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
         tid = t.get('id')
         for edge in (t.get('after') or []):
             pred_id = _after_edge_id(edge)
+            if _is_no_predecessor_placeholder(pred_id):
+                continue
             if pred_id not in task_ids:
                 results.append(_record('V4', option_id, generic_claim, 'UNKNOWN', 'MISSING_DATA',
                                         [{'missing_predecessor': pred_id, 'task_id': tid}]))
@@ -1743,7 +1953,8 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
 
     deadline = Decimal(deadline_q['canonical'])
     baseline_tasks = [{'id': t.get('id'), 'duration': float(Decimal(grounded[t.get('id')]['canonical'])),
-                        'after': [_after_edge_id(e) for e in (t.get('after') or [])]} for t in tasks]
+                        'after': [_after_edge_id(e) for e in (t.get('after') or [])
+                                   if not _is_no_predecessor_placeholder(_after_edge_id(e))]} for t in tasks]
     try:
         baseline_cp = binding_mod.critical_path(baseline_tasks)
     except ValueError as e:
@@ -1770,7 +1981,8 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
 
     if modifies:
         modified_tasks = [{'id': t.get('id'), 'duration': float(modified_durations[t.get('id')]),
-                            'after': [_after_edge_id(e) for e in (t.get('after') or [])]} for t in tasks]
+                            'after': [_after_edge_id(e) for e in (t.get('after') or [])
+                                   if not _is_no_predecessor_placeholder(_after_edge_id(e))]} for t in tasks]
         try:
             adjusted_cp = binding_mod.critical_path(modified_tasks)
         except ValueError as e:
@@ -1912,6 +2124,82 @@ def verify_advice(extraction, question='', documents=None, draft_text=''):
             'normalized_fields': validation['normalized_fields'],
             'hard_constraints': validation['hard_constraints'],
             'results': results, 'summary': summarize(results)}
+
+
+def verify_claim_followup(claim, followup, ldg, draft_text):
+    """Package 7 fix (consultant item 1, hidden v3 set's dominant repair-
+    failure mode "重新抽取漏掉該宣稱"): resolves ONE previously-unresolved
+    claim using its targeted re-extraction follow-up (see
+    reasoning.build_extraction_prompt_v6()) -- independent of whether
+    this SAME round's full re-extraction also happened to capture it.
+    `followup` is one entry of the model's own `claim_followups[]`
+    response: {'item': {...}} (the claim re-extracted in its own
+    verifier's schema shape -- a calculations[]/comparisons[]/
+    quantities[] entry), {'removed_draft_quote': str} (the model reports
+    the draft no longer makes this claim), or {} (not found). Returns
+    'resolved' (re-verifying `item` through the SAME verify_v1/v2/v3
+    function gives a PASS, or for V1 an UNKNOWN with
+    arithmetic_consistent+draft_support -- the SAME resolution condition
+    app/chat.py's _advice_verify_v1_arithmetic_resolved() uses),
+    'withdrawn' (removed_draft_quote is itself draft-supported), or None
+    (not enough to resolve -- the default is always "stays unresolved",
+    so R4 is never weakened by this function). V4 is not supported here
+    (its claim is a whole task graph, not a single small item)."""
+    if not isinstance(followup, dict):
+        return None
+    removed_quote = followup.get('removed_draft_quote')
+    if isinstance(removed_quote, str) and removed_quote.strip():
+        return 'withdrawn' if _draft_supports(draft_text, removed_quote) else None
+    item = followup.get('item')
+    if not isinstance(item, dict):
+        return None
+    verifier = claim.get('verifier')
+    option_id = claim.get('option_id')
+    try:
+        if verifier == 'V1':
+            results, _ = verify_v1_calculations({'id': option_id, 'calculations': [item]}, ldg, draft_text)
+            for r in results:
+                if r['verdict'] == 'PASS':
+                    return 'resolved'
+                if r['verdict'] == 'UNKNOWN' and any(
+                        isinstance(ev, dict) and ev.get('arithmetic_consistent') is True and ev.get('draft_support') is True
+                        for ev in r.get('evidence') or []):
+                    return 'resolved'
+            return None
+        if verifier == 'V2':
+            results = verify_v2_comparisons({'id': option_id, 'comparisons': [item]}, ldg, {}, draft_text)
+            return 'resolved' if any(r['verdict'] == 'PASS' for r in results) else None
+        if verifier == 'V3':
+            results = verify_v3_time_roles({'id': option_id, 'quantities': [item]}, ldg, draft_text)
+            return 'resolved' if any(r['verdict'] == 'PASS' for r in results) else None
+    except Exception:  # noqa: BLE001 -- a malformed follow-up item must never crash the pipeline
+        return None
+    return None
+
+
+def verify_advice_with_followups(extraction, question, documents, draft_text, pending_claims=None, claim_followups=None):
+    """Package 7 fix (consultant item 1): same as verify_advice(), but
+    ALSO resolves `pending_claims` (a list of previously-unresolved
+    verdict records, same order `reasoning.build_extraction_prompt_v6()`
+    was given) against `claim_followups` (the model's own
+    `claim_followups[]` response, same order) via
+    verify_claim_followup(), reusing the SAME ledger this call builds
+    (never a second one). Returns (verify_result, resolutions) where
+    `resolutions` maps `pending_claims` INDEX -> 'resolved'|'withdrawn',
+    only for claims actually resolved via a follow-up -- a claim resolved
+    by the main extraction itself is not listed here; the caller's
+    existing match_key-based logic already covers that independently."""
+    verify_result = verify_advice(extraction, question, documents, draft_text)
+    resolutions = {}
+    if pending_claims and claim_followups:
+        ldg = ledger_mod.build_ledger([question or ''], documents or [])
+        for i, claim in enumerate(pending_claims):
+            if i >= len(claim_followups):
+                continue
+            outcome = verify_claim_followup(claim, claim_followups[i], ldg, draft_text)
+            if outcome:
+                resolutions[i] = outcome
+    return verify_result, resolutions
 
 
 def summarize(results):

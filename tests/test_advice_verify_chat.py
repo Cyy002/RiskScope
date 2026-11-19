@@ -104,7 +104,7 @@ def _poison_advice_verify(monkeypatch):
                  'verify_v2_comparisons', 'verify_v3_time_roles', 'verify_v4_critical_path',
                  'verify_v5_constraint_relaxation', 'summarize'):
         monkeypatch.setattr(chat.advice_verify, name, _boom)
-    monkeypatch.setattr(chat.reasoning, 'build_extraction_prompt_v5', _boom)
+    monkeypatch.setattr(chat.reasoning, 'build_extraction_prompt_v6', _boom)
     monkeypatch.setattr(chat.reasoning, 'build_repair_prompt_v2', _boom)
 
 
@@ -331,18 +331,23 @@ def test_m7_rejecting_the_downgraded_candidate_keeps_the_note_over_deterministic
 # D7: extraction JSON invalid -> draft used as-is, status extraction_invalid.
 # ---------------------------------------------------------------------------
 def test_flag_on_invalid_extraction_json_falls_through_to_the_draft_as_is(c, engineer, monkeypatch):
+    # Package 7 fix (consultant item 4): a json_parse failure now gets ONE
+    # retry (same prompt + a "JSON only" reinforcement) before giving up
+    # -- extraction_script now has TWO 'INVALID_JSON' entries (was one),
+    # and the call-count assertion below changed from 2 to 3 (free-form
+    # draft + the original failed attempt + the one retry) to match.
     draft = '核心問題：這筆支出是否合理。已知事實：資料不足，無法進一步計算。'
     monkeypatch.setattr(config, 'RS_ADVICE_VERIFY', True)
     log = []
     monkeypatch.setattr(chat, 'call_ollama',
-                         _scripted_ollama(draft, extraction_script=['INVALID_JSON'], call_log=log))
+                         _scripted_ollama(draft, extraction_script=['INVALID_JSON', 'INVALID_JSON'], call_log=log))
     resp = c.post(f'{ROOT}/chat', headers=engineer, json={
         'message': '供應商提出的這筆支出是否合理？目前沒有進一步計算項目。', 'session_id': 'invalid-extract-1', 'use_local_llm': True, 'focus': 'supplier'})
     data = resp.json()
     assert data['reply'] == draft
     assert data['advice_verify']['status'] == 'extraction_invalid'
     assert 'note' not in data['advice_verify']  # 'note' is internal, never part of the public meta
-    assert len(log) == 2  # free-form draft + the one failed extraction attempt
+    assert len(log) == 3  # free-form draft + the original failed attempt + the one json_parse retry
 
 
 # ---------------------------------------------------------------------------
