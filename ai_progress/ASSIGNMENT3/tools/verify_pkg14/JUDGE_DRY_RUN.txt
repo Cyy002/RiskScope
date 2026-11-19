@@ -1,0 +1,15 @@
+## a3_judge.py --root tools/verify_pkg4/nollm --dry-run
+arm	run	case	status
+after	run1	BB01	pending
+after	run1	BB05	pending
+before	run1	BB01	pending
+before	run1	BB05	pending
+# 評審模型：qwen3.6:27b；結果 4 筆；需呼叫評審 4 次（其餘已有快取）
+# 估計時間：4 × 90 s ≈ 6.0 分鐘（每次呼叫的秒數為假設值，可用 --est-seconds 調整）
+
+## a3_judge.py --root tools/verify_pkg4/llm --dry-run
+arm	run	case	status
+after	run1	BB01	pending
+# 評審模型：qwen3.6:27b；結果 1 筆；需呼叫評審 1 次（其餘已有快取）
+# 估計時間：1 × 90 s ≈ 1.5 分鐘（每次呼叫的秒數為假設值，可用 --est-seconds 調整）
+

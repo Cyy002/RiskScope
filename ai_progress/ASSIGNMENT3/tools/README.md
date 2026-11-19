@@ -48,3 +48,20 @@ OLLAMA_URL=http://127.0.0.1:11434 OLLAMA_MODEL=qwen3:8b .venv/bin/python ai_prog
   --auto runs/blind/auto.json [--human scores.csv --human-key key.json] \
   --out-json runs/blind/metrics.json --out-md runs/blind/metrics.md
 ```
+
+## 評分第 2、3 層（package 14）
+- `a3_judge.py`：第 2 層。每個 (arm, run, case) 用子程序呼叫未修改的 `judge_answers.py`（qwen3.6:27b）一次。評審原始結果快取在 `<run_dir>/judge_cache/`；指紋相同且評審成功的會跳過，所以可以續跑。接著套用第 1 層上限，寫出 a3_metrics 可讀的 `<run_dir>/judge.json`。
+  - C1：缺任何必要數字時，reasoning 最多 5 分。
+  - C2：禁用建議有計入的命中時，critical_failure 設為真。
+  - 兩條都只會降分、不會加分。`with_note` 與 `without_note` 兩種結果都會寫出，頂層分數依 `--note-variant`（預設 with_note）。
+  - 整批執行期間持有模型鎖；`--dry-run` 會列出待評項目並估算時間。
+- `a3_blind_pack.py`：第 3 層。完全依 PREREGISTRATION §3.3 抽 8 組（種子 20261118），產生評分包、評分表與對照表，預設都寫在 `~/Developer/claude-c/a3_blind_review/`（repo 外）。
+  - `--note keep|strip|both`：是否保留【系統驗證註記】待使用者裁定，預設 keep，並在包內註明。
+  - 對照表 `key.json` 的 SHA-256 會印出，供記入 PREREGISTRATION §6。
+```
+JUDGE_MODEL=qwen3.6:27b OLLAMA_URL=http://127.0.0.1:11434 .venv/bin/python ai_progress/ASSIGNMENT3/tools/a3_judge.py --root runs/blind --cases <dir>
+.venv/bin/python ai_progress/ASSIGNMENT3/tools/a3_judge.py --root runs/blind --cases <dir> --dry-run --est-seconds 90
+.venv/bin/python ai_progress/ASSIGNMENT3/tools/a3_blind_pack.py --root runs/blind --cases <decrypted dir> --note both
+.venv/bin/python ai_progress/ASSIGNMENT3/tools/a3_metrics.py --root runs/blind --cases <dir> --auto auto.json \
+  --human ~/Developer/claude-c/a3_blind_review/scores.csv --human-key ~/Developer/claude-c/a3_blind_review/key_for_metrics.json --out-json m.json --out-md m.md
+```
