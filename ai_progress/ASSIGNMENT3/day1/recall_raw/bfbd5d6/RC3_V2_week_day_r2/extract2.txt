@@ -1,0 +1,17 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "今天送審", "actions": ["送審", "準備上架素材"],
+    "claims_feasible": "no",
+    "quantities": [{"value": "3", "unit": "週", "role": "lead_time", "source_quote": "平台說審查需要3週", "draft_quote": "審查需要3週"}, {"value": "18", "unit": "天", "role": "remaining_time", "source_quote": "距離行銷活動開跑還有18天", "draft_quote": "距離活動開跑還有18天"}],
+    "comparisons": [{"left": "3週", "op": ">", "right": "18天", "draft_quote": "3週多於18天"}],
+    "tasks": [],
+    "assumptions": ["審查時間不包含其他準備時間"],
+    "calculations": [],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "no",
+    "claims_meets_deadline_draft_quote": "今天送審無法在活動開跑前完成上架",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": "absent"
+  }],
+  "hard_constraints": [{"text": "審查時間不包含其他準備時間", "source_quote": "模型回覆"}]
+}

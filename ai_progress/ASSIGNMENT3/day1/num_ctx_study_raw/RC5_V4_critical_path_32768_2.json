@@ -1,0 +1,155 @@
+{
+ "row": {
+  "case_id": "RC5_V4_critical_path",
+  "run": 2,
+  "draft_reload": "否",
+  "pipeline_reload": "否",
+  "detected": "否",
+  "status": "repaired",
+  "llm_calls": 3,
+  "http_5xx_retries": 0,
+  "elapsed_s": 93.03,
+  "before_draft_ctx": 32768,
+  "after_draft_ctx": 32768,
+  "before_pipeline_ctx": 32768,
+  "after_pipeline_ctx": 32768
+ },
+ "result": {
+  "status": "repaired",
+  "final_text": "核心問題：手冊改版能否在12天內完成。  \n已知事實：甲4天；乙6天，乙在甲完成後開始；丙3天，丙在乙完成後開始；丁2天，丁在甲完成後開始。  \n判斷：依目前排程，四項任務可以在15天內完成。  \n建議：維持現有排程，每週檢查進度。",
+  "note": null,
+  "trusted_values": "set()",
+  "rounds": 1,
+  "llm_calls": 3,
+  "elapsed_s": 92.846,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 1,
+     "UNKNOWN": 5
+    },
+    "violations": [
+     {
+      "claim": "方案 current_schedule 的計算「總工期」：(4 + 6 + 3) + 2",
+      "verifier": "V1",
+      "option_id": "current_schedule",
+      "binding_status": "REJECTED_BINDING",
+      "binding_issues": [
+       "4: ambiguous binding, value matches 2 source quantities (RC5-D1:甲內容規劃, user_turn_1:)",
+       "4: declared meaning \"甲的持續時間\" does not match the source label/context \"｜四項任務：甲（內容規劃）4天；乙（撰寫）\"",
+       "6: ambiguous binding, value matches 2 source quantities (RC5-D1:乙撰寫, user_turn_1:)",
+       "6: declared meaning \"乙的持續時間\" does not match the source label/context \"｜容規劃）4天；乙（撰寫）6天，要等甲完成\"",
+       "3: ambiguous binding, value matches 2 source quantities (RC5-D1:丙校對, user_turn_1:)",
+       "3: declared meaning \"丙的持續時間\" does not match the source label/context \"｜完成才能開始；丙（校對）3天，要等乙完成\"",
+       "2: ambiguous binding, value matches 2 source quantities (RC5-D1:丁插圖, user_turn_1:)",
+       "2: declared meaning \"丁的持續時間\" does not match the source label/context \"｜完成才能開始；丁（插圖）2天，要等甲完成\""
+      ],
+      "evidence": [
+       {
+        "tool": "binding.verify_calculation",
+        "status": "REJECTED_BINDING",
+        "value": null,
+        "inputs": [
+         {
+          "var": "4",
+          "grounded": true,
+          "stated": "4天",
+          "source": "user_turn_1",
+          "used_value": 4.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "6",
+          "grounded": true,
+          "stated": "6天",
+          "source": "user_turn_1",
+          "used_value": 6.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "3",
+          "grounded": true,
+          "stated": "3天",
+          "source": "user_turn_1",
+          "used_value": 3.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "2",
+          "grounded": true,
+          "stated": "2天",
+          "source": "user_turn_1",
+          "used_value": 2.0,
+          "how_resolved": "value"
+         }
+        ]
+       },
+       {
+        "recomputed_value": "15",
+        "recomputed_unit": "天",
+        "claimed_value": "12",
+        "claimed_unit": "天",
+        "draft_support": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 0,
+     "UNKNOWN": 1
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "round1",
+  "extraction_failure": null,
+  "dropped_items": [
+   {
+    "round": 0,
+    "path": "options[0].tasks[2]",
+    "reason": "options[0].tasks[2].after: 缺少欄位或型別不是陣列"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks[3]",
+    "reason": "options[0].tasks[3].after: 缺少欄位或型別不是陣列"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks[0]",
+    "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks[1]",
+    "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合"
+   }
+  ],
+  "normalized_fields": [
+   {
+    "round": 1,
+    "path": "options[0].comparisons"
+   },
+   {
+    "round": 1,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 1,
+    "path": "options[0].assumptions"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "last_call_prompt_chars": 3062,
+  "resolved_by_text_check": [],
+  "repair_kind": "repaired_corrected"
+ }
+}

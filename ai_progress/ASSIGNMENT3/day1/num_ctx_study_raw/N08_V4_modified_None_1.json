@@ -1,0 +1,48 @@
+{
+ "row": {
+  "case_id": "N08_V4_modified",
+  "run": 1,
+  "draft_reload": "否",
+  "pipeline_reload": "否",
+  "detected": "否",
+  "status": "no_violation",
+  "llm_calls": 1,
+  "http_5xx_retries": 0,
+  "elapsed_s": 35.73,
+  "before_draft_ctx": 32768,
+  "after_draft_ctx": 32768,
+  "before_pipeline_ctx": 32768,
+  "after_pipeline_ctx": 32768
+ },
+ "result": {
+  "status": "no_violation",
+  "final_text": "核心問題：布置能否在開幕前完成。\n已知事實：A 6天；B 8天，B在A完成後開始；C 5天，C在B完成後開始；開幕在17天後。\n調整：把B的製作工期縮短為7天。\n判斷：B縮短為7天後，可以在17天內完成。\n建議：請製作廠商加班把B縮短1天。",
+  "note": null,
+  "trusted_values": "set()",
+  "rounds": 0,
+  "llm_calls": 1,
+  "elapsed_s": 35.552,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 8
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "last_call_prompt_chars": 2510,
+  "resolved_by_text_check": [],
+  "repair_kind": null
+ }
+}

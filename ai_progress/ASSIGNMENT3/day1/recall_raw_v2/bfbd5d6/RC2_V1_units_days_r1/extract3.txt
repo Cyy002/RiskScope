@@ -1,0 +1,17 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "按排15天內完成訂單", "actions": ["安排連續作業15天"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "240", "unit": "件", "role": "capacity", "source_quote": "包裝線日產能：240件", "draft_quote": "日產能240件"}, {"value": "15", "unit": "天", "role": "lead_time", "source_quote": "可作業天數：15天", "draft_quote": "可作業15天"}, {"value": "3200", "unit": "件", "role": "remaining_time", "source_quote": "客戶訂單數量：3200件", "draft_quote": "訂單的3200件"}],
+    "comparisons": [{"left": "3600", "op": ">", "right": "3200", "draft_quote": "合計可完成3600件，多於訂單的3200件"}],
+    "tasks": [],
+    "assumptions": ["連續作業15天", "每天產能穩定"],
+    "calculations": [{"name": "總產能", "formula": "240 * 15", "inputs": {"240": {"value": "240", "unit": "件", "meaning": "日產能"}, "15": {"value": "15", "unit": "天", "meaning": "作業天數"}}, "unit": "件", "result": "3600", "result_unit": "件", "result_draft_quote": "合計可完成3600件"}],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "yes",
+    "claims_meets_deadline_draft_quote": "產能足夠，可按排15天內完成訂單",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": "absent"
+  }],
+  "hard_constraints": [{"text": "可作業天數：15天", "source_quote": "可作業天數：15天"}]
+}
