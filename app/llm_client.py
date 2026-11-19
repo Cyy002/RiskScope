@@ -72,9 +72,20 @@ def call_ollama(prompt, timeout=DEFAULT_TIMEOUT, keep_alive=DEFAULT_KEEP_ALIVE, 
         # structured field (not just embedded in `detail`'s text) so a
         # caller can distinguish a 5xx (Ollama's own transient/server-side
         # failure, worth a backoff retry) from other non-200 statuses
-        # without string-parsing `detail`.
-        return None, {'status': 'http_error', 'detail': f'HTTP {r.status_code}', 'http_status': r.status_code,
-                       'elapsed_seconds': elapsed}
+        # without string-parsing `detail`. Package 10 fix (review-b r2
+        # B7): the spec requires flag-off behavior to be byte-for-byte
+        # identical to 822b9f9 for EVERY caller that doesn't pass
+        # `options` at all (every caller except the advice-verify
+        # pipeline) -- these two extra keys are therefore only ever added
+        # when `options` was explicitly PASSED (`is not None`, so an
+        # advice-verify call passing `{}` when num_ctx is disabled still
+        # counts), never merely truthy -- `{}` must still get them even
+        # though it adds nothing to the actual request payload below.
+        diag = {'status': 'http_error', 'detail': f'HTTP {r.status_code}'}
+        if options is not None:
+            diag['http_status'] = r.status_code
+            diag['elapsed_seconds'] = elapsed
+        return None, diag
 
     try:
         payload = r.json()

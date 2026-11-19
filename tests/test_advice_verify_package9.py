@@ -121,7 +121,12 @@ def test_num_ctx_none_sends_no_options_at_all(monkeypatch):
     monkeypatch.setattr(chat, 'call_ollama', fake)
     monkeypatch.setattr(config, 'ADVICE_OLLAMA_NUM_CTX', None)
     chat._advice_verify_call_with_hard_deadline('prompt', 30)
-    assert seen == [None]
+    # Package 10 fix (review-b r2 B7): an empty dict, never bare None, so
+    # llm_client.call_ollama() can still tell an advice-verify call apart
+    # from every OTHER caller for its own http_status/elapsed_seconds
+    # diagnostic decision -- `{}` is still falsy, so the actual Ollama
+    # request payload omits the "options" key exactly as None would.
+    assert seen == [{}]
 
 
 def test_num_ctx_truthy_value_still_passed_as_before(monkeypatch):

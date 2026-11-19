@@ -177,7 +177,12 @@ def test_claim_followups_key_is_merged_into_the_same_extraction_call_no_extra_bu
 def test_verify_claim_followup_v1_resolves_on_arithmetic_consistent_item():
     from app import ledger
     ldg = ledger.build_ledger([Q], DOCS)
-    claim = {'verifier': 'V1', 'option_id': 'default'}
+    # Package 10 fix (review-b r2 B1): verify_claim_followup() now requires
+    # the followup item's OWN recomputed match_key to equal the claim's --
+    # match_key here is the SAME content-based key _v1_match_key() would
+    # compute for this calc shape (formula+inputs), since the real
+    # pipeline always sets one.
+    claim = {'verifier': 'V1', 'option_id': 'default', 'match_key': av._v1_match_key(_calc('27', 'x'))}
     followup = {'item': _calc('27', '總成本應為27萬元')}
     assert av.verify_claim_followup(claim, followup, ldg, D_FIXED) == 'resolved'
 

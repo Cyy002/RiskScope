@@ -67,7 +67,6 @@ def assert_not_repaired_and_noted(out, wrong):
 
 
 # ---------------------------------------------------------------- B1
-@pytest.mark.xfail(strict=True, reason='review-b r2 B1a')
 def test_b1a_followup_removed_quote_cannot_clear_a_redetected_violation(monkeypatch):
     x2 = deepcopy(X)
     x2['claim_followups'] = [{'removed_draft_quote': '採購成本20萬元加上安裝成本5萬元'}]  # any sentence of the draft
@@ -76,7 +75,6 @@ def test_b1a_followup_removed_quote_cannot_clear_a_redetected_violation(monkeypa
     assert_not_repaired_and_noted(out, '30萬元')
 
 
-@pytest.mark.xfail(strict=True, reason='review-b r2 B1b')
 def test_b1b_followup_item_for_a_different_calc_cannot_clear_the_claim(monkeypatch):
     d2 = D + '另外兩項成本相加為25萬元。'  # wrong sentence still present
     x3 = E(calculations=[calc('30', '總成本約為30萬元'), calc('25', '兩項成本相加為25萬元', 'other')])
@@ -87,7 +85,6 @@ def test_b1b_followup_item_for_a_different_calc_cannot_clear_the_claim(monkeypat
 
 
 # ---------------------------------------------------------------- B2
-@pytest.mark.xfail(strict=True, reason='review-b r2 B2')
 def test_b2_text_check_does_not_treat_12_5_as_resolving_2_5(monkeypatch):
     q = '設備費用1.2萬元，安裝費用1.3萬元，請問合計？'
     d = '設備費用1.2萬元加安裝費用1.3萬元，合計費用約為8萬元。'
@@ -102,7 +99,6 @@ def test_b2_text_check_does_not_treat_12_5_as_resolving_2_5(monkeypatch):
 
 
 # ---------------------------------------------------------------- B3
-@pytest.mark.xfail(strict=True, reason='review-b r2 B3 (digit-less quote)')
 def test_b3_unchanged_draft_digitless_quote_cannot_resolve(monkeypatch):
     s = E(calculations=[calc('25', '依據計算，總成本約為')])
     out = pipeline(monkeypatch, Q, D, [X, D, s])  # repair returns D unchanged
@@ -110,7 +106,6 @@ def test_b3_unchanged_draft_digitless_quote_cannot_resolve(monkeypatch):
     assert_not_repaired_and_noted(out, '30萬元')
 
 
-@pytest.mark.xfail(strict=True, reason='review-b r2 B3 (quote not in draft)')
 def test_b3_unchanged_draft_quote_not_in_draft_cannot_resolve(monkeypatch):
     s = E(calculations=[calc('25', '總成本約為25萬元')])  # sentence never appears in D
     out = pipeline(monkeypatch, Q, D, [X, D, s])
@@ -129,7 +124,6 @@ def _weeks_days(result):
     return av.verify_advice(E(calculations=[c]), q, [], d)['results']
 
 
-@pytest.mark.xfail(strict=True, reason='review-b r2 B4')
 def test_b4_correct_mixed_unit_sum_is_not_a_violation():
     verdicts = [r['verdict'] for r in _weeks_days('17')]
     assert 'VIOLATION' not in verdicts
@@ -141,7 +135,6 @@ def test_b4_control_genuinely_wrong_mixed_unit_sum_is_still_a_violation():
 
 
 # ---------------------------------------------------------------- B5
-@pytest.mark.xfail(strict=True, reason='review-b r2 B5')
 def test_b5_text_check_resolves_letter_variable_integer_result():
     rec = av.verify_advice(X, Q, [], D)['results'][0]
     assert rec['verdict'] == 'VIOLATION'
@@ -153,7 +146,6 @@ def test_b5_text_check_resolves_letter_variable_integer_result():
 _NOISE = re.compile(r'\d\.\d{9,}')  # 0.30000000000000004 / 3.3000000000000003 style
 
 
-@pytest.mark.xfail(strict=True, reason='review-b r2 B6 (V1)')
 def test_b6_note_has_no_float_noise_v1():
     q = '甲項工期0.1天，乙項工期0.2天，請問合計？'
     d = '甲項工期0.1天加乙項工期0.2天，合計工期約為0.5天。'
@@ -166,7 +158,6 @@ def test_b6_note_has_no_float_noise_v1():
     assert not _NOISE.search(chat._advice_verify_note(recs))
 
 
-@pytest.mark.xfail(strict=True, reason='review-b r2 B6 (V4)')
 def test_b6_note_has_no_float_noise_v4():
     q = '任務A工期1.1天，任務B工期2.2天，期限3天。'
     d = '任務A完成後才開始任務B，兩項依序完成可以趕上3天期限。'
@@ -181,7 +172,6 @@ def test_b6_note_has_no_float_noise_v4():
 
 
 # ---------------------------------------------------------------- B7
-@pytest.mark.xfail(strict=True, reason='review-b r2 B7')
 def test_b7_call_ollama_http_error_diag_keys_match_822b9f9(monkeypatch):
     class Err(BaseHTTPRequestHandler):
         def log_message(self, *a):

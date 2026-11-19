@@ -1876,7 +1876,13 @@ _ADVICE_MAX_RAW_CHARS = 200000
 _ADVICE_VERIFY_LEAKED_TERM_RE = re.compile(
     r'REJECTED_BINDING|UNVERIFIED_ASSUMED_INPUT|ARITHMETIC_FAILED|INPUTS_BOUND_AND_ARITHMETIC_CHECKED|'
     r'ambiguous binding|binding\.verify_calculation|binding\.critical_path|工具狀態|工具重算|驗證器|'
-    r'方案\s*\S+\s*的計算|方案\s*\S+\s*聲稱|方案\s*\S+\s*的比較聲稱|重算值\s*=|宣稱值\s*=|'
+    # Package 10 fix (review-b r2 B8): require the EXACT trailing
+    # template continuation verify_v1_calculations()'s own claim f-string
+    # always produces (a fullwidth opening quote right after "的計算") --
+    # the bare `方案\s*\S+\s*的計算` pattern also matched ordinary
+    # sentences like "方案A的計算顯示..."/"方案一成本的計算如下", rejecting a
+    # perfectly normal repair round for no real leak.
+    r'方案\s*\S+\s*的計算「|方案\s*\S+\s*聲稱|方案\s*\S+\s*的比較聲稱|重算值\s*=|宣稱值\s*=|'
     r'\bVIOLATION\b|\bUNKNOWN\(',
     re.IGNORECASE)
 
@@ -2063,8 +2069,16 @@ def _advice_verify_call_with_hard_deadline(prompt, timeout_s):
             # request shape _generic_free_form_reply()'s draft call makes,
             # which avoids forcing Ollama to reload the model to a
             # different context size between the draft and pipeline calls
-            # (see day1/NUM_CTX_STUDY.md).
-            options = {'num_ctx': config.ADVICE_OLLAMA_NUM_CTX} if config.ADVICE_OLLAMA_NUM_CTX else None
+            # (see day1/NUM_CTX_STUDY.md). Package 10 fix (review-b r2 B7):
+            # an empty dict (never bare None) is passed here specifically
+            # so llm_client.call_ollama() can still tell an advice-verify
+            # call apart from every OTHER caller (which never passes
+            # `options` at all) for its OWN diagnostic-field decision --
+            # `if options:` (truthy) still correctly omits the Ollama
+            # request's own "options" key for {} same as None, so the
+            # actual HTTP payload (and therefore the reload-avoidance
+            # fix) is completely unaffected.
+            options = {'num_ctx': config.ADVICE_OLLAMA_NUM_CTX} if config.ADVICE_OLLAMA_NUM_CTX else {}
             box['value'] = call_ollama(prompt, timeout=max(timeout_s, 0.001), options=options)
         except BaseException as exc:  # noqa: BLE001 -- re-raised in the caller
             box['error'] = exc
@@ -2285,10 +2299,21 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
             # candidate is 'repaired_withdrawn' if ANY of its claims was
             # cleared via a followup's explicit removal (see
             # verify_claim_followup()'s 'withdrawn' outcome), even if
-            # others were genuinely corrected; otherwise
-            # 'repaired_corrected'.
+            # others were genuinely corrected. Package 10 fix (review-b r2
+            # B2): a text-only heuristic resolution is weaker evidence than
+            # a verifier re-confirming PASS, so it gets its OWN diagnostic
+            # value ('repaired_text_check') rather than being folded into
+            # 'repaired_corrected' -- a dashboard tracking "how often did
+            # the deterministic verifier itself confirm the fix" must not
+            # be inflated by text-heuristic resolutions. withdrawn still
+            # takes priority (it changes what the user should be told).
             kinds = set((state.get('resolution_kind') or {}).values())
-            diag_state['repair_kind'] = 'repaired_withdrawn' if 'withdrawn' in kinds else 'repaired_corrected'
+            if 'withdrawn' in kinds:
+                diag_state['repair_kind'] = 'repaired_withdrawn'
+            elif 'text_check' in kinds:
+                diag_state['repair_kind'] = 'repaired_text_check'
+            else:
+                diag_state['repair_kind'] = 'repaired_corrected'
         final_text = (note + '\n\n' + chosen['text']) if note else chosen['text']
         try:
             trusted = _advice_verify_trusted_values(chosen['result']) if chosen.get('result') else set()
@@ -2357,9 +2382,19 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
             state['unresolved'] = _advice_verify_update_unresolved(state['unresolved'], verify_r, complete_r)
             for k in before_keys - set(state['unresolved']):
                 state['resolution_kind'][k] = 'corrected'
+            # Package 10 fix (review-b r2 B1(1)): neither a followup nor
+            # text_check may clear a claim that THIS SAME ROUND's own main
+            # re-extraction just re-confirmed as a VIOLATION -- computed
+            # directly from verify_r's own results, never merely from
+            # `state['unresolved']` membership (which conflates "still
+            # violated this round" with "simply omitted this round", the
+            # real B1 loophole: a followup could clear a claim the main
+            # extraction had just re-detected).
+            reconfirmed_violations = {_advice_verify_violation_key(r) for r in ((verify_r or {}).get('results') or [])
+                                       if r.get('verdict') == 'VIOLATION'}
             for i, claim in enumerate(pending):
                 key = _advice_verify_violation_key(claim)
-                if key not in state['unresolved']:
+                if key not in state['unresolved'] or key in reconfirmed_violations:
                     continue
                 if i in followup_resolutions:
                     state['unresolved'].pop(key, None)
@@ -2373,8 +2408,17 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
                 # disappeared and the tool's correct value appearing in
                 # the same context as the original claim's own quote.
                 # R4 is never weakened: the default (no match) is always
-                # "stays unresolved".
-                text_resolved, text_quote = advice_verify.text_check_resolves_claim(claim, new_text)
+                # "stays unresolved". Package 10 fix (review-b r2 regression
+                # guard): only attempted when this round's own extraction
+                # was structurally complete (complete_r) -- a round with a
+                # dropped/invalid item ELSEWHERE is not trustworthy enough
+                # to resolve ANY claim via a text-only heuristic either,
+                # matching the same-round "all dropped items block every
+                # resolution" principle the main re-extraction path already
+                # enforces (see test_r4_pass_with_dropped_items_elsewhere_
+                # does_not_resolve).
+                text_resolved, text_quote = (advice_verify.text_check_resolves_claim(claim, new_text)
+                                              if complete_r else (False, None))
                 if text_resolved:
                     state['unresolved'].pop(key, None)
                     state['resolution_kind'][key] = 'text_check'

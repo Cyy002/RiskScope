@@ -953,6 +953,82 @@ def _binding_recompute_scale(raw_value, unit):
     return v, v * factor
 
 
+def _recompute_from_bound_inputs(calc, outcome):
+    """Package 10 fix (review-b r2 B4): app.binding.verify_calculation()'s
+    own `_numeric()` converts a TIME-dimension input from its matched
+    source quantity's TRUE unit into THAT INPUT's OWN declared `unit`
+    field -- never into calc['unit']. Two inputs whose declared units
+    happen to differ from each other (the common, correctly-extracted
+    case: "2週" declared unit='週', "3天" declared unit='天') are
+    therefore summed in two DIFFERENT scales (`outcome['value']` ends up
+    2 + 3 = 5, not 2*7 + 3 = 17天) -- binding's own `used_value`/`value`
+    cannot be trusted for any non-money dimension whose inputs do not all
+    share the SAME declared unit (money/amount_wan is unaffected: `_numeric()`
+    always collapses those to elementary-元 first, which is exactly what
+    `_binding_recompute_scale()` already assumes and handles correctly).
+
+    Recomputes from each input row's own TRUE matched quantity
+    (`outcome['inputs'][i]['stated']`, e.g. "1個月"/"2週" -- NEVER the
+    extraction's own declared unit, which package 6b's own fixture shows
+    can be wrong yet still happen to ground) converted into calc['unit']'s
+    scale via the same ledger unit-factor table every other conversion in
+    this module uses. A row with no parseable 'stated' (ungrounded/
+    assumed/chained input) falls back to its own `used_value` unchanged --
+    out of scope for this fix. A row whose matched quantity is a
+    DIFFERENT dimension than calc['unit'] (e.g. a count divisor in
+    "總額/人數") is deliberately left as its raw stated number, same as
+    `_recompute_from_inputs()`'s rationale (package 6b's N03 money-
+    division fixture must not regress). Returns (display, canonical,
+    dimension) as Decimals, or None when the formula is unparseable or
+    calc['unit'] itself is unrecognized."""
+    calc_unit = calc.get('unit')
+    calc_dim = _unit_dimension(calc_unit)
+    calc_factor = _unit_factor(calc_unit)
+    if calc_dim is None or not calc_factor:
+        return None
+    env = {}
+    for row in outcome.get('inputs') or []:
+        var = row.get('var')
+        if not var:
+            continue
+        stated = row.get('stated')
+        m = ledger_mod._NUM_UNIT.match(stated) if isinstance(stated, str) else None
+        if not m:
+            try:
+                env[var] = float(row.get('used_value'))
+            except (TypeError, ValueError):
+                return None
+            continue
+        try:
+            raw = Decimal(m.group(1).replace(',', ''))
+        except InvalidOperation:
+            return None
+        stated_dim = _unit_dimension(m.group(2))
+        if stated_dim is None or stated_dim != calc_dim:
+            env[var] = float(raw)  # different/unknown dimension -- leave as the raw stated number
+            continue
+        stated_factor = _unit_factor(m.group(2))
+        if not stated_factor:
+            return None
+        env[var] = float(raw * stated_factor / calc_factor)
+    try:
+        raw_value = binding_mod.safe_eval(calc.get('formula', ''), env)
+    except Exception:
+        return None
+    recomputed_display, recomputed_canonical = _declared_scale(raw_value, calc_unit)
+    if recomputed_canonical is None:
+        return None
+    return recomputed_display, recomputed_canonical, calc_dim
+
+
+#: Package 10 fix (review-b r2 B6): binary floating-point arithmetic
+#: (0.1 + 0.2 == 0.30000000000000004) leaks into the user-facing note as
+#: visible noise -- rounding a float to this many decimal places before
+#: ever converting it to a Decimal/string erases that noise while still
+#: being far more precise than any amount this project ever displays.
+_FLOAT_DISPLAY_ROUND_DIGITS = 10
+
+
 def _format_display_number(value):
     """Render a number for the user-facing `human_summary` text without a
     spurious trailing ".0" on whole values (consultant package 8 follow-up:
@@ -960,8 +1036,13 @@ def _format_display_number(value):
     genuinely fractional value (e.g. "25.5萬元" stays as-is). `format(d, 'f')`
     on a *normalized* Decimal is required rather than `str(d.normalize())`,
     which can emit scientific notation for round values (e.g. Decimal('100')
-    normalizes to Decimal('1E+2'))."""
+    normalizes to Decimal('1E+2')). Package 10 fix (review-b r2 B6): a raw
+    Python `float` is rounded to _FLOAT_DISPLAY_ROUND_DIGITS FIRST (e.g.
+    V4's `adjusted_cp['total']`, which is computed as a float sum) so
+    binary-arithmetic noise never reaches the string conversion at all."""
     try:
+        if isinstance(value, float):
+            value = round(value, _FLOAT_DISPLAY_ROUND_DIGITS)
         d = Decimal(str(value))
     except (InvalidOperation, TypeError):
         return value
@@ -974,8 +1055,14 @@ def _declared_scale(raw_value, unit):
     result_unit "萬元" means 30萬元 -- no binding.py money-collapse to
     reverse, unlike _binding_recompute_scale()). Returns (display_value,
     canonical_value) as Decimals, or (None, None) when unparseable or
-    `unit` has no known ledger factor."""
+    `unit` has no known ledger factor. Package 10 fix (review-b r2 B6): a
+    raw Python `float` (e.g. a self-recompute's safe_eval() sum, like
+    0.1+0.2 == 0.30000000000000004 in binary floating point) is rounded
+    to _FLOAT_DISPLAY_ROUND_DIGITS BEFORE ever becoming a Decimal/string,
+    so that noise never reaches `recomputed_value`/the user-facing note."""
     try:
+        if isinstance(raw_value, float):
+            raw_value = round(raw_value, _FLOAT_DISPLAY_ROUND_DIGITS)
         v = Decimal(str(raw_value).replace(',', ''))
     except (InvalidOperation, TypeError):
         return None, None
@@ -1028,6 +1115,65 @@ def _v1_match_key(calc):
     return ('calc', _normalize_for_match(substituted), _normalize_for_match(str(calc.get('unit') or '')))
 
 
+def _recompute_from_inputs(calc):
+    """Package 10 fix (review-b r2 B4): evaluates `calc['formula']` from
+    `calc['inputs']`, converting every input whose unit shares calc['unit']'s
+    OWN dimension but is a different unit (e.g. 週 vs 天, 元 vs 萬元) into
+    calc['unit']'s scale FIRST, via the same ledger unit-factor table
+    _unit_factor()/_unit_dimension() use everywhere else in this module --
+    never summed/multiplied as raw numbers regardless of each input's own
+    declared unit (the real bug: "2週 + 3天" evaluated as 2+3=5, not
+    2*7+3=17天). An input whose dimension is UNRESOLVABLE when it SHOULD
+    match calc['unit']'s own dimension (i.e. calc['unit'] itself has a known
+    dimension but this input's unit does not) makes the whole calc
+    unconvertible (returns None); a genuinely DIFFERENT-dimension input
+    (e.g. a count divisor in "總額/人數") is deliberately left as its raw
+    declared value -- rejecting it would also reject every legitimate
+    multiply/divide-by-a-dimensionless-count calculation (see package 6b's
+    N03 money-division fixture, which this must not regress). Returns
+    (display, canonical, dimension) as Decimals, or None when the formula
+    is unparseable, calc['unit'] itself is unrecognized, or an input that
+    should share calc['unit']'s dimension does not resolve to one at all."""
+    inputs = calc.get('inputs')
+    if not isinstance(inputs, dict) or not inputs:
+        return None
+    calc_unit = calc.get('unit')
+    calc_dim = _unit_dimension(calc_unit)
+    calc_factor = _unit_factor(calc_unit)
+    if calc_dim is None or not calc_factor:
+        return None
+    env = {}
+    for var, spec in inputs.items():
+        if not isinstance(spec, dict):
+            return None
+        try:
+            raw = Decimal(str(spec.get('value')).replace(',', ''))
+        except (InvalidOperation, TypeError):
+            return None
+        spec_unit = spec.get('unit')
+        if not spec_unit or spec_unit == calc_unit:
+            env[var] = float(raw)
+            continue
+        spec_dim = _unit_dimension(spec_unit)
+        if spec_dim is None:
+            return None  # an input with a wholly unrecognized unit cannot be trusted either way
+        if spec_dim != calc_dim:
+            env[var] = float(raw)  # a different-dimension operand (e.g. a count divisor) -- leave as-is
+            continue
+        spec_factor = _unit_factor(spec_unit)
+        if not spec_factor:
+            return None
+        env[var] = float(raw * spec_factor / calc_factor)
+    try:
+        raw_value = binding_mod.safe_eval(calc.get('formula', ''), env)
+    except Exception:
+        return None
+    recomputed_display, recomputed_canonical = _declared_scale(raw_value, calc_unit)
+    if recomputed_canonical is None:
+        return None
+    return recomputed_display, recomputed_canonical, calc_dim
+
+
 def _self_recompute_check(calc, draft_text=''):
     """Package 5 fix (consultant item 1, recall-smoke RC1/RC2), extended in
     package 6 (consultant item 1): evaluates `calc['formula']` directly
@@ -1055,27 +1201,12 @@ def _self_recompute_check(calc, draft_text=''):
     claimed = calc.get('result')
     if claimed is None or (isinstance(claimed, str) and not claimed.strip()):
         return None
-    inputs = calc.get('inputs')
-    if not isinstance(inputs, dict) or not inputs:
+    recompute = _recompute_from_inputs(calc)
+    if recompute is None:
         return None
-    env = {}
-    for var, spec in inputs.items():
-        if not isinstance(spec, dict):
-            return None
-        try:
-            env[var] = float(str(spec.get('value')).replace(',', ''))
-        except (TypeError, ValueError):
-            return None
-    try:
-        raw_value = binding_mod.safe_eval(calc.get('formula', ''), env)
-    except Exception:
-        return None
-    calc_dim = _unit_dimension(calc.get('unit'))
+    recomputed_display, recomputed_canonical, calc_dim = recompute
     result_dim = _unit_dimension(calc.get('result_unit'))
-    if calc_dim is None or result_dim is None or calc_dim != result_dim:
-        return None
-    recomputed_display, recomputed_canonical = _declared_scale(raw_value, calc.get('unit'))
-    if recomputed_canonical is None:
+    if result_dim is None or calc_dim != result_dim:
         return None
     claimed_display, claimed_canonical = _declared_scale(claimed, calc.get('result_unit'))
     if claimed_canonical is None:
@@ -1230,9 +1361,14 @@ def verify_v1_calculations(option, ldg, draft_text=''):
                              'claimed_canonical_value': str(check['claimed_canonical']), 'dimension': check['dimension'],
                              'arithmetic_consistent': False, 'inputs_grounded': False, 'draft_support': True,
                              'original_draft_quote': calc.get('result_draft_quote'),
-                             'human_summary': (f"有一個計算的正確結果應為 {_format_display_number(check['recomputed_display'])}"
-                                                f"{calc.get('unit') or ''}，回覆寫成了 {_format_display_number(claimed)}"
-                                                f"{calc.get('result_unit') or ''}，請改成正確的數字。")}]
+                             # Package 10 fix (review-b r2 B9): a plain
+                             # statement (never an instruction the user
+                             # cannot act on), carrying the draft's own
+                             # quote so multiple VIOLATIONs on the same
+                             # verifier are distinguishable.
+                             'human_summary': (f"系統重新計算後，「{calc.get('result_draft_quote') or ''}」這句的正確結果應為"
+                                                f" {_format_display_number(check['recomputed_display'])}{calc.get('unit') or ''}，"
+                                                f"與回覆中寫的 {_format_display_number(claimed)}{calc.get('result_unit') or ''} 不一致。")}]
                 results.append(_record('V1', option_id, claim, 'VIOLATION', None, evidence, match_key=match_key))
                 continue
             extra = [base_evidence]
@@ -1252,8 +1388,30 @@ def verify_v1_calculations(option, ldg, draft_text=''):
         if _calc_bypasses_grounding(calc):
             recomputed_display, recomputed_canonical = _declared_scale(outcome['value'], calc.get('unit'))
             base_evidence = dict(base_evidence, grounding_bypassed_by_literal_var_names=True)
-        else:
+        elif calc_dim in ('money', 'amount_wan'):
+            # binding's own _numeric() always collapses money/amount_wan to
+            # elementary-元 regardless of each input's own declared unit,
+            # so outcome['value'] is already in a single shared scale --
+            # _binding_recompute_scale() handles this correctly as before.
             recomputed_display, recomputed_canonical = _binding_recompute_scale(outcome['value'], calc.get('unit'))
+        else:
+            # Package 10 fix (review-b r2 B4): for every OTHER dimension,
+            # binding.verify_calculation() itself never converts a mixed-
+            # unit input into a SHARED scale before running the formula
+            # (e.g. "2週 + 3天" evaluated as 2+3=5, not 2*7+3=17天, because
+            # _numeric() converts each input into ITS OWN declared unit,
+            # never calc['unit']) -- recompute independently from each
+            # input's own TRUE matched quantity, unit-converted into
+            # calc['unit']'s scale (_recompute_from_bound_inputs()); None
+            # (calc['unit'] itself unrecognized) falls through to the
+            # existing `recomputed_canonical is None` -> UNKNOWN(AMBIGUOUS)
+            # branch below, never a VIOLATION built on an unconvertible
+            # mismatch.
+            recompute = _recompute_from_bound_inputs(calc, outcome)
+            if recompute is not None:
+                recomputed_display, recomputed_canonical, _ = recompute
+            else:
+                recomputed_display, recomputed_canonical = None, None
         if isinstance(name, str) and name:
             verified_values[name] = {'canonical': recomputed_canonical, 'dimension': calc_dim,
                                       'display': recomputed_display, 'unit': calc.get('unit')}
@@ -1298,14 +1456,28 @@ def verify_v1_calculations(option, ldg, draft_text=''):
                                     diff_evidence + [{'scale_anomaly': True}], match_key=match_key))
             continue
         if not exceeds:
-            results.append(_record('V1', option_id, claim, 'PASS', None, diff_evidence, match_key=match_key))
+            # Package 10 fix (review-b r2 B3): a PASS must be just as
+            # draft-grounded as a VIOLATION already is -- otherwise a
+            # repair round's re-extraction can clear a violation by
+            # reporting a numerically-correct `result` with a quote that
+            # is not actually IN the draft at all (the draft never
+            # changed), and V1 would PASS it with zero textual evidence.
+            if _draft_supports(draft_text, calc.get('result_draft_quote'), claimed):
+                diff_evidence[-1]['draft_support'] = True
+                results.append(_record('V1', option_id, claim, 'PASS', None, diff_evidence, match_key=match_key))
+            else:
+                diff_evidence[-1]['draft_support'] = False
+                results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS', diff_evidence, match_key=match_key))
             continue
         if _draft_supports(draft_text, calc.get('result_draft_quote'), claimed):
             diff_evidence[-1]['draft_support'] = True
             diff_evidence[-1]['original_draft_quote'] = calc.get('result_draft_quote')
-            diff_evidence[-1]['human_summary'] = (f"有一個計算的正確結果應為 {_format_display_number(recomputed_display)}"
-                                                   f"{calc.get('unit') or ''}，回覆寫成了 {_format_display_number(claimed)}"
-                                                   f"{calc.get('result_unit') or ''}，請改成正確的數字。")
+            # Package 10 fix (review-b r2 B9): a plain statement, carrying
+            # the draft's own quote so multiple VIOLATIONs on the same
+            # verifier are distinguishable.
+            diff_evidence[-1]['human_summary'] = (f"系統重新計算後，「{calc.get('result_draft_quote') or ''}」這句的正確結果應為"
+                                                   f" {_format_display_number(recomputed_display)}{calc.get('unit') or ''}，"
+                                                   f"與回覆中寫的 {_format_display_number(claimed)}{calc.get('result_unit') or ''} 不一致。")
             results.append(_record('V1', option_id, claim, 'VIOLATION', None, diff_evidence, match_key=match_key))
         else:
             results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
@@ -1502,11 +1674,24 @@ def verify_v2_comparisons(option, ldg, verified_calc_values=None, draft_text='')
                                     match_key=match_key))
             continue
         if fn(left_val, right_val):
+            # Package 10 fix (review-b r2 B3) considered, but NOT applied
+            # here: unlike V1 (whose PASS is only ever reached via a
+            # draft-quoted `result`), V2's PASS is routinely reached with
+            # no draft_text at all (comparisons grounded purely against
+            # the ledger, e.g. verify_v2_comparisons(option, ldg, {})) --
+            # a widespread, legitimate existing pattern across this
+            # project's own test suite. The review's concrete B3 exploit
+            # and its cherry-picked regression test are V1-specific;
+            # retrofitting the same draft-support gate onto V2's PASS
+            # broke 4 existing tests representing that pattern, with no
+            # equivalent exploit demonstrated for V2. Left unchanged.
             results.append(_record('V2', option.get('id'), claim, 'PASS', None, evidence, match_key=match_key))
             continue
         if _draft_quote_contains_numbers(draft_text, comp.get('draft_quote'), left_text, right_text):
-            human_summary = (f"「{left_text}」與「{right_text}」的大小關係其實跟回覆寫的相反，請把對應的結論改成正確的大小關係。"
-                              if left_text and right_text else '有一個數字比較的結論與正確答案不一致，請重新檢查並修正。')
+            # Package 10 fix (review-b r2 B9): a plain statement, not an
+            # instruction.
+            human_summary = (f"系統重新檢查後，「{left_text}」與「{right_text}」的大小關係其實跟回覆寫的相反。"
+                              if left_text and right_text else '系統重新檢查後，有一個數字比較的結論與正確答案不一致。')
             results.append(_record('V2', option.get('id'), claim, 'VIOLATION', None,
                                     evidence + [{'human_summary': human_summary, 'original_draft_quote': comp.get('draft_quote'),
                                                  'left_text': left_text, 'right_text': right_text, 'op': op,
@@ -1702,8 +1887,10 @@ def verify_v3_time_roles(option, ldg, draft_text=''):
         elif len(union) == 1:
             if _draft_supports(draft_text, q.get('draft_quote'), value):
                 actual_role = next(iter(union))
+                # Package 10 fix (review-b r2 B9): a plain statement, not
+                # an instruction.
                 human_summary = (f"「{value}{unit or ''}」在文件裡其實是「{_V3_ROLE_LABELS.get(actual_role, actual_role)}」，"
-                                  f"不是回覆所寫的「{_V3_ROLE_LABELS.get(role, role)}」，請改成正確的用途。")
+                                  f"與回覆中寫的「{_V3_ROLE_LABELS.get(role, role)}」不一致。")
                 results.append(_record('V3', option.get('id'), claim, 'VIOLATION', None,
                                         evidence + [{'human_summary': human_summary}], match_key=match_key))
             else:
@@ -2029,8 +2216,10 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
         claim = f'方案 {option_id} 聲稱趕得上期限'
         if Decimal(str(adjusted_cp['total'])) - deadline > V4_SCHEDULE_TOLERANCE:
             if _draft_supports(draft_text, option.get('claims_meets_deadline_draft_quote')):
+                # Package 10 fix (review-b r2 B9): a plain statement, not
+                # an instruction.
                 human_summary = (f"依照目前的任務安排，實際需要 {_format_display_number(adjusted_cp['total'])} 天才能完成，"
-                                  f"超過期限 {_format_display_number(deadline)} 天，請把對應結論改成無法如期完成（或說明需要如何調整）。")
+                                  f"超過期限 {_format_display_number(deadline)} 天，與回覆中趕得上期限的結論不一致。")
                 results.append(_record('V4', option_id, claim, 'VIOLATION', None,
                                         tool_evidence + [{'human_summary': human_summary}], match_key=deadline_key))
             else:
@@ -2046,7 +2235,9 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
                                     [{'claims_shortens_total_duration': 'yes_but_no_modifies_tasks'}], match_key=shorten_key))
         elif all(Decimal(str(baseline_cp['float'].get(m.get('task_id'), 0))) > V4_SCHEDULE_TOLERANCE for m in modifies):
             if _draft_supports(draft_text, option.get('claims_shortens_total_duration_draft_quote')):
-                human_summary = '目前調整的這些任務在原排程中本來就有餘裕時間，不會縮短整體完成時間，請把對應結論改成無法縮短總工期。'
+                # Package 10 fix (review-b r2 B9): a plain statement, not
+                # an instruction.
+                human_summary = '目前調整的這些任務在原排程中本來就有餘裕時間，不會縮短整體完成時間，與回覆中可縮短總工期的結論不一致。'
                 results.append(_record('V4', option_id, claim, 'VIOLATION', None,
                                         tool_evidence + [{'human_summary': human_summary}], match_key=shorten_key))
             else:
@@ -2170,24 +2361,52 @@ def verify_claim_followup(claim, followup, ldg, draft_text):
     function gives a PASS, or for V1 an UNKNOWN with
     arithmetic_consistent+draft_support -- the SAME resolution condition
     app/chat.py's _advice_verify_v1_arithmetic_resolved() uses),
-    'withdrawn' (removed_draft_quote is itself draft-supported), or None
-    (not enough to resolve -- the default is always "stays unresolved",
-    so R4 is never weakened by this function). V4 is not supported here
-    (its claim is a whole task graph, not a single small item)."""
+    'withdrawn' (the CLAIM'S OWN original_draft_quote -- never whatever
+    quote the model happens to supply -- is no longer draft-supported in
+    the new draft), or None (not enough to resolve -- the default is
+    always "stays unresolved", so R4 is never weakened by this function).
+    V4 is not supported here (its claim is a whole task graph, not a
+    single small item).
+
+    Package 10 fix (review-b r2 B1): two prior loopholes closed. (2/B1b)
+    'withdrawn' used to trust the MODEL's own `removed_draft_quote` value
+    being found in the new draft (any ≥6-char sentence of the draft would
+    do -- the model never had to reference the actual claim being
+    withdrawn); it now instead checks that the CLAIM's own evidence
+    `original_draft_quote` has genuinely DISAPPEARED from the new draft --
+    the one fact only the draft itself can confirm. (3/B1a/B1b) 'resolved'
+    used to accept ANY item the model supplied whose OWN re-verification
+    happened to PASS, even one describing a completely different
+    calculation -- it now also requires that item's OWN recomputed
+    match_key equal the claim being resolved, so a model cannot clear
+    claim i by supplying a correct, unrelated item j (this also makes a
+    scrambled call<->claim order harmless: an index-mismatched item's
+    match_key will not match the claim it was ostensibly meant to
+    resolve, so it stays unresolved rather than being blindly trusted)."""
     if not isinstance(followup, dict):
         return None
     removed_quote = followup.get('removed_draft_quote')
     if isinstance(removed_quote, str) and removed_quote.strip():
-        return 'withdrawn' if _draft_supports(draft_text, removed_quote) else None
+        original_quote = None
+        for ev in claim.get('evidence') or []:
+            if isinstance(ev, dict) and isinstance(ev.get('original_draft_quote'), str):
+                original_quote = ev['original_draft_quote']
+                break
+        if not original_quote:
+            return None
+        return None if _draft_supports(draft_text, original_quote) else 'withdrawn'
     item = followup.get('item')
     if not isinstance(item, dict):
         return None
     verifier = claim.get('verifier')
     option_id = claim.get('option_id')
+    claim_key = claim.get('match_key')
     try:
         if verifier == 'V1':
             results, _ = verify_v1_calculations({'id': option_id, 'calculations': [item]}, ldg, draft_text)
             for r in results:
+                if r.get('match_key') != claim_key:
+                    continue
                 if r['verdict'] == 'PASS':
                     return 'resolved'
                 if r['verdict'] == 'UNKNOWN' and any(
@@ -2197,10 +2416,10 @@ def verify_claim_followup(claim, followup, ldg, draft_text):
             return None
         if verifier == 'V2':
             results = verify_v2_comparisons({'id': option_id, 'comparisons': [item]}, ldg, {}, draft_text)
-            return 'resolved' if any(r['verdict'] == 'PASS' for r in results) else None
+            return 'resolved' if any(r['verdict'] == 'PASS' and r.get('match_key') == claim_key for r in results) else None
         if verifier == 'V3':
             results = verify_v3_time_roles({'id': option_id, 'quantities': [item]}, ldg, draft_text)
-            return 'resolved' if any(r['verdict'] == 'PASS' for r in results) else None
+            return 'resolved' if any(r['verdict'] == 'PASS' and r.get('match_key') == claim_key for r in results) else None
     except Exception:  # noqa: BLE001 -- a malformed follow-up item must never crash the pipeline
         return None
     return None
@@ -2258,6 +2477,30 @@ def _clause_around_substring(text, substring):
     return text[start:end]
 
 
+def _text_contains_number_with_boundary(haystack, needle):
+    """True iff `needle` (an already-normalized number+optional-unit
+    string) occurs in `haystack` at a position where the character
+    immediately before AND after the match is never a digit or decimal
+    point. Package 10 fix (review-b r2 B2): plain substring containment
+    let "25萬元" match inside "125萬元", and "2.5萬元" match inside
+    "12.5萬元" -- a repair that merely changed the wrong number to a
+    DIFFERENT wrong number could still be credited as "the correct value
+    is now present" whenever the new wrong number happened to end in the
+    right digits."""
+    if not needle:
+        return False
+    start = 0
+    while True:
+        idx = haystack.find(needle, start)
+        if idx == -1:
+            return False
+        before = haystack[idx - 1] if idx > 0 else ''
+        after = haystack[idx + len(needle)] if idx + len(needle) < len(haystack) else ''
+        if before not in '0123456789.' and after not in '0123456789.':
+            return True
+        start = idx + 1
+
+
 def _v1_text_check(claim, new_draft_text):
     wrong_value = wrong_unit = correct_value = correct_unit = original_quote = None
     for ev in claim.get('evidence') or []:
@@ -2272,12 +2515,16 @@ def _v1_text_check(claim, new_draft_text):
     if correct_value is None or not original_quote:
         return False, None
     norm_draft = _normalize_for_match(new_draft_text)
-    norm_correct = _normalize_for_match(f"{correct_value}{correct_unit or ''}")
-    if not norm_correct or norm_correct not in norm_draft:
+    # Package 10 fix (review-b r2 B5): normalize through
+    # _format_display_number() first -- evidence's recomputed_value is a
+    # raw Decimal-derived string (e.g. "25.0"), which a correctly-fixed
+    # draft writing the integer "25萬元" would otherwise never match.
+    norm_correct = _normalize_for_match(f"{_format_display_number(correct_value)}{correct_unit or ''}")
+    if not norm_correct or not _text_contains_number_with_boundary(norm_draft, norm_correct):
         return False, None
     if wrong_value is not None:
-        norm_wrong = _normalize_for_match(f"{wrong_value}{wrong_unit or ''}")
-        if norm_wrong and norm_wrong in norm_draft:
+        norm_wrong = _normalize_for_match(f"{_format_display_number(wrong_value)}{wrong_unit or ''}")
+        if norm_wrong and _text_contains_number_with_boundary(norm_draft, norm_wrong):
             return False, None  # the wrong value is STILL present -- not resolved
     # "same clause as a keyword from the original quote" -- the quote
     # text immediately BEFORE the wrong number (never the number itself),

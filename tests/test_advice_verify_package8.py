@@ -228,8 +228,18 @@ def test_text_check_not_supported_for_v3_v4():
 # ---------------------------------------------------------------------------
 # 3. repaired_corrected vs repaired_withdrawn diagnostics.
 # ---------------------------------------------------------------------------
-def test_repair_kind_is_corrected_for_a_genuine_fix(monkeypatch):
+def test_repair_kind_is_text_check_for_a_text_heuristic_fix(monkeypatch):
+    # Package 10 fix (review-b r2 B2): ROUND1_NO_MATCH omits the claim
+    # entirely, so ONLY the text-only heuristic (never a verifier
+    # re-confirmation) can resolve it -- repair_kind must say so, not be
+    # folded into 'repaired_corrected'.
     out = run_pipeline(monkeypatch, [X, ROUND1_NO_MATCH], [D_FIXED])
+    assert out['status'] == 'repaired'
+    assert out['repair_kind'] == 'repaired_text_check'
+
+
+def test_repair_kind_is_corrected_for_a_verifier_reconfirmed_fix(monkeypatch):
+    out = run_pipeline(monkeypatch, [X, E(calculations=[_calc('27', '總成本約為27萬元')])], [D_FIXED])
     assert out['status'] == 'repaired'
     assert out['repair_kind'] == 'repaired_corrected'
 
@@ -322,4 +332,6 @@ def test_v1_violation_human_summary_shows_integer_without_trailing_zero():
     assert violation['verdict'] == 'VIOLATION'
     evidence = violation['evidence'][-1]
     assert evidence['recomputed_value'] == '25.0'  # raw evidence field: untouched by this fix
-    assert evidence['human_summary'] == '有一個計算的正確結果應為 25萬元，回覆寫成了 30萬元，請改成正確的數字。'
+    # Package 10 fix (review-b r2 B9): a plain statement carrying the
+    # draft's own quote, not an instruction (name: old "...請改成正確的數字。").
+    assert evidence['human_summary'] == '系統重新計算後，「總成本約為30萬元」這句的正確結果應為 25萬元，與回覆中寫的 30萬元 不一致。'
