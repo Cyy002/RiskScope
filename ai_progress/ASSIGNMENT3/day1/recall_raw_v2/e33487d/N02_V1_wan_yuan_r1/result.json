@@ -1,0 +1,292 @@
+{
+ "case": "N02_V1_wan_yuan",
+ "wall_s": 42.96,
+ "error": null,
+ "outcome": {
+  "status": "repaired",
+  "final_text": "核心問題：總花費是否在預算內。  \n已知事實：烤箱15萬元，安裝費8000元，預算20萬元。  \n計算：15萬元加上安裝費，總共15.08萬元，未超過20萬元的預算。  \n建議：預算足夠，可以進行採購。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 1,
+  "llm_calls": 3,
+  "elapsed_s": 42.961,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 1,
+     "UNKNOWN": 1
+    },
+    "violations": [
+     {
+      "claim": "方案 option_1 的計算「總花費」：15 + 0.08",
+      "verifier": "V1",
+      "option_id": "option_1",
+      "binding_status": "INPUTS_BOUND_AND_ARITHMETIC_CHECKED",
+      "binding_issues": [],
+      "evidence": [
+       {
+        "tool": "binding.verify_calculation",
+        "status": "INPUTS_BOUND_AND_ARITHMETIC_CHECKED",
+        "value": 15.08,
+        "inputs": [
+         {
+          "var": "15",
+          "grounded": true,
+          "stated": "15萬元",
+          "source": "user_turn_1",
+          "used_value": 150000.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "0.08",
+          "grounded": true,
+          "stated": "8000元",
+          "source": "user_turn_1",
+          "used_value": 8000.0,
+          "how_resolved": "value"
+         }
+        ]
+       },
+       {
+        "recomputed_value": "15.08",
+        "recomputed_unit": "萬元",
+        "claimed_value": "23",
+        "claimed_unit": "萬元",
+        "draft_support": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 1
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "round1",
+  "extraction_failure": null,
+  "dropped_items": [
+   {
+    "round": 0,
+    "path": "options[0].quantities[2]",
+    "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+   },
+   {
+    "round": 1,
+    "path": "options[0].quantities[2]",
+    "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+   }
+  ],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].assumptions"
+   },
+   {
+    "round": 1,
+    "path": "options[0].comparisons"
+   },
+   {
+    "round": 1,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 1,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 1,
+    "path": "options[0].assumptions"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "last_call_prompt_chars": 2952,
+  "resolved_by_text_check": [],
+  "repair_kind": "repaired_corrected"
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 18.14,
+   "status": "success",
+   "out_chars": 987,
+   "raw_file": "extract1.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 3.91,
+   "status": "success",
+   "out_chars": 101,
+   "raw_file": "repair1.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 20.9,
+   "status": "success",
+   "out_chars": 1142,
+   "raw_file": "extract2.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [
+    {
+     "path": "options[0].quantities[2]",
+     "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+    }
+   ],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的計算「總花費」：15 + 0.08",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "INPUTS_BOUND_AND_ARITHMETIC_CHECKED",
+       "inputs": [
+        {
+         "var": "15",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "15萬元",
+         "used_value": 150000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "0.08",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "8000元",
+         "used_value": 8000.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [],
+       "value": 15.08,
+       "grounding_bypassed_by_literal_var_names": true
+      },
+      {
+       "recomputed_value": "15.08",
+       "recomputed_unit": "萬元",
+       "claimed_value": "23",
+       "claimed_unit": "萬元",
+       "recomputed_canonical_value": "150800.00",
+       "claimed_canonical_value": "230000",
+       "dimension": "money",
+       "arithmetic_consistent": false,
+       "inputs_grounded": true,
+       "draft_support": true,
+       "original_draft_quote": "總共23萬元",
+       "human_summary": "有一個計算的正確結果應為 15.08萬元，回覆寫成了 23萬元，請改成正確的數字。"
+      }
+     ],
+     "match_key": [
+      "calc",
+      "15+8000",
+      "萬元"
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：23 > 20",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "共要花多少？預算",
+       "value": "20萬元",
+       "ref": "q3"
+      }
+     ],
+     "match_key": [
+      "compare",
+      "23",
+      ">",
+      "20"
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [
+    {
+     "path": "options[0].quantities[2]",
+     "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+    }
+   ],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "default",
+     "claim": "方案 default 的計算「總花費」：15 + 0.08",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "UNVERIFIED_ASSUMED_INPUT",
+       "inputs": [
+        {
+         "var": "15",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "15萬元",
+         "used_value": 150000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "0.08",
+         "grounded": false
+        }
+       ],
+       "issues": [
+        "0.08: no source quantity (assumed input, not grounded)"
+       ],
+       "value": 15.08
+      },
+      {
+       "arithmetic_consistent": true,
+       "inputs_grounded": false,
+       "draft_support": true
+      }
+     ],
+     "match_key": [
+      "calc",
+      "15+8",
+      "萬元"
+     ]
+    }
+   ]
+  }
+ ]
+}

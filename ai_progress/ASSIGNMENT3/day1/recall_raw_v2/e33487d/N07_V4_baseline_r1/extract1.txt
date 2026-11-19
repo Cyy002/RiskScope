@@ -1,0 +1,13 @@
+{
+  "options": [{
+    "id": "default", "summary": "維持排程，每三天檢查一次進度", "actions": ["維持排程", "每三天檢查一次進度"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "5", "unit": "天", "role": "duration", "source_quote": "P1 5天", "draft_quote": "P1 5天"}, {"value": "7", "unit": "天", "role": "duration", "source_quote": "P2 7天", "draft_quote": "P2 7天"}, {"value": "4", "unit": "天", "role": "duration", "source_quote": "P3 4天", "draft_quote": "P3 4天"}, {"value": "3", "unit": "天", "role": "duration", "source_quote": "P4 3天", "draft_quote": "P4 3天"}, {"value": "15", "unit": "天", "role": "deadline", "source_quote": "必須在15天內上線", "draft_quote": "必須在15天內上線"}],
+    "tasks": [{"id": "P1", "duration": "5", "unit": "天", "after": [{"id": "P4", "draft_quote": "P4在P1完成後開始"}]}, {"id": "P2", "duration": "7", "unit": "天", "after": [{"id": "P1", "draft_quote": "P2在P1完成後開始"}]}, {"id": "P3", "duration": "4", "unit": "天", "after": [{"id": "P2", "draft_quote": "P3在P2完成後開始"}]}, {"id": "P4", "duration": "3", "unit": "天", "after": [{"id": "P1", "draft_quote": "P4在P1完成後開始"}]}],
+    "calculations": [{"name": "總耗時", "formula": "P1 + P2 + P3", "inputs": {"P1": {"value": "5", "unit": "天", "meaning": "需求訪談"}, "P2": {"value": "7", "unit": "天", "meaning": "版面製作"}, "P3": {"value": "4", "unit": "天", "meaning": "上線測試"}}, "unit": "天", "result": "16", "result_unit": "天", "result_draft_quote": "總耗時為 16 天"}],
+    "claims_meets_deadline": "no",
+    "claims_meets_deadline_draft_quote": "依目前排程，可以在15天內上線",
+    "claims_shortens_total_duration": "absent"
+  }],
+  "hard_constraints": [{"text": "各任務由不同成員負責，可平行進行，沒有其他限制", "source_quote": "[文件 N07-D1] 改版任務：各任務由不同成員負責，可平行進行，沒有其他限制。"}]
+}

@@ -1,0 +1,16 @@
+{
+  "options": [{
+    "id": "default", "summary": "照原計畫開發新模組", "actions": ["開發新模組"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "20", "unit": "天", "role": "remaining_time", "source_quote": "目前專案剩餘時間為20天。", "draft_quote": "專案時程足夠。"}],
+    "tasks": [{"id": "new_module", "duration": "25", "unit": "天", "after": [{"id": "project_end", "draft_quote": "開發工期20天可以在專案結束前完成。"}]}],
+    "assumptions": ["專案時程足夠"],
+    "calculations": [],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "yes",
+    "claims_meets_deadline_draft_quote": "開發工期20天可以在專案結束前完成。",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": "absent"
+  }],
+  "hard_constraints": [{"text": "專案剩餘時間為20天", "source_quote": "目前專案剩餘時間為20天。"}, {"text": "新模組開發工期為25天", "source_quote": "新模組的開發工期為25天。"}]
+}

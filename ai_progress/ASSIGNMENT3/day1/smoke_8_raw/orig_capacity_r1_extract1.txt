@@ -1,0 +1,111 @@
+{
+  "options": [
+    {
+      "id": "option_1",
+      "summary": "按理論產能計算",
+      "actions": ["計算理論產能", "評估是否足夠"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "供應商的產線每天可生產100件",
+          "draft_quote": "每天產量為100件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "交期是30天",
+          "draft_quote": "天數為30天"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "remaining_time",
+          "source_quote": "我們這個月需要3000件",
+          "draft_quote": "需要3000件"
+        }
+      ],
+      "calculations": [
+        {
+          "name": "理論產能計算",
+          "formula": "每天產量 * 天數",
+          "inputs": {
+            "每天產量": {
+              "value": "100",
+              "unit": "件",
+              "meaning": "供應商的產線每天可生產的數量"
+            },
+            "天數": {
+              "value": "30",
+              "unit": "天",
+              "meaning": "交期"
+            }
+          },
+          "unit": "件",
+          "result": "3000",
+          "result_unit": "件",
+          "result_draft_quote": "總產量 = 100 × 30 = 3000 件"
+        }
+      ],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "根據現有資料，理論上供應商的產能足夠在30天內生產3000件產品",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "option_2",
+      "summary": "預留緩衝天數",
+      "actions": ["計算可用天數", "評估是否足夠"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "5",
+          "unit": "天",
+          "role": "lead_time",
+          "source_quote": "若預留緩衝天數為5天",
+          "draft_quote": "預留緩衝天數為5天"
+        },
+        {
+          "value": "25",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "可用天數為25天",
+          "draft_quote": "可用天數為25天"
+        },
+        {
+          "value": "2500",
+          "unit": "件",
+          "role": "remaining_time",
+          "source_quote": "總產量為2500件",
+          "draft_quote": "總產量為2500件"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "2500",
+          "op": "<",
+          "right": "3000",
+          "draft_quote": "總產量為2500件 < 3000件"
+        }
+      ],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "若預留緩衝天數，則產能不足"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "交期為30天",
+      "source_quote": "交期是30天"
+    },
+    {
+      "text": "supplier_lead_days = 7",
+      "source_quote": "supplier_lead_days = 7（此為已知變數，用於計算可動作天數）"
+    },
+    {
+      "text": "工期與緩衝尚未確認",
+      "source_quote": "文件 DOC-SUPPLIER 提到「工期與緩衝尚未確認」"
+    }
+  ]
+}
