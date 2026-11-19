@@ -953,6 +953,21 @@ def _binding_recompute_scale(raw_value, unit):
     return v, v * factor
 
 
+def _format_display_number(value):
+    """Render a number for the user-facing `human_summary` text without a
+    spurious trailing ".0" on whole values (consultant package 8 follow-up:
+    "25.0萬元" must read "25萬元"), while keeping necessary decimals for a
+    genuinely fractional value (e.g. "25.5萬元" stays as-is). `format(d, 'f')`
+    on a *normalized* Decimal is required rather than `str(d.normalize())`,
+    which can emit scientific notation for round values (e.g. Decimal('100')
+    normalizes to Decimal('1E+2'))."""
+    try:
+        d = Decimal(str(value))
+    except (InvalidOperation, TypeError):
+        return value
+    return format(d.normalize(), 'f')
+
+
 def _declared_scale(raw_value, unit):
     """`raw_value` is already in the DISPLAY scale implied by writing it
     next to `unit` (e.g. a model's literal claimed result "30" alongside
@@ -1215,8 +1230,9 @@ def verify_v1_calculations(option, ldg, draft_text=''):
                              'claimed_canonical_value': str(check['claimed_canonical']), 'dimension': check['dimension'],
                              'arithmetic_consistent': False, 'inputs_grounded': False, 'draft_support': True,
                              'original_draft_quote': calc.get('result_draft_quote'),
-                             'human_summary': (f"有一個計算的正確結果應為 {check['recomputed_display']}{calc.get('unit') or ''}，"
-                                                f"回覆寫成了 {claimed}{calc.get('result_unit') or ''}，請改成正確的數字。")}]
+                             'human_summary': (f"有一個計算的正確結果應為 {_format_display_number(check['recomputed_display'])}"
+                                                f"{calc.get('unit') or ''}，回覆寫成了 {_format_display_number(claimed)}"
+                                                f"{calc.get('result_unit') or ''}，請改成正確的數字。")}]
                 results.append(_record('V1', option_id, claim, 'VIOLATION', None, evidence, match_key=match_key))
                 continue
             extra = [base_evidence]
@@ -1287,8 +1303,9 @@ def verify_v1_calculations(option, ldg, draft_text=''):
         if _draft_supports(draft_text, calc.get('result_draft_quote'), claimed):
             diff_evidence[-1]['draft_support'] = True
             diff_evidence[-1]['original_draft_quote'] = calc.get('result_draft_quote')
-            diff_evidence[-1]['human_summary'] = (f"有一個計算的正確結果應為 {recomputed_display}{calc.get('unit') or ''}，"
-                                                   f"回覆寫成了 {claimed}{calc.get('result_unit') or ''}，請改成正確的數字。")
+            diff_evidence[-1]['human_summary'] = (f"有一個計算的正確結果應為 {_format_display_number(recomputed_display)}"
+                                                   f"{calc.get('unit') or ''}，回覆寫成了 {_format_display_number(claimed)}"
+                                                   f"{calc.get('result_unit') or ''}，請改成正確的數字。")
             results.append(_record('V1', option_id, claim, 'VIOLATION', None, diff_evidence, match_key=match_key))
         else:
             results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
@@ -2004,8 +2021,8 @@ def verify_v4_critical_path(option, ldg, question=None, documents=None, draft_te
         claim = f'方案 {option_id} 聲稱趕得上期限'
         if Decimal(str(adjusted_cp['total'])) - deadline > V4_SCHEDULE_TOLERANCE:
             if _draft_supports(draft_text, option.get('claims_meets_deadline_draft_quote')):
-                human_summary = (f"依照目前的任務安排，實際需要 {adjusted_cp['total']} 天才能完成，"
-                                  f"超過期限 {deadline} 天，請把對應結論改成無法如期完成（或說明需要如何調整）。")
+                human_summary = (f"依照目前的任務安排，實際需要 {_format_display_number(adjusted_cp['total'])} 天才能完成，"
+                                  f"超過期限 {_format_display_number(deadline)} 天，請把對應結論改成無法如期完成（或說明需要如何調整）。")
                 results.append(_record('V4', option_id, claim, 'VIOLATION', None,
                                         tool_evidence + [{'human_summary': human_summary}], match_key=deadline_key))
             else:

@@ -67,12 +67,15 @@ def test_r1_evidence_prompt_and_note_show_the_real_sum_never_the_elementary_valu
     # Package 8 fix (consultant item 4): the note is now plain, user-
     # readable Chinese reusing each record's own human_summary (name: old
     # `重算值=25.0萬元` in BOTH note and repair_prompt; name: new
-    # `正確結果應為 25.0萬元` in the note only; reason: _advice_verify_note()
+    # `正確結果應為 25萬元` in the note only; reason: _advice_verify_note()
     # no longer shows the raw "重算值="/"宣稱值=" evidence-field labels --
     # build_repair_prompt() (the v1 repair-prompt builder, append-only,
     # unused by chat.py since package 6) is untouched and still uses the
-    # old wording).
-    assert '正確結果應為 25.0萬元' in note
+    # old wording). Package 8 follow-up fix: human_summary's own display
+    # number drops the spurious ".0" for integers (_format_display_number())
+    # -- the raw evidence['recomputed_value'] above and the old repair
+    # prompt are untouched and still show "25.0".
+    assert '正確結果應為 25萬元' in note
     assert '重算值=25.0萬元' in repair_prompt
     for text in (note, repair_prompt):
         assert '250000' not in text  # the elementary value must never leak into human-facing text

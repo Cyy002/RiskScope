@@ -69,7 +69,10 @@ def test_n03_division_violation_shows_8_not_0point0008():
     assert ev['recomputed_value'] == '8.0' and ev['recomputed_unit'] == '萬元'
     assert ev['claimed_value'] == '6' and ev['claimed_unit'] == '萬元'
     assert '0.0008' not in str(ev)
-    assert '8.0萬元' in ev['human_summary'] and '6萬元' in ev['human_summary']
+    # Package 8 follow-up fix: human_summary shows the integer "8萬元",
+    # never "8.0萬元" -- the raw evidence['recomputed_value'] above (used
+    # by diagnostics/the old repair prompt) is untouched and still "8.0".
+    assert '8萬元' in ev['human_summary'] and '6萬元' in ev['human_summary']
 
 
 def test_multiplication_with_digit_named_vars_non_ambiguous():

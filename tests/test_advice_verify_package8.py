@@ -267,3 +267,48 @@ def test_advice_verify_user_readable_summary_falls_back_cleanly_without_jargon()
     text = chat._advice_verify_user_readable_summary(record)
     for term in _BANNED_TERMS:
         assert term not in text
+
+
+# ---------------------------------------------------------------------------
+# 5. Consultant follow-up: an integer display value must read "25萬元", not
+#    "25.0萬元"; a genuinely fractional value keeps its necessary decimals.
+# ---------------------------------------------------------------------------
+import decimal  # noqa: E402
+
+
+def test_format_display_number_strips_trailing_zero_for_integers():
+    assert av._format_display_number(decimal.Decimal('25.0')) == '25'
+    assert av._format_display_number(decimal.Decimal('100.00')) == '100'
+    assert av._format_display_number(decimal.Decimal('0')) == '0'
+    assert av._format_display_number('27') == '27'
+    assert av._format_display_number(27) == '27'
+
+
+def test_format_display_number_keeps_necessary_decimals():
+    assert av._format_display_number(decimal.Decimal('25.5')) == '25.5'
+    assert av._format_display_number(decimal.Decimal('0.0008')) == '0.0008'
+
+
+def test_format_display_number_passes_through_unparseable_values_unchanged():
+    assert av._format_display_number('約三十') == '約三十'
+    assert av._format_display_number(None) is None
+
+
+def test_v1_violation_human_summary_shows_integer_without_trailing_zero():
+    # Same 20萬元+5萬元 bound-path fixture as test_advice_verify_package3.py's
+    # R1 regression test, whose evidence['recomputed_value'] == '25.0' --
+    # the human_summary consumed by the user-facing note must not inherit
+    # that trailing ".0".
+    question = '採購成本20萬元，安裝成本5萬元，請問這筆支出的總額是多少？'
+    draft = '依據計算，採購成本20萬元加上安裝成本5萬元，總成本約為30萬元。'
+    calc = {'name': 'total_cost', 'formula': 'a+b',
+            'inputs': {'a': {'value': '20', 'unit': '萬元', 'meaning': '採購成本'},
+                       'b': {'value': '5', 'unit': '萬元', 'meaning': '安裝成本'}},
+            'unit': '萬元', 'result': '30', 'result_unit': '萬元',
+            'result_draft_quote': '總成本約為30萬元'}
+    extraction = E(calculations=[calc])
+    violation = av.verify_advice(extraction, question, [], draft)['results'][0]
+    assert violation['verdict'] == 'VIOLATION'
+    evidence = violation['evidence'][-1]
+    assert evidence['recomputed_value'] == '25.0'  # raw evidence field: untouched by this fix
+    assert evidence['human_summary'] == '有一個計算的正確結果應為 25萬元，回覆寫成了 30萬元，請改成正確的數字。'

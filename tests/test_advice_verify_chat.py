@@ -294,10 +294,12 @@ def test_flag_on_downgrades_with_note_after_two_repair_rounds(c, engineer, monke
     assert '【系統驗證註記】' in data['reply']
     # Package 8 fix (consultant item 4): the note is now plain, user-
     # readable Chinese (name: old assertion `重算值=25`; name: new
-    # `正確結果應為 25.0萬元`; reason: _advice_verify_note() no longer
+    # `正確結果應為 25萬元`; reason: _advice_verify_note() no longer
     # shows internal evidence-field labels like "重算值="/"宣稱值=", only
     # a natural-language sentence reusing each record's own human_summary).
-    assert re.search(r'正確結果應為\s*25\.0萬元', data['reply'])  # the tool's own 20+5=25 recomputation
+    # Package 8 follow-up fix: an integer display value shows "25萬元",
+    # not "25.0萬元" (_format_display_number()).
+    assert re.search(r'正確結果應為\s*25萬元', data['reply'])  # the tool's own 20+5=25 recomputation
     assert 'REJECTED_BINDING' not in data['reply'] and 'VIOLATION' not in data['reply'] and 'binding' not in data['reply']
     assert data['reply_source'] == 'llm_phrased'  # M7 accepted the noted candidate here
     assert data['advice_verify']['m7_passed'] is True
@@ -331,8 +333,8 @@ def test_m7_rejecting_the_downgraded_candidate_keeps_the_note_over_deterministic
     assert data['reply'].startswith('【系統驗證註記】')
     assert '本方案已核准' not in data['reply']  # the rejected model phrasing itself is gone
     # Package 8 fix (consultant item 4): same rewording as the test above
-    # (name: old `重算值=25`; name: new `正確結果應為 25.0萬元`).
-    assert re.search(r'正確結果應為\s*25\.0萬元', data['reply'])  # but the program-built note survives
+    # (name: old `重算值=25`; name: new `正確結果應為 25萬元`).
+    assert re.search(r'正確結果應為\s*25萬元', data['reply'])  # but the program-built note survives
 
 
 # ---------------------------------------------------------------------------
