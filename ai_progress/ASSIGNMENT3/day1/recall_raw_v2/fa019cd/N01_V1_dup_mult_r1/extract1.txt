@@ -1,0 +1,83 @@
+{
+  "options": [
+    {
+      "id": "option_1",
+      "summary": "庫存是否足夠活動需要",
+      "actions": ["計算總瓶數", "比較總瓶數與活動需求"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "24",
+          "unit": "瓶",
+          "role": "capacity",
+          "source_quote": "每箱24瓶",
+          "draft_quote": "每箱24瓶"
+        },
+        {
+          "value": "35",
+          "unit": "箱",
+          "role": "capacity",
+          "source_quote": "共35箱",
+          "draft_quote": "共3摘箱"
+        },
+        {
+          "value": "820",
+          "unit": "瓶",
+          "role": "demand",
+          "source_quote": "活動需要820瓶",
+          "draft_quote": "活動需要820瓶"
+        },
+        {
+          "value": "800",
+          "unit": "瓶",
+          "role": "remaining_time",
+          "source_quote": "計算：24瓶乘以35箱，合計800瓶",
+          "draft_quote": "計算：24瓶乘以35箱，合計800瓶"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "800",
+          "op": "<",
+          "right": "820",
+          "draft_quote": "計算：24瓶乘以35箱，合計800瓶，少於需求的820瓶"
+        }
+      ],
+      "tasks": [],
+      "assumptions": [],
+      "calculations": [
+        {
+          "name": "總瓶數",
+          "formula": "24 * 35",
+          "inputs": {
+            "24": {
+              "value": "24",
+              "unit": "瓶",
+              "meaning": "每箱瓶數"
+            },
+            "35": {
+              "value": "35",
+              "unit": "箱",
+              "meaning": "箱數"
+            }
+          },
+          "unit": "瓶",
+          "result": "800",
+          "result_unit": "瓶",
+          "result_draft_quote": "計算：24瓶乘以35箱，合計800瓶"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "absent",
+      "claims_meets_deadline_draft_quote": "",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "活動需求：820瓶",
+      "source_quote": "活動需要820瓶"
+    }
+  ]
+}

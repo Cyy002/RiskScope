@@ -1,0 +1,14 @@
+{
+  "options": [],
+  "hard_constraints": [{"text": "必須在12天內完成", "source_quote": "使用者問題"}],
+  "claim_followups": [
+    {
+      "item": {
+        "id": "1",
+        "summary": "依照目前的任務安排，實際需要 13.0 天才能完成，超過期限 12 天，無法如期完成",
+        "claims_meets_deadline": "no",
+        "claims_meets_deadline_draft_quote": "依照目前的任務安排，實際需要13.0天才能完成，超過期限12天，無法如期完成。"
+      }
+    }
+  ]
+}

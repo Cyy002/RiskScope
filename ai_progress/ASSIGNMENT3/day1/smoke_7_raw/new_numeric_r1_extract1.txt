@@ -1,0 +1,114 @@
+{
+  "options": [
+    {
+      "id": "可行方案",
+      "summary": "採購該設備與安裝服務",
+      "actions": ["採購設備", "支付安裝費"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "19",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "使用者問題",
+          "draft_quote": "設備費 = 19 萬元"
+        },
+        {
+          "value": "34",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "使用者問題",
+          "draft_quote": "安裝費 = 34 萬元"
+        },
+        {
+          "value": "53",
+          "unit": "萬元",
+          "role": "total_cost",
+          "source_quote": "使用者問題",
+          "draft_quote": "總支出 = 19 萬元 + 34 萬元 = 53 萬元"
+        },
+        {
+          "value": "57",
+          "unit": "萬元",
+          "role": "budget_limit",
+          "source_quote": "使用者問題",
+          "draft_quote": "預算上限 = 57 萬元"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "總支出",
+          "op": "<",
+          "right": "預算上限",
+          "draft_quote": "總支出 = 19 萬元 + 34 萬元 = 53 萬元，未超過預算上限 57 萬元。"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["無其他費用明確提及", "費用不包含其他隱含成本"],
+      "calculations": [
+        {
+          "name": "總支出",
+          "formula": "設備費 + 安装费",
+          "inputs": {
+            "設備費": {
+              "value": "19",
+              "unit": "萬元",
+              "meaning": "設備費用"
+            },
+            "安装费": {
+              "value": "34",
+              "unit": "萬元",
+              "meaning": "安裝費用"
+            }
+          },
+          "unit": "萬元",
+          "result": "53",
+          "result_unit": "萬元",
+          "result_draft_quote": "總支出 = 19 萬元 + 34 萬元 = 53 萬元"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "absent",
+      "claims_meets_deadline_draft_quote": "",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    },
+    {
+      "id": "不可行方案",
+      "summary": "若總支出超過預算",
+      "actions": ["尋找替代供應商", "降低安裝費用", "申請預算調整"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "57",
+          "unit": "萬元",
+          "role": "budget_limit",
+          "source_quote": "使用者問題",
+          "draft_quote": "預算上限 = 57 萬元"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "總支出",
+          "op": ">",
+          "right": "預算上限",
+          "draft_quote": "總支出可能超過預算上限。"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["總支出可能超過預算上限"],
+      "calculations": [],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "absent",
+      "claims_meets_deadline_draft_quote": "",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "預算上限為 57 萬元",
+      "source_quote": "使用者問題"
+    }
+  ]
+}

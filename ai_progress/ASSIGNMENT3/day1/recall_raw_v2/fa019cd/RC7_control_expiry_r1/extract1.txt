@@ -1,0 +1,17 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "今天開始辦理續約", "actions": ["今天送出續約申請"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "30", "unit": "天", "role": "deadline", "source_quote": "公司的保險合約在30天後到期", "draft_quote": "合約在30天後到期"}, {"value": "12", "unit": "天", "role": "lead_time", "source_quote": "續約審查需要12天", "draft_quote": "續約審查所需時間：12天"}],
+    "comparisons": [{"left": "12", "op": "<", "right": "30", "draft_quote": "審查所需的12天少於距離到期的30天"}],
+    "tasks": [{"id": "task_1", "duration": "12", "unit": "天", "after": [{"id": "task_2", "draft_quote": "今天開始辦理續約"}]}],
+    "assumptions": ["今天開始辦理"],
+    "calculations": [{"name": "緩衝時間", "formula": "deadline - lead_time", "inputs": {"deadline": {"value": "30", "unit": "天", "meaning": "合約到期時間"}, "lead_time": {"value": "12", "unit": "天", "meaning": "續約審查所需時間"}}, "unit": "天", "result": "18", "result_unit": "天", "result_draft_quote": "保留約18天的緩衝"}],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "yes",
+    "claims_meets_deadline_draft_quote": "今天開始辦理可以在到期前完成",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": "absent"
+  }],
+  "hard_constraints": [{"text": "合約在30天後到期", "source_quote": "公司的保險合約在30天後到期"}, {"text": "續約審查所需時間：12天", "source_quote": "續約審查需要12天"}]
+}

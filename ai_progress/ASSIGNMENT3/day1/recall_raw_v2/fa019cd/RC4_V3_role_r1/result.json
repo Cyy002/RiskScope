@@ -1,0 +1,103 @@
+{
+ "case": "RC4_V3_role",
+ "wall_s": 12.0,
+ "error": null,
+ "outcome": {
+  "status": "no_violation",
+  "final_text": "核心問題：新模組能否在專案結束前完成。\n已知事實：新模組的開發工期是20天，專案時程足夠。\n判斷：開發工期20天可以在專案結束前完成。\n建議：照原計畫開發新模組。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 0,
+  "llm_calls": 1,
+  "elapsed_s": 12.003,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 0,
+     "UNKNOWN": 1
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].comparisons"
+   },
+   {
+    "round": 0,
+    "path": "options[0].calculations"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": []
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 12.0,
+   "status": "success",
+   "out_chars": 671,
+   "raw_file": "extract1.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 20天 的角色是 remaining_time",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "前專案剩餘時間為",
+       "value": "20天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC4-D1",
+       "label": "",
+       "value": "20天",
+       "ref": "q3"
+      }
+     ],
+     "match_key": [
+      "role",
+      "20",
+      "天",
+      "remaining_time"
+     ]
+    },
+    {
+     "verifier": "V4",
+     "option_id": "default",
+     "claim": "方案 default 的關鍵路徑／期限可行性",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "missing_predecessor": "project_end",
+       "task_id": "develop_new_module"
+      }
+     ],
+     "match_key": null
+    }
+   ]
+  }
+ ]
+}
