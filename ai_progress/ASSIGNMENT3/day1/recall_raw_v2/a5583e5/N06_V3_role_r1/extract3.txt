@@ -1,0 +1,20 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "判斷新系統能否在合約結束前導入", "actions": ["重新評估導入計畫"],
+    "claims_feasible": "no",
+    "quantities": [{"value": "60", "unit": "天", "role": "duration", "source_quote": "新系統的導入工期是60天", "draft_quote": "導入工期60天"}, {"value": "45", "unit": "天", "role": "remaining_time", "source_quote": "目前的系統維護合約剩餘45天", "draft_quote": "剩餘時間45天"}],
+    "comparisons": [{"left": "60", "op": ">", "right": "45", "draft_quote": "導入工期60天，大於剩餘時間45天"}],
+    "tasks": [],
+    "assumptions": [],
+    "calculations": [],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "no",
+    "claims_meets_deadline_draft_quote": "無法在合約結束前導入完成",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": ""
+  }],
+  "hard_constraints": [{"text": "合約為年度維護合約，到期後需重新招標", "source_quote": "[文件 N06-D1] 合約與導入資訊：合約為年度維護合約，到期後需重新招標"}],
+  "claim_followups": [{
+    "item": {"value": "45", "unit": "天", "role": "remaining_time", "source_quote": "目前的系統維護合約剩餘45天", "draft_quote": "剩餘時間45天"}
+  }]
+}

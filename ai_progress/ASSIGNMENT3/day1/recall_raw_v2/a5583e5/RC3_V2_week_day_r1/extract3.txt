@@ -1,0 +1,20 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "今天送審，並同步準備上架素材", "actions": ["送審", "準備上架素材"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "3", "unit": "週", "role": "lead_time", "source_quote": "平台說審查需要3週。", "draft_quote": "審查需要3週"}, {"value": "18", "unit": "天", "role": "remaining_time", "source_quote": "距離行銷活動開跑還有18天。", "draft_quote": "距離活動開跑還有18天"}],
+    "comparisons": [{"left": "18天", "op": ">", "right": "3週", "draft_quote": "18天多於3週，因此今天送審來得及在活動開跑前完成上架"}],
+    "tasks": [],
+    "assumptions": ["今天送審", "審查時間為3週"],
+    "calculations": [],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "yes",
+    "claims_meets_deadline_draft_quote": "今天送審來得及在活動開跑前完成上架",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": "absent"
+  }],
+  "hard_constraints": [{"text": "審查需要3週", "source_quote": "平台說審查需要3週。"}, {"text": "行銷活動開跑：18天後", "source_quote": "距離行銷活動開跑還有18天。"}],
+  "claim_followups": [{
+    "item": {"left": "3週", "op": "<", "right": "18天", "draft_quote": "18天多於3週，因此今天送審來得及在活動開跑前完成上架"}
+  }]
+}

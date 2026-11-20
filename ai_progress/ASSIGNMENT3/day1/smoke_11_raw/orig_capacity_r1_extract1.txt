@@ -1,0 +1,111 @@
+{
+  "options": [
+    {
+      "id": "可行方案",
+      "summary": "假設供應商在30天內能完成3000件，且無其他限制",
+      "actions": ["確認供應商生產能力", "排除其他限制因素"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "供應商的產線每天可生產100件",
+          "draft_quote": "供應商的產線每天可生產100件"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "remaining_time",
+          "source_quote": "我們這個月需要3000件",
+          "draft_quote": "我們這個月需要3000件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "交期是30天",
+          "draft_quote": "交期是30天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "100",
+          "op": "*",
+          "right": "30",
+          "draft_quote": "理論總產能 = 100件/天 × 30天 = 3000件"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["無其他限制影響生產"],
+      "calculations": [
+        {
+          "name": "供應商在30天內的總產能",
+          "formula": "100 * 30",
+          "inputs": {
+            "100": {
+              "value": "100",
+              "unit": "件",
+              "meaning": "每日產能"
+            },
+            "30": {
+              "value": "30",
+              "unit": "天",
+              "meaning": "總生產天數"
+            }
+          },
+          "unit": "件",
+          "result": "3000",
+          "result_unit": "件",
+          "result_draft_quote": "理論總產能 = 100件/天 × 30天 = 3000件"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "根據現有資料，供應商的產線在30天內理論上可以生產3000件，因此足夠準時交貨",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    },
+    {
+      "id": "不可行方案",
+      "summary": "若存在其他限制，則可能無法準時交貨",
+      "actions": ["評估其他限制因素", "確認是否存在任務依賴"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "lead_time",
+          "source_quote": "供應商的lead time為7天",
+          "draft_quote": "供應商的lead time為7天"
+        },
+        {
+          "value": "23",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "生產期僅有23天",
+          "draft_quote": "生產期僅有23天"
+        }
+      ],
+      "comparisons": [],
+      "tasks": [],
+      "assumptions": ["存在其他限制影響生產"],
+      "calculations": [],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "若存在其他限制（如設備故障、原料不足、品質檢測等），則可能無法達成目標",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "交期限制：30天內必須完成3000件，即每日需生產100件",
+      "source_quote": "交期限制：30天內必須完成3000件，即每日需生產100件"
+    },
+    {
+      "text": "供應商lead time為7天，需在30天內完成，即生產期僅有23天",
+      "source_quote": "供應商lead time為7天，需在30天內完成，即生產期僅有23天"
+    }
+  ]
+}

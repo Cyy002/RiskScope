@@ -1,6 +1,6 @@
 # 作業三凍結前檢查清單（草稿）
 
-- 文件狀態：**草稿**，由 Claude A 在包 8 撰寫、包 9 更新，供顧問／使用者在真正執行
+- 文件狀態：**草稿**，由 Claude A 在包 8 撰寫、包 9/10/11 更新，供顧問／使用者在真正執行
   `PREREGISTRATION.md`（分支 `a3/runner`）§1.5 的「凍結 tag」之前核對。本文件本身**不是**凍結
   宣告，只列出要確認的項目；打勾／填值由顧問或使用者在實際執行凍結時完成。
 - 範圍：`a3/advice-verify` 分支（`app/advice_verify.py`／`app/chat.py`／`app/reasoning.py`／
@@ -9,13 +9,14 @@
 
 ## 1. 測試數
 
-| 項目 | 本次（包 9，commit 〔待填：凍結時填入〕） |
+| 項目 | 本次（包 11，commit 〔待填：凍結時填入〕） |
 |---|---|
-| `pytest -q` 結果 | 〔待填：passed/skipped/failed 數字〕 |
+| `pytest -q -k "not opportunistic"` 結果 | 599 passed, 2 deselected, 0 failed, 0 xfailed |
 | skip 原因 | 只能是「Ollama 不可連」；若有其他 skip 原因須說明 |
 | advice-verify 專用測試檔 | `tests/test_advice_verify.py`、`_2c.py`、`_chat.py`、`_package3.py`、
   `_pipeline_c.py`、`_recall_package5.py`、`_package6.py`、`_package6b.py`、`_package7.py`、
-  `_package8.py`、`_package9.py`、`_robustness.py`（共 12 個檔） |
+  `_package8.py`、`_package9.py`、`_package10.py`、`_package11.py`、`_review_b_r2.py`、
+  `_review_b_r3.py`、`_robustness.py`（共 16 個檔） |
 | R4（不可回退）測試 | `tests/test_advice_verify_pipeline_c.py` 的 R4 系列、`test_advice_verify_package8.py`
   的 R4 相關測試，須全數通過 |
 | 反誤判（anti-false-positive）測試 | `test_advice_verify.py`／`_package3.py`／`_recall_package5.py` 的

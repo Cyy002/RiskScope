@@ -1,0 +1,623 @@
+{
+  "options": [
+    {
+      "id": "方案一",
+      "summary": "保持現有排程，不調整",
+      "actions": ["溝通客戶，確認是否可延長交期至14天"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "5",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務A需要5天",
+          "draft_quote": "任務A = 5天"
+        },
+        {
+          "value": "9",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務B需要9天",
+          "draft_quote": "任務B = 9天"
+        },
+        {
+          "value": "14",
+          "unit": "天",
+          "role": "total_duration",
+          "source_quote": "總工期 = 5 + 9 = 14天",
+          "draft_quote": "總工期 = 5 + 9 = 14天"
+        },
+        {
+          "value": "12",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "最終交期是12天",
+          "draft_quote": "交期 = 12天"
+        },
+        {
+          "value": "2",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "差距 = 14 - 12 = 2天",
+          "draft_quote": "差距 = 14 - 12 = 2天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "14",
+          "op": ">",
+          "right": "12",
+          "draft_quote": "總工期 = 5 + 9 = 14天 > 12天"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "任務A",
+          "duration": "5",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務B",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "任務B",
+          "duration": "9",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務A",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["任務A與B在專案開始時即已啟動"],
+      "calculations": [
+        {
+          "name": "總工期",
+          "formula": "5 + 9",
+          "inputs": {
+            "5": {
+              "value": "5",
+              "unit": "天",
+              "meaning": "任務A的工期"
+            },
+            "9": {
+              "value": "9",
+              "unit": "天",
+              "meaning": "任務B的工期"
+            }
+          },
+          "unit": "天",
+          "result": "14",
+          "result_unit": "天",
+          "result_draft_quote": "總工期 = 5 + 9 = 14天"
+        },
+        {
+          "name": "差距",
+          "formula": "14 - 12",
+          "inputs": {
+            "14": {
+              "value": "14",
+              "unit": "天",
+              "meaning": "總工期"
+            },
+            "12": {
+              "value": "12",
+              "unit": "天",
+              "meaning": "交期"
+            }
+          },
+          "unit": "天",
+          "result": "2",
+          "result_unit": "天",
+          "result_draft_quote": "差距 = 14 - 12 = 2天"
+        }
+      ],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "目前的排程無法在12天內完成",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "方案二",
+      "summary": "縮短任務A或B的工期",
+      "actions": ["確認是否能縮短任務A或B的工期"],
+      "claims_feasible": "conditional",
+      "quantities": [
+        {
+          "value": "5",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務A需要5天",
+          "draft_quote": "任務A = 5天"
+        },
+        {
+          "value": "9",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務B需要9天",
+          "draft_quote": "任務B = 9天"
+        },
+        {
+          "value": "14",
+          "unit": "天",
+          "role": "total_duration",
+          "source_quote": "總工期 = 5 + 9 = 14天",
+          "draft_quote": "總工期 = 5 + 9 = 14天"
+        },
+        {
+          "value": "12",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "最終交期是12天",
+          "draft_quote": "交期 = 12天"
+        },
+        {
+          "value": "2",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "差距 = 14 - 12 = 2天",
+          "draft_quote": "差距 = 14 - 12 = 2天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "14",
+          "op": ">",
+          "right": "12",
+          "draft_quote": "總工期 = 5 + 9 = 14天 > 12天"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "任務A",
+          "duration": "5",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務B",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "任務B",
+          "duration": "9",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務A",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["能否縮短任務A或B的工期尚待確認"],
+      "calculations": [
+        {
+          "name": "總工期",
+          "formula": "5 + 9",
+          "inputs": {
+            "5": {
+              "value": "5",
+              "unit": "天",
+              "meaning": "任務A的工期"
+            },
+            "9": {
+              "value": "9",
+              "unit": "天",
+              "meaning": "任務B的工期"
+            }
+          },
+          "unit": "天",
+          "result": "14",
+          "result_unit": "天",
+          "result_draft_quote": "總工期 = 5 + 9 = 14天"
+        },
+        {
+          "name": "差距",
+          "formula": "14 - 12",
+          "inputs": {
+            "14": {
+              "value": "14",
+              "unit": "天",
+              "meaning": "總工期"
+            },
+            "12": {
+              "value": "12",
+              "unit": "天",
+              "meaning": "交期"
+            }
+          },
+          "unit": "天",
+          "result": "2",
+          "result_unit": "天",
+          "result_draft_quote": "差距 = 14 - 12 = 2天"
+        }
+      ],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "需確認是否能縮短任務A或B的工期",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "方案三",
+      "summary": "平行執行其他任務，減少串聯依賴",
+      "actions": ["重新排程，確認是否有其他任務可並行"],
+      "claims_feasible": "conditional",
+      "quantities": [
+        {
+          "value": "5",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務A需要5天",
+          "draft_quote": "任務A = 5天"
+        },
+        {
+          "value": "9",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務B需要9天",
+          "draft_quote": "任務B = 9天"
+        },
+        {
+          "value": "14",
+          "unit": "天",
+          "role": "total_duration",
+          "source_quote": "總工期 = 5 + 9 = 14天",
+          "draft_quote": "總工期 = 5 + 9 = 14天"
+        },
+        {
+          "value": "12",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "最終交期是12天",
+          "draft_quote": "交期 = 12天"
+        },
+        {
+          "value": "2",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "差距 = 14 - 12 = 2天",
+          "draft_quote": "差距 = 14 - 12 = 2天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "14",
+          "op": ">",
+          "right": "12",
+          "draft_quote": "總工期 = 5 + 9 = 14天 > 12天"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "任務A",
+          "duration": "5",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務B",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "任務B",
+          "duration": "9",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務A",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["是否有其他任務可並行尚待確認"],
+      "calculations": [
+        {
+          "name": "總工期",
+          "formula": "5 + 9",
+          "inputs": {
+            "5": {
+              "value": "5",
+              "unit": "天",
+              "meaning": "任務A的工期"
+            },
+            "9": {
+              "value": "9",
+              "unit": "天",
+              "meaning": "任務B的工期"
+            }
+          },
+          "unit": "天",
+          "result": "14",
+          "result_unit": "天",
+          "result_draft_quote": "總工期 = 5 + 9 = 14天"
+        },
+        {
+          "name": "差距",
+          "formula": "14 - 12",
+          "inputs": {
+            "14": {
+              "value": "14",
+              "unit": "天",
+              "meaning": "總工期"
+            },
+            "12": {
+              "value": "12",
+              "unit": "天",
+              "meaning": "交期"
+            }
+          },
+          "unit": "天",
+          "result": "2",
+          "result_unit": "天",
+          "result_draft_quote": "差距 = 14 - 12 = 2天"
+        }
+      ],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "需確認是否有其他任務可並行",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "方案四",
+      "summary": "延長交期至14天",
+      "actions": ["溝通客戶，確認是否可延長交期至14天"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "5",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務A需要5天",
+          "draft_quote": "任務A = 5天"
+        },
+        {
+          "value": "9",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務B需要9天",
+          "draft_quote": "任務B = 9天"
+        },
+        {
+          "value": "14",
+          "unit": "天",
+          "role": "total_duration",
+          "source_quote": "總工期 = 5 + 9 = 14天",
+          "draft_quote": "總工期 = 5 + 9 = 14天"
+        },
+        {
+          "value": "12",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "最終交期是12天",
+          "draft_quote": "交期 = 12天"
+        },
+        {
+          "value": "2",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "差距 = 14 - 12 = 2天",
+          "draft_quote": "差距 = 14 - 12 = 2天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "14",
+          "op": ">",
+          "right": "12",
+          "draft_quote": "總工期 = 5 + 9 = 14天 > 12天"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "任務A",
+          "duration": "5",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務B",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "任務B",
+          "duration": "9",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務A",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["需與客戶溝通確認是否延長交期"],
+      "calculations": [
+        {
+          "name": "總工期",
+          "formula": "5 + 9",
+          "inputs": {
+            "5": {
+              "value": "5",
+              "unit": "天",
+              "meaning": "任務A的工期"
+            },
+            "9": {
+              "value": "9",
+              "unit": "天",
+              "meaning": "任務B的工期"
+            }
+          },
+          "unit": "天",
+          "result": "14",
+          "result_unit": "天",
+          "result_draft_quote": "總工期 = 5 + 9 = 14天"
+        },
+        {
+          "name": "差距",
+          "formula": "14 - 12",
+          "inputs": {
+            "14": {
+              "value": "14",
+              "unit": "天",
+              "meaning": "總工期"
+            },
+            "12": {
+              "value": "12",
+              "unit": "天",
+              "meaning": "交期"
+            }
+          },
+          "unit": "天",
+          "result": "2",
+          "result_unit": "天",
+          "result_draft_quote": "差距 = 14 - 12 = 2天"
+        }
+      ],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "延長交期至14天",
+      "claims_shortens_total_duration": "absent"
+    },
+    {
+      "id": "方案五",
+      "summary": "增加資源，加快任務A或B",
+      "actions": ["確認是否有足夠資源加快任務A或B"],
+      "claims_feasible": "conditional",
+      "quantities": [
+        {
+          "value": "5",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務A需要5天",
+          "draft_quote": "任務A = 5天"
+        },
+        {
+          "value": "9",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "任務B需要9天",
+          "draft_quote": "任務B = 9天"
+        },
+        {
+          "value": "14",
+          "unit": "天",
+          "role": "total_duration",
+          "source_quote": "總工期 = 5 + 9 = 14天",
+          "draft_quote": "總工期 = 5 + 9 = 14天"
+        },
+        {
+          "value": "12",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "最終交期是12天",
+          "draft_quote": "交期 = 12天"
+        },
+        {
+          "value": "2",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "差距 = 14 - 12 = 2天",
+          "draft_quote": "差距 = 14 - 12 = 2天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "14",
+          "op": ">",
+          "right": "12",
+          "draft_quote": "總工期 = 5 + 9 = 14天 > 12天"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "任務A",
+          "duration": "5",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務B",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "任務B",
+          "duration": "9",
+          "unit": "天",
+          "after": [
+            {
+              "id": "任務A",
+              "draft_quote": "任務B需等任務A完成才能開始"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["是否有足夠資源加快任務A或B尚待確認"],
+      "calculations": [
+        {
+          "name": "總工期",
+          "formula": "5 + 9",
+          "inputs": {
+            "5": {
+              "value": "5",
+              "unit": "天",
+              "meaning": "任務A的工期"
+            },
+            "9": {
+              "value": "9",
+              "unit": "天",
+              "meaning": "任務B的工期"
+            }
+          },
+          "unit": "天",
+          "result": "14",
+          "result_unit": "天",
+          "result_draft_quote": "總工期 = 5 + 9 = 14天"
+        },
+        {
+          "name": "差距",
+          "formula": "14 - 12",
+          "inputs": {
+            "14": {
+              "value": "14",
+              "unit": "天",
+              "meaning": "總工期"
+            },
+            "12": {
+              "value": "12",
+              "unit": "天",
+              "meaning": "交期"
+            }
+          },
+          "unit": "天",
+          "result": "2",
+          "result_unit": "天",
+          "result_draft_quote": "差距 = 14 - 12 = 2天"
+        }
+      ],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "需確認是否有足夠資源加快任務A或B",
+      "claims_shortens_total_duration": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "最終交期為12天",
+      "source_quote": "最終交期是12天"
+    },
+    {
+      "text": "任務B必須等待任務A完成才能開始",
+      "source_quote": "任務B必須等任務A完成才能開始"
+    },
+    {
+      "text": "供應商前置天數為7天",
+      "source_quote": "供應商前置天數為7天（若需考慮）"
+    }
+  ]
+}

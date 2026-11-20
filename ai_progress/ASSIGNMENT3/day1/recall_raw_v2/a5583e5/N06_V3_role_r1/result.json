@@ -1,0 +1,317 @@
+{
+ "case": "N06_V3_role",
+ "wall_s": 56.62,
+ "error": null,
+ "outcome": {
+  "status": "downgraded",
+  "final_text": "【系統驗證註記】系統重新檢查後發現以下內容與正確答案不一致，請以系統重新檢查的結果為準：\n- 「45天」在文件裡其實是「剩餘時間」，與回覆中寫的「工期」不一致。\n\n核心問題：新系統能否在合約結束前導入。\n已知事實：新系統導入工期45天。\n判斷：導入工期45天，可以在合約期內完成。\n建議：照計畫導入新系統。",
+  "note": "【系統驗證註記】系統重新檢查後發現以下內容與正確答案不一致，請以系統重新檢查的結果為準：\n- 「45天」在文件裡其實是「剩餘時間」，與回覆中寫的「工期」不一致。",
+  "trusted_values": [],
+  "rounds": 2,
+  "llm_calls": 5,
+  "elapsed_s": 56.621,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 1,
+     "UNKNOWN": 1
+    },
+    "violations": [
+     {
+      "claim": "方案 option_1 聲稱 45天 的角色是 duration",
+      "verifier": "V3",
+      "option_id": "option_1",
+      "binding_status": null,
+      "binding_issues": [],
+      "evidence": [
+       {
+        "value": "45天",
+        "source_id": "user_turn_1",
+        "label": "系統維護合約剩餘"
+       },
+       {}
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 2,
+     "VIOLATION": 0,
+     "UNKNOWN": 1
+    },
+    "violations": []
+   },
+   {
+    "verdict_counts": {
+     "PASS": 3,
+     "VIOLATION": 0,
+     "UNKNOWN": 0
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].comparisons"
+   },
+   {
+    "round": 0,
+    "path": "options[0].calculations"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].assumptions"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [
+   {
+    "verifier": "V3",
+    "option_id": "option_1",
+    "claim": "方案 option_1 聲稱 45天 的角色是 duration"
+   }
+  ],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "http_5xx_events": [],
+  "last_call_prompt_chars": 2931,
+  "resolved_by_text_check": [],
+  "repair_kind": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 11.63,
+   "status": "success",
+   "out_chars": 590,
+   "raw_file": "extract1.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 4.49,
+   "status": "success",
+   "out_chars": 120,
+   "raw_file": "repair1.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 18.23,
+   "status": "success",
+   "out_chars": 1005,
+   "raw_file": "extract2.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 4.1,
+   "status": "success",
+   "out_chars": 120,
+   "raw_file": "repair2.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 18.16,
+   "status": "success",
+   "out_chars": 1027,
+   "raw_file": "extract3.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 45天 的角色是 duration",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "系統維護合約剩餘",
+       "value": "45天",
+       "ref": "q1"
+      },
+      {
+       "human_summary": "「45天」在文件裡其實是「剩餘時間」，與回覆中寫的「工期」不一致。"
+      }
+     ],
+     "match_key": [
+      "role",
+      "45",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V4",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的關鍵路徑／期限可行性",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "missing_predecessor": "task_0",
+       "task_id": "task_1"
+      }
+     ],
+     "match_key": null
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "1",
+     "claim": "方案 1 的比較聲稱：60 > 45",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "extraction_unfaithful": true,
+       "draft_quote": "導入工期60天，大於剩餘時間4,5天"
+      }
+     ],
+     "match_key": [
+      "compare",
+      "60",
+      ">",
+      "45"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "1",
+     "claim": "方案 1 聲稱 60天 的角色是 duration",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "系統的導入工期是",
+       "value": "60天",
+       "ref": "q2"
+      }
+     ],
+     "match_key": [
+      "role",
+      "60",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "1",
+     "claim": "方案 1 聲稱 45天 的角色是 remaining_time",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "系統維護合約剩餘",
+       "value": "45天",
+       "ref": "q1"
+      }
+     ],
+     "match_key": [
+      "role",
+      "45",
+      "天",
+      "remaining_time"
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：60 > 45",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "系統的導入工期是",
+       "value": "60天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "user_turn_1",
+       "label": "系統維護合約剩餘",
+       "value": "45天",
+       "ref": "q1"
+      }
+     ],
+     "match_key": [
+      "compare",
+      "60",
+      ">",
+      "45"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 60天 的角色是 duration",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "系統的導入工期是",
+       "value": "60天",
+       "ref": "q2"
+      }
+     ],
+     "match_key": [
+      "role",
+      "60",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 45天 的角色是 remaining_time",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "系統維護合約剩餘",
+       "value": "45天",
+       "ref": "q1"
+      }
+     ],
+     "match_key": [
+      "role",
+      "45",
+      "天",
+      "remaining_time"
+     ]
+    }
+   ]
+  }
+ ]
+}

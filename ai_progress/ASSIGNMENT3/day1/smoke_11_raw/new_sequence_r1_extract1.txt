@@ -1,0 +1,166 @@
+{
+  "options": [
+    {
+      "id": "延長總期限",
+      "summary": "若主管允許延長至11天，則可如期完成",
+      "actions": ["延長總期限至11天"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "4",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "準備送審文件需要4天",
+          "draft_quote": "準備送審文件需要4天"
+        },
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "送審後的審查需要7天",
+          "draft_quote": "送審後的審查需要7天"
+        },
+        {
+          "value": "11",
+          "unit": "天",
+          "role": "total_duration",
+          "source_quote": "總工期為11天",
+          "draft_quote": "總工期為11天"
+        },
+        {
+          "value": "10",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "主管要求從今天起10天內拿到審查結果",
+          "draft_quote": "主管要求從今天起10天內拿到審查結果"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "總工期",
+          "op": "le",
+          "right": "10天",
+          "draft_quote": "是否符合 = 總工期 ≤ 10天 = 11 ≤ 10 = 否"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["主管允許延長期限"],
+      "calculations": [
+        {
+          "name": "總工期計算",
+          "formula": "準備文件時間 + 審查時間",
+          "inputs": {
+            "準備文件時間": {
+              "value": "4",
+              "unit": "天",
+              "meaning": "準備送審文件所需時間"
+            },
+            "審查時間": {
+              "value": "7",
+              "unit": "天",
+              "meaning": "送審後的審查所需時間"
+            }
+          },
+          "unit": "天",
+          "result": "11",
+          "result_unit": "天",
+          "result_draft_quote": "總工期為11天"
+        },
+        {
+          "name": "是否符合主管要求",
+          "formula": "總工期 ≤ 10天",
+          "inputs": {
+            "總工期": {
+              "value": "11",
+              "unit": "天",
+              "meaning": "準備文件時間 + 審查時間"
+            }
+          },
+          "unit": "天",
+          "result": "否",
+          "result_unit": "天",
+          "result_draft_quote": "是否符合 = 總工期 ≤ 10天 = 11 ≤ 10 = 否"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "無法在10天內拿到審查結果",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    },
+    {
+      "id": "優化文件準備流程",
+      "summary": "若能縮短文件準備時間，例如從4天縮短至3天，則總工期為10天",
+      "actions": ["縮短文件準備時間至3天"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "4",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "準備送審文件需要4天",
+          "draft_quote": "準備送審文件需要4天"
+        },
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "送審後的審查需要7天",
+          "draft_quote": "送審後的審查需要7天"
+        },
+        {
+          "value": "3",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "縮短文件準備時間，例如從4天縮短至3天",
+          "draft_quote": "縮短文件準備時間，例如從4天縮短至3天"
+        },
+        {
+          "value": "10",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "主管要求從今天起10天內拿到審查結果",
+          "draft_quote": "主管要求從今天起10天內拿到審查結果"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "總工期",
+          "op": "le",
+          "right": "10天",
+          "draft_quote": "總工期為10天"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["能縮短文件準備時間"],
+      "calculations": [
+        {
+          "name": "總工期計算",
+          "formula": "準備文件時間 + 審查時間",
+          "inputs": {
+            "準備文件時間": {
+              "value": "3",
+              "unit": "天",
+              "meaning": "縮短後的文件準備時間"
+            },
+            "審查時間": {
+              "value": "7",
+              "unit": "天",
+              "meaning": "送審後的審查所需時間"
+            }
+          },
+          "unit": "天",
+          "result": "10",
+          "result_unit": "天",
+          "result_draft_quote": "總工期為10天"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "總工期為10天",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    }
+  ],
+  "hard_constraints": []
+}
