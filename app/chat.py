@@ -1936,7 +1936,7 @@ def _advice_verify_v1_arithmetic_resolved(record):
                for ev in record.get('evidence') or [])
 
 
-def _advice_verify_update_unresolved(unresolved, verify_result, complete):
+def _advice_verify_update_unresolved(unresolved, verify_result, complete, new_text=None):
     """Package 7 (R4): returns a NEW unresolved mapping (key -> latest
     VIOLATION record) after one round.
 
@@ -1944,10 +1944,15 @@ def _advice_verify_update_unresolved(unresolved, verify_result, complete):
     extraction is `complete` (structurally valid, nothing dropped) AND the
     key is present again AND (every record with that key is PASS, OR --
     package 6 fix, V1 only -- any record with that key satisfies
-    _advice_verify_v1_arithmetic_resolved()). A missing claim, a dropped
-    item, UNKNOWN (for every other verifier), an empty extraction, or a
-    failed round (verify_result None) never resolves anything. Every
-    VIOLATION of this round is (re-)added."""
+    _advice_verify_v1_arithmetic_resolved()) AND -- package 11 fix
+    (review-b r3 N2) -- the ORIGINAL claim's own wrong value no longer
+    appears in `new_text` (advice_verify.claim_wrong_value_absent()): a
+    DIFFERENT, same-match-key calc the model newly introduced can report
+    PASS with a correct number while the ORIGINAL wrong sentence is
+    still sitting untouched elsewhere in the draft. A missing claim, a
+    dropped item, UNKNOWN (for every other verifier), an empty
+    extraction, or a failed round (verify_result None) never resolves
+    anything. Every VIOLATION of this round is (re-)added."""
     out = dict(unresolved)
     if verify_result is None:
         return out
@@ -1959,8 +1964,9 @@ def _advice_verify_update_unresolved(unresolved, verify_result, complete):
             recs = by_key.get(k)
             if not recs:
                 continue
-            if all(r.get('verdict') == 'PASS' for r in recs) or any(
-                    _advice_verify_v1_arithmetic_resolved(r) for r in recs):
+            resolved_signal = all(r.get('verdict') == 'PASS' for r in recs) or any(
+                _advice_verify_v1_arithmetic_resolved(r) for r in recs)
+            if resolved_signal and advice_verify.claim_wrong_value_absent(out[k], new_text):
                 del out[k]
     for r in verify_result.get('results') or []:
         if r.get('verdict') == 'VIOLATION':
@@ -2379,7 +2385,7 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
             verify_r, complete_r, followup_resolutions = extract_and_verify(new_text, round_num, pending_claims=pending)
             # A failed re-extraction resolves nothing; that candidate is never selected.
             before_keys = set(state['unresolved'])
-            state['unresolved'] = _advice_verify_update_unresolved(state['unresolved'], verify_r, complete_r)
+            state['unresolved'] = _advice_verify_update_unresolved(state['unresolved'], verify_r, complete_r, new_text)
             for k in before_keys - set(state['unresolved']):
                 state['resolution_kind'][k] = 'corrected'
             # Package 10 fix (review-b r2 B1(1)): neither a followup nor
@@ -2396,7 +2402,14 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
                 key = _advice_verify_violation_key(claim)
                 if key not in state['unresolved'] or key in reconfirmed_violations:
                     continue
-                if i in followup_resolutions:
+                # Package 11 fix (review-b r3 N1/N3): a followup's own
+                # 'resolved'/'withdrawn' signal is not enough either --
+                # the ORIGINAL claim's own wrong value must also be gone
+                # from new_text (N1: a differently-named same-key item
+                # reports PASS while "30萬元" stays; N3: a one-character
+                # reword makes the exact original_draft_quote disappear
+                # while "30萬元" itself survives unchanged).
+                if i in followup_resolutions and advice_verify.claim_wrong_value_absent(claim, new_text):
                     state['unresolved'].pop(key, None)
                     state['resolution_kind'][key] = 'withdrawn' if followup_resolutions[i] == 'withdrawn' else 'corrected'
                     continue
@@ -2417,8 +2430,13 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
                 # resolution" principle the main re-extraction path already
                 # enforces (see test_r4_pass_with_dropped_items_elsewhere_
                 # does_not_resolve).
+                # Package 11 fix: the shared wrong-value-absent gate is
+                # ALSO applied here explicitly (redundant with V1's own
+                # internal check inside _v1_text_check(), but keeps every
+                # resolution avenue visibly subject to the same rule).
                 text_resolved, text_quote = (advice_verify.text_check_resolves_claim(claim, new_text)
-                                              if complete_r else (False, None))
+                                              if complete_r and advice_verify.claim_wrong_value_absent(claim, new_text)
+                                              else (False, None))
                 if text_resolved:
                     state['unresolved'].pop(key, None)
                     state['resolution_kind'][key] = 'text_check'

@@ -126,6 +126,18 @@ def _normalize_for_match(text):
     return re.sub(r'\s+', '', text)
 
 
+def _strip_thousands_separators(text):
+    """Package 11 fix (review-b r3 N6): removes a comma ONLY when it sits
+    directly between two digits (a thousands separator within ONE
+    number, e.g. "250,000") -- never a bare `.replace(',', '')` on a
+    whole TEXT, which would also eat every Chinese clause-delimiting
+    comma _normalize_for_match() already converted from fullwidth '，'
+    to ASCII ',' (merging unrelated clauses together and badly confusing
+    _clause_around_substring()/the "other number in this clause" check).
+    Safe to call on an already-_normalize_for_match()-ed string."""
+    return re.sub(r'(?<=\d),(?=\d)', '', text or '')
+
+
 #: Minimum normalized length (see _normalize_for_match()) a draft_quote must
 #: have before it can ever support anything (third package revision,
 #: consultant-requested fix 1c). Without this floor, a short, generic
@@ -153,14 +165,18 @@ def _draft_supports(draft_text, draft_quote, *numbers):
     supplied."""
     if not draft_text or not isinstance(draft_quote, str) or not draft_quote.strip():
         return False
-    norm_draft = _normalize_for_match(draft_text)
-    norm_quote = _normalize_for_match(draft_quote)
+    # Package 11 fix (review-b r3 N6): a thousands-separator comma in the
+    # DRAFT's own text (e.g. "250,000元") must not block a number lookup
+    # for the same value written without one -- stripped from both sides
+    # up front, same as claim_wrong_value_absent() already does.
+    norm_draft = _strip_thousands_separators(_normalize_for_match(draft_text))
+    norm_quote = _strip_thousands_separators(_normalize_for_match(draft_quote))
     if not norm_quote or len(norm_quote) < _DRAFT_QUOTE_MIN_LENGTH or norm_quote not in norm_draft:
         return False
     for n in numbers:
         if n is None:
             continue
-        norm_n = _normalize_for_match(str(n))
+        norm_n = _strip_thousands_separators(_normalize_for_match(str(n)))
         if norm_n and norm_n not in norm_draft:
             return False
     return True
@@ -874,6 +890,57 @@ def _is_numeric_literal_token(token):
         return False
 
 
+#: Package 11 fix: a variable-name token boundary (never a digit, letter,
+#: underscore, or decimal point immediately before/after) for
+#: _safe_eval_substituted()'s substitution -- "0" must not match inside
+#: "0.08" or "10".
+_VAR_TOKEN_BOUNDARY = r'(?<![0-9A-Za-z_.])%s(?![0-9A-Za-z_.])'
+
+
+def _safe_eval_substituted(formula, env):
+    """Package 11 fix (N02's "0.08" bug): binding_mod.safe_eval() parses
+    `formula` via Python's own `ast` module, which treats any token that
+    is SYNTACTICALLY a numeric literal (e.g. a variable literally named
+    "0.08") as an `ast.Constant` evaluated directly from its own text,
+    NEVER consulting `env` for that key -- see _calc_bypasses_grounding()'s
+    docstring. This means `env`'s (possibly different, correctly
+    GROUNDED/converted) value for such a variable is silently ignored
+    whenever the formula's own token already looks like a number, even
+    when that token is itself wrong (the real bug: a var named "0.08"
+    whose true grounded source was "8000元" = 0.8萬元, an arithmetic
+    slip baked into the name itself -- not 0.08).
+
+    Substitutes every name in `env` for its OWN value in the formula
+    TEXT first (longest names first, with digit/letter/dot boundaries,
+    so a short name's characters never corrupt a longer one it happens
+    to be a substring of), so the expression safe_eval() finally sees
+    contains no variable names left for it to second-guess. Used by
+    _recompute_from_inputs()/_recompute_from_bound_inputs() so that a
+    caller's carefully-converted `env` is always what gets evaluated,
+    regardless of what the variable happened to be named.
+
+    Only a NUMERIC-LITERAL-shaped var name is substituted -- a proper
+    identifier (e.g. "a") is never at risk of this bypass in the first
+    place (`ast.Name` already looks it up in `env` correctly), and
+    leaving it to the normal env lookup avoids a side effect this
+    function would otherwise introduce: a whole-number float (e.g. 30.0
+    from a unit conversion) substituted as a bare literal would make a
+    pure-integer-shaped formula evaluate to an int instead of staying a
+    float, a raw-evidence-field formatting change this project has kept
+    stable across several prior packages. A substituted var's value IS
+    still rendered as a bare int when whole (e.g. "18", never "18.0")
+    so a pure-integer bypassed formula like "18+7+2" keeps evaluating to
+    Python's native int (27), matching its own pre-existing behavior."""
+    substituted = formula
+    for var in sorted(env, key=len, reverse=True):
+        if not _is_numeric_literal_token(var):
+            continue
+        value = env[var]
+        literal = repr(int(value)) if isinstance(value, float) and value.is_integer() else repr(value)
+        substituted = re.sub(_VAR_TOKEN_BOUNDARY % re.escape(var), f'({literal})', substituted)
+    return binding_mod.safe_eval(substituted, env)
+
+
 def _calc_bypasses_grounding(calc):
     """Package 6b fix (consultant item 1): binding_mod.safe_eval() parses
     `formula` via Python's own `ast` module -- any token that is
@@ -903,6 +970,73 @@ def _calc_bypasses_grounding(calc):
     return all(_is_numeric_literal_token(var) for var in inputs)
 
 
+def _bypass_consistent_with_grounded_values(calc, outcome):
+    """Package 11 fix (hidden v3's N02_V1_wan_yuan "15.08萬元" bug, priority
+    0): _calc_bypasses_grounding() trusts a digit-literal-named variable's
+    OWN NAME as if it already equalled the correctly-converted number in
+    calc['unit']'s scale -- but a real extraction named a variable
+    "0.08" (presumably meaning "0.08萬元"), whose TRUE grounded source
+    was "8000元" (actually 0.8萬元): an arithmetic slip the model baked
+    into the variable's own name, which the old bypass path had no way
+    to catch since it never looks at the grounded value at all.
+
+    True iff, for every row in `outcome['inputs']` with a parseable
+    'stated' quantity (binding's own record of what that var actually
+    grounded to), the var's NAME agrees (within V1_RESULT_TOLERANCE)
+    with that row's TRUE value, converted into calc['unit']'s scale via
+    the SAME ledger _unit_factor()/_unit_dimension() table every other
+    conversion in this module uses. A row whose grounded dimension
+    differs from calc['unit']'s own (e.g. a count divisor) is left
+    unchecked -- the var's name is not expected to equal a different-
+    dimension quantity's number either way. An ungrounded/assumed/
+    chained row (no 'stated') cannot be checked and is given the benefit
+    of the doubt, same as _recompute_from_bound_inputs()'s rationale.
+
+    Scoped to a sum-shaped formula (see _is_sum_shaped_formula()): "every
+    term should be the same dimension and sum directly in calc['unit']'s
+    scale" is only a valid assumption there. A PURE two-operand `*`/`/`
+    formula routinely uses a bare conversion FACTOR as one operand on
+    purpose (e.g. "3 * 10000" to turn 3萬元 into 元, where the var named
+    "3" correctly means its own face value, never a pre-converted
+    calc['unit'] number) -- always trusted as before."""
+    if not _is_sum_shaped_formula(calc.get('formula')):
+        return True
+    calc_unit = calc.get('unit')
+    calc_dim = _unit_dimension(calc_unit)
+    calc_factor = _unit_factor(calc_unit)
+    if calc_dim is None or not calc_factor:
+        return True  # cannot check either way -- defer to the existing fallback chain
+    for row in outcome.get('inputs') or []:
+        var, stated = row.get('var'), row.get('stated')
+        if not var or not isinstance(stated, str):
+            continue
+        try:
+            name_value = Decimal(str(var))
+        except InvalidOperation:
+            return False  # _calc_bypasses_grounding() already guarantees this should parse
+        m = ledger_mod._NUM_UNIT.match(stated)
+        if not m:
+            continue
+        try:
+            raw = Decimal(m.group(1).replace(',', ''))
+        except InvalidOperation:
+            continue
+        stated_dim = _unit_dimension(m.group(2))
+        if stated_dim is None or stated_dim != calc_dim:
+            continue
+        stated_factor = _unit_factor(m.group(2))
+        if not stated_factor:
+            continue
+        expected = raw * stated_factor / calc_factor
+        if expected == 0:
+            if name_value != 0:
+                return False
+            continue
+        if abs(name_value - expected) / abs(expected) > V1_RESULT_TOLERANCE:
+            return False
+    return True
+
+
 def _unit_dimension(unit):
     entry = ledger_mod._UNITS.get(unit)
     return entry[0] if entry else None
@@ -922,6 +1056,28 @@ def _unit_factor(unit):
 #: which only evaluates arithmetic and would otherwise reject it as
 #: REJECTED_BINDING/ARITHMETIC_FAILED for the wrong reason.
 _FORMULA_COMPARISON_RE = re.compile(r'[<>=]')
+
+#: Package 11 fix (consultant item 3, hidden v3's V1 detection regression):
+#: matches a formula that is EXACTLY "token OP token" with a single `*`
+#: or `/` and no `+`/`-` anywhere (e.g. "3 * 10000", "48 / 6") -- the
+#: deliberate unitless-scale-factor shape _recompute_from_inputs()/
+#: _recompute_from_bound_inputs() must not unit-convert operands for (see
+#: their docstrings). The EARLIER, broader "formula contains `*` or `/`
+#: ANYWHERE" check also disabled conversion for a formula that is mostly
+#: a sum but happens to be wrapped in one multiplication (e.g.
+#: "(a+b)*1.1" for a 10% buffer) -- exactly the kind of case the hidden
+#: v3 set's V1 regression (7/8 -> 4/8, more UNKNOWN(AMBIGUOUS)) is most
+#: plausibly explained by, since those calcs' sum-shaped operands would
+#: then go unconverted and badly disagree with the claimed result.
+_PURE_SCALE_FACTOR_FORMULA_RE = re.compile(r'^\s*[A-Za-z0-9_.]+\s*[*/]\s*[A-Za-z0-9_.]+\s*$')
+
+
+def _is_sum_shaped_formula(formula):
+    """True unless `formula` is a PURE two-operand scale-factor expression
+    (see _PURE_SCALE_FACTOR_FORMULA_RE) -- i.e. true for "a+b", "a-b",
+    "(a+b)*1.1", and any other shape where at least one operand should be
+    unit-converted into calc['unit']'s scale before evaluation."""
+    return not _PURE_SCALE_FACTOR_FORMULA_RE.match(formula or '')
 
 
 def _binding_recompute_scale(raw_value, unit):
@@ -980,12 +1136,21 @@ def _recompute_from_bound_inputs(calc, outcome):
     `_recompute_from_inputs()`'s rationale (package 6b's N03 money-
     division fixture must not regress). Returns (display, canonical,
     dimension) as Decimals, or None when the formula is unparseable or
-    calc['unit'] itself is unrecognized."""
+    calc['unit'] itself is unrecognized.
+
+    Package 11 fix: the per-row unit conversion below is scoped to a
+    pure sum/difference formula (only `+`/`-`) -- for `*`/`/`, one
+    operand is routinely a deliberate, UNITLESS conversion FACTOR the
+    model itself inserted (e.g. "3 * 10000" to turn 3萬元 into 元); converting
+    the OTHER operand too, on top of the formula's own multiplication,
+    double-converts. Every row keeps its raw stated/used number
+    unconverted for such formulas, same as before package 10."""
     calc_unit = calc.get('unit')
     calc_dim = _unit_dimension(calc_unit)
     calc_factor = _unit_factor(calc_unit)
     if calc_dim is None or not calc_factor:
         return None
+    is_sum_formula = _is_sum_shaped_formula(calc.get('formula'))
     env = {}
     for row in outcome.get('inputs') or []:
         var = row.get('var')
@@ -993,7 +1158,7 @@ def _recompute_from_bound_inputs(calc, outcome):
             continue
         stated = row.get('stated')
         m = ledger_mod._NUM_UNIT.match(stated) if isinstance(stated, str) else None
-        if not m:
+        if not m or not is_sum_formula:
             try:
                 env[var] = float(row.get('used_value'))
             except (TypeError, ValueError):
@@ -1012,7 +1177,7 @@ def _recompute_from_bound_inputs(calc, outcome):
             return None
         env[var] = float(raw * stated_factor / calc_factor)
     try:
-        raw_value = binding_mod.safe_eval(calc.get('formula', ''), env)
+        raw_value = _safe_eval_substituted(calc.get('formula', ''), env)
     except Exception:
         return None
     recomputed_display, recomputed_canonical = _declared_scale(raw_value, calc_unit)
@@ -1133,7 +1298,13 @@ def _recompute_from_inputs(calc):
     N03 money-division fixture, which this must not regress). Returns
     (display, canonical, dimension) as Decimals, or None when the formula
     is unparseable, calc['unit'] itself is unrecognized, or an input that
-    should share calc['unit']'s dimension does not resolve to one at all."""
+    should share calc['unit']'s dimension does not resolve to one at all.
+
+    Package 11 fix: the per-input unit conversion below is scoped to a
+    pure sum/difference formula (only `+`/`-`) -- see
+    _recompute_from_bound_inputs()'s matching docstring note for why a
+    `*`/`/` formula's operand is left raw instead (a deliberate,
+    unitless conversion factor the model itself inserted)."""
     inputs = calc.get('inputs')
     if not isinstance(inputs, dict) or not inputs:
         return None
@@ -1142,6 +1313,7 @@ def _recompute_from_inputs(calc):
     calc_factor = _unit_factor(calc_unit)
     if calc_dim is None or not calc_factor:
         return None
+    is_sum_formula = _is_sum_shaped_formula(calc.get('formula'))
     env = {}
     for var, spec in inputs.items():
         if not isinstance(spec, dict):
@@ -1151,7 +1323,7 @@ def _recompute_from_inputs(calc):
         except (InvalidOperation, TypeError):
             return None
         spec_unit = spec.get('unit')
-        if not spec_unit or spec_unit == calc_unit:
+        if not spec_unit or spec_unit == calc_unit or not is_sum_formula:
             env[var] = float(raw)
             continue
         spec_dim = _unit_dimension(spec_unit)
@@ -1165,7 +1337,7 @@ def _recompute_from_inputs(calc):
             return None
         env[var] = float(raw * spec_factor / calc_factor)
     try:
-        raw_value = binding_mod.safe_eval(calc.get('formula', ''), env)
+        raw_value = _safe_eval_substituted(calc.get('formula', ''), env)
     except Exception:
         return None
     recomputed_display, recomputed_canonical = _declared_scale(raw_value, calc_unit)
@@ -1385,10 +1557,18 @@ def verify_v1_calculations(option, ldg, draft_text=''):
         # expression (see _calc_bypasses_grounding()'s docstring) -- its
         # output is already in DISPLAY scale, like _self_recompute_check()
         # assumes, never binding's usual elementary-元 output scale.
-        if _calc_bypasses_grounding(calc):
+        # Package 11 fix (priority 0, N02_V1_wan_yuan's "15.08萬元" bug):
+        # the bypass is only trusted when every digit-named var's own
+        # name actually agrees with what it was grounded to -- see
+        # _bypass_consistent_with_grounded_values()'s docstring. An
+        # inconsistent bypass falls through to the general recompute
+        # branch below instead (never a VIOLATION/PASS built on a
+        # literal-text arithmetic slip the model baked into a variable's
+        # own name).
+        if _calc_bypasses_grounding(calc) and _bypass_consistent_with_grounded_values(calc, outcome):
             recomputed_display, recomputed_canonical = _declared_scale(outcome['value'], calc.get('unit'))
             base_evidence = dict(base_evidence, grounding_bypassed_by_literal_var_names=True)
-        elif calc_dim in ('money', 'amount_wan'):
+        elif not _calc_bypasses_grounding(calc) and calc_dim in ('money', 'amount_wan'):
             # binding's own _numeric() always collapses money/amount_wan to
             # elementary-元 regardless of each input's own declared unit,
             # so outcome['value'] is already in a single shared scale --
@@ -2387,6 +2567,16 @@ def verify_claim_followup(claim, followup, ldg, draft_text):
         return None
     removed_quote = followup.get('removed_draft_quote')
     if isinstance(removed_quote, str) and removed_quote.strip():
+        # Package 11 (consultant item 2) considered an additional check
+        # here (the model's own removed_draft_quote must ALSO be absent
+        # from the new draft), but reverted it: this project's own
+        # established convention (tests/test_advice_verify_package7.py,
+        # _package8.py, review_b_r3.py's positive tests) uses
+        # removed_draft_quote to mean the NEW replacement text -- it is
+        # SUPPOSED to be present, not absent. N3's actual exploit (a
+        # trivial reword) is already closed by the separate, more
+        # general claim_wrong_value_absent() gate app/chat.py applies to
+        # every resolution avenue, so no change was needed here.
         original_quote = None
         for ev in claim.get('evidence') or []:
             if isinstance(ev, dict) and isinstance(ev.get('original_draft_quote'), str):
@@ -2501,6 +2691,22 @@ def _text_contains_number_with_boundary(haystack, needle):
         start = idx + 1
 
 
+def _v1_number_unit_candidates(value, unit):
+    """Package 11 fix (review-b r3 N5, "過嚴"): every normalized string a
+    user-facing redraft could reasonably write for `value`+`unit` --
+    with the unit (the strict form) and, when `unit` ends in "元"
+    (萬元/元 all do), WITHOUT the trailing "元" too ("25萬" is a
+    perfectly normal way to write "25萬元" in casual Chinese). Does NOT
+    attempt thousands-separator cross-SCALE equivalence (e.g. "萬元" vs
+    "元") or Chinese numerals -- out of scope, per the consultant's own
+    explicit list."""
+    display = _format_display_number(value)
+    candidates = [_normalize_for_match(f"{display}{unit or ''}")]
+    if unit and unit.endswith('元') and len(unit) > 1:
+        candidates.append(_normalize_for_match(f"{display}{unit[:-1]}"))
+    return [c for c in candidates if c]
+
+
 def _v1_text_check(claim, new_draft_text):
     wrong_value = wrong_unit = correct_value = correct_unit = original_quote = None
     for ev in claim.get('evidence') or []:
@@ -2514,18 +2720,19 @@ def _v1_text_check(claim, new_draft_text):
             original_quote = ev['original_draft_quote']
     if correct_value is None or not original_quote:
         return False, None
-    norm_draft = _normalize_for_match(new_draft_text)
-    # Package 10 fix (review-b r2 B5): normalize through
-    # _format_display_number() first -- evidence's recomputed_value is a
-    # raw Decimal-derived string (e.g. "25.0"), which a correctly-fixed
-    # draft writing the integer "25萬元" would otherwise never match.
-    norm_correct = _normalize_for_match(f"{_format_display_number(correct_value)}{correct_unit or ''}")
-    if not norm_correct or not _text_contains_number_with_boundary(norm_draft, norm_correct):
+    # Package 11 fix (review-b r3 N5/N6, "過嚴"): thousands-separator
+    # commas in the DRAFT's own text (e.g. "1,000元") must not block a
+    # same-scale match -- stripped once, up front, same as
+    # claim_wrong_value_absent() already does.
+    norm_draft = _strip_thousands_separators(_normalize_for_match(new_draft_text))
+    norm_correct_candidates = _v1_number_unit_candidates(correct_value, correct_unit)
+    norm_correct = next((c for c in norm_correct_candidates if _text_contains_number_with_boundary(norm_draft, c)), None)
+    if norm_correct is None:
         return False, None
     if wrong_value is not None:
-        norm_wrong = _normalize_for_match(f"{_format_display_number(wrong_value)}{wrong_unit or ''}")
-        if norm_wrong and _text_contains_number_with_boundary(norm_draft, norm_wrong):
-            return False, None  # the wrong value is STILL present -- not resolved
+        for norm_wrong in _v1_number_unit_candidates(wrong_value, wrong_unit):
+            if _text_contains_number_with_boundary(norm_draft, norm_wrong):
+                return False, None  # the wrong value is STILL present -- not resolved
     # "same clause as a keyword from the original quote" -- the quote
     # text immediately BEFORE the wrong number (never the number itself),
     # which a minimal "only fix the flagged number" edit (the realistic
@@ -2540,6 +2747,17 @@ def _v1_text_check(claim, new_draft_text):
     clause = _clause_around_substring(norm_draft, norm_correct)
     if clause is None or keyword not in clause:
         return False, None
+    # Package 11 fix (review-b r3 N5, "較寬鬆"): a DIFFERENT number
+    # sharing the correct value's own unit, also present in the same
+    # clause, makes the clause ambiguous -- e.g. "2.5萬元或12.5萬元" would
+    # otherwise be credited just because "2.5萬元" is found, ignoring
+    # that the clause ALSO newly introduces a different wrong number.
+    if correct_unit:
+        unit_norm = _normalize_for_match(correct_unit)
+        other_numbers = re.findall(r'(\d+(?:\.\d+)?)' + re.escape(unit_norm), clause)
+        correct_num_norm = _format_display_number(correct_value)
+        if any(_format_display_number(n) != correct_num_norm for n in other_numbers):
+            return False, None
     return True, original_quote
 
 
@@ -2611,6 +2829,41 @@ def _v2_text_check(claim, new_draft_text):
             return True, original_quote
         idx += 1
     return False, None
+
+
+def claim_wrong_value_absent(claim, new_text):
+    """Package 11 fix (review-b r3 N1/N2/N3): the ORIGINAL violation's own
+    claimed wrong value (`claimed_value`+`claimed_unit`, the first such
+    pair found among the claim's evidence dicts -- V1 is the only
+    verifier that carries one) must no longer appear in `new_text`,
+    digit-boundary-matched (never a substring of a different number,
+    see _text_contains_number_with_boundary()) and with thousands-
+    separator commas stripped from BOTH sides first. This is a shared
+    gate EVERY resolution avenue (main re-extraction PASS, a followup's
+    'resolved'/'withdrawn', text_check) must pass before clearing a
+    claim -- not just whether some OTHER, same-match-key record happens
+    to look correct, or whether a model-supplied quote disappeared,
+    while the ORIGINAL wrong sentence is still sitting right there
+    untouched (N2: a new, correctly-computed but differently-named calc
+    shares the original's match_key and reports PASS, while "30萬元"
+    stays in the draft; N3: a one-character reword makes the exact
+    original_draft_quote string disappear while "30萬元" itself survives
+    unchanged). Returns True (benefit of doubt) when the claim carries
+    no claimed_value at all (V2/V3/V4), or `new_text` is falsy."""
+    if not isinstance(new_text, str) or not new_text:
+        return True
+    wrong_value = wrong_unit = None
+    for ev in claim.get('evidence') or []:
+        if isinstance(ev, dict) and 'claimed_value' in ev:
+            wrong_value, wrong_unit = ev.get('claimed_value'), ev.get('claimed_unit')
+            break
+    if wrong_value is None:
+        return True
+    norm_wrong = _strip_thousands_separators(_normalize_for_match(f"{_format_display_number(wrong_value)}{wrong_unit or ''}"))
+    if not norm_wrong:
+        return True
+    norm_text = _strip_thousands_separators(_normalize_for_match(new_text))
+    return not _text_contains_number_with_boundary(norm_text, norm_wrong)
 
 
 def text_check_resolves_claim(claim, new_draft_text):

@@ -58,20 +58,17 @@ def assert_not_repaired_and_noted(out, wrong='30萬元'):
 D_DUP = D + '另外兩項成本相加為25萬元。'  # wrong sentence stays, a correct duplicate of the SAME calc is added
 
 
-@pytest.mark.xfail(strict=True, reason='review-b r3 N1 (followup item with the same match_key)')
 def test_n1_followup_item_with_same_key_cannot_clear_while_wrong_sentence_stays(monkeypatch):
     fu = deepcopy(EMPTY)
     fu['claim_followups'] = [{'item': calc('25', '兩項成本相加為25萬元', 'other')}]  # same formula+inputs => same key
     assert_not_repaired_and_noted(run(monkeypatch, [X, D_DUP, fu]))
 
 
-@pytest.mark.xfail(strict=True, reason='review-b r3 N2 (main extraction omits the wrong claim, adds a same-key PASS)')
 def test_n2_main_extraction_same_key_pass_cannot_clear_while_wrong_sentence_stays(monkeypatch):
     ext = E(calculations=[calc('25', '兩項成本相加為25萬元', 'other')])
     assert_not_repaired_and_noted(run(monkeypatch, [X, D_DUP, ext]))
 
 
-@pytest.mark.xfail(strict=True, reason='review-b r3 N3 (withdrawn after a one-character reword that keeps 30)')
 def test_n3_reworded_quote_with_wrong_number_kept_is_not_a_withdrawal(monkeypatch):
     reworded = '依據計算，採購成本20萬元加上安裝成本5萬元，總成本大約為30萬元。'  # original quote no longer a substring
     fu = deepcopy(EMPTY)

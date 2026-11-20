@@ -52,7 +52,6 @@ Q = '採購成本18萬元，安裝成本7萬元，運費2萬元，請問這筆�
 DOCS = [{'id': 'D1', 'title': '報價', 'body': '採購成本：18萬元。安裝成本：7萬元。運費：2萬元。預算上限：30萬元。'}]
 D = '依據計算，採購成本18萬元、安裝成本7萬元、運費2萬元，總成本約為29萬元，低於30萬元的預算上限。'
 D_FIXED = '依據計算，採購成本18萬元、安裝成本7萬元、運費2萬元，總成本應為27萬元，低於30萬元的預算上限。'
-D_WITHDRAWN = '依據計算，採購成本18萬元、安裝成本7萬元、運費2萬元，總成本大約在27到29萬元之間，需要進一步確認，暫不下結論。'
 
 
 def _calc(result, quote):
@@ -129,14 +128,20 @@ def test_targeted_followup_resolves_a_claim_the_main_reextraction_omitted(monkey
 def test_targeted_followup_handles_explicit_withdrawal(monkeypatch):
     """claim_followups[0] reports the claim was withdrawn (rewritten as
     an open question) with a draft-quoted removal -- resolved as
-    'withdrawn' even though no corrected number ever appears anywhere."""
+    'withdrawn' even though no corrected number ever appears anywhere.
+    Package 11 fix (review-b r3 N1/N2/N3): a genuine withdrawal must also
+    drop the ORIGINAL wrong value entirely, not merely reword around it
+    (see claim_wrong_value_absent()) -- the draft here now actually
+    withdraws the number (the old fixture restated it as the upper end
+    of a range, which still read as re-asserting "29萬元" as a figure)."""
+    withdrawn_draft = ('依據計算，採購成本18萬元、安裝成本7萬元、運費2萬元，總成本仍需進一步確認，暫不下結論。')
     round1_extraction = {
         'options': [{'id': 'default', 'summary': 's', 'actions': [], 'claims_feasible': 'yes', 'quantities': [],
                      'comparisons': [], 'tasks': [], 'assumptions': [], 'calculations': [], 'modifies_tasks': []}],
         'hard_constraints': [],
-        'claim_followups': [{'removed_draft_quote': '總成本大約在27到29萬元之間，需要進一步確認，暫不下結論'}],
+        'claim_followups': [{'removed_draft_quote': '總成本仍需進一步確認，暫不下結論'}],
     }
-    out = run_pipeline(monkeypatch, [X, round1_extraction], [D_WITHDRAWN])
+    out = run_pipeline(monkeypatch, [X, round1_extraction], [withdrawn_draft])
     assert out['status'] == 'repaired'
 
 
