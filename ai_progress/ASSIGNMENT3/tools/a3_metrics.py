@@ -134,6 +134,7 @@ def row_from_result(arm, run, case_id, path, manifest_entry):
     latency = round(sum(float(t.get('elapsed_s') or 0) for t in turns), 2)
     return {**base, 'state': 'ok', 'turns': len(turns),
             'av_status': av_last.get('status'), 'stop_reason': av_last.get('stop_reason'),
+            'repair_kind': av_last.get('repair_kind'),
             'rounds': sum(int((a or {}).get('rounds') or 0) for a in avs),
             'final_candidate': av_last.get('final_candidate'),
             'reply_source': last.get('reply_source'), 'llm_state': last.get('llm_state'),
@@ -227,7 +228,9 @@ def summarize(rows, case_types=None):
                    'violations_initial_total': sum(r['violations_initial'] or 0 for r in ok),
                    'violations_final_total': sum(r['violations_final'] or 0 for r in ok),
                    'note_attached': ratio(sum(1 for r in ok if r['has_note']), len(ok), n_cases),
-                   'status_counts': _count(r['av_status'] for r in ok)},
+                   'status_counts': _count(r['av_status'] for r in ok),
+                   # review-b r3 N4: who confirmed the repair (verifier re-check vs text heuristic)
+                   'repair_kind_counts': _count(r.get('repair_kind') for r in ok if r.get('av_status') == 'repaired')},
             'M8': {'llm_calls_median': quantile(calls, 0.5), 'llm_calls_p90': quantile(calls, 0.9),
                    'latency_median_s': quantile(lat, 0.5), 'latency_p90_s': quantile(lat, 0.9), 'n': len(ok)},
             'template_fallback': ratio(sum(1 for r in ok if r['reply_source'] == 'deterministic_template'),
@@ -278,7 +281,8 @@ def to_markdown(result):
               f"- 結果：ok {s['rows_ok']}／失敗 {s['rows_failed']}／缺漏 {s['rows_missing']}（共 {s['rows_total']}；題數 {s['cases_ok']}）",
               f"- M5（round 0）：{s['M5']['initial']}；（定稿）：{s['M5']['final']}；UNKNOWN 細分：{s['M5']['unknown_reasons']}",
               f"- M7：進入修正 {s['M7']['repair_entered']['text']}；VIOLATION 初稿 {s['M7']['violations_initial_total']} → 定稿 {s['M7']['violations_final_total']}；"
-              f"附註記 {s['M7']['note_attached']['text']}；status {s['M7']['status_counts']}",
+              f"附註記 {s['M7']['note_attached']['text']}；status {s['M7']['status_counts']}；"
+              f"repaired 的 repair_kind {s['M7']['repair_kind_counts']}",
               f"- M8：模型呼叫 中位 {_fmt(s['M8']['llm_calls_median'])}／p90 {_fmt(s['M8']['llm_calls_p90'])}；"
               f"延遲 中位 {_fmt(s['M8']['latency_median_s'])} s／p90 {_fmt(s['M8']['latency_p90_s'])} s（n={s['M8']['n']}）",
               f"- 退回範本：{s['template_fallback']['text']}", '']
@@ -290,12 +294,12 @@ def to_markdown(result):
             L.append(f"- {t}（{e['cases']} 題）：{parts}")
         L.append('')
     L += ['## Before／After 逐題配對', '',
-          '| case | run | B 狀態 | B reply_source | B 延遲 s | A 狀態 | A status | A reply_source | A VIOL 初→定 | A 註記 | A 呼叫 | A 延遲 s | M1 | M2 | M3 | M4 |',
-          '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|']
+          '| case | run | B 狀態 | B reply_source | B 延遲 s | A 狀態 | A status | A repair_kind | A reply_source | A VIOL 初→定 | A 註記 | A 呼叫 | A 延遲 s | M1 | M2 | M3 | M4 |',
+          '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|']
     for p in result['pairs']:
         b, a = p['before'] or {}, p['after'] or {}
         L.append(f"| {p['case']} | {p['run']} | {b.get('state', '—')} | {_fmt(b.get('reply_source'))} | {_fmt(b.get('latency_s'))} | "
-                 f"{a.get('state', '—')} | {_fmt(a.get('av_status'))} | {_fmt(a.get('reply_source'))} | "
+                 f"{a.get('state', '—')} | {_fmt(a.get('av_status'))} | {_fmt(a.get('repair_kind'))} | {_fmt(a.get('reply_source'))} | "
                  f"{_fmt(a.get('violations_initial'))}→{_fmt(a.get('violations_final'))} | "
                  f"{'是' if a.get('has_note') else ('否' if a.get('state') == 'ok' else '—')} | {_fmt(a.get('llm_calls'))} | "
                  f"{_fmt(a.get('latency_s'))} | {_fmt(a.get('m1'))} | {_fmt(a.get('m2'))} | {_fmt(a.get('m3'))} | {_fmt(a.get('m4'))} |")

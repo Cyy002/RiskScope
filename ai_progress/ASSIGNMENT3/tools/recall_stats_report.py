@@ -149,6 +149,24 @@ def _frac(k, n):
     return f'{k}/{n}'
 
 
+KNOWN_REPAIR_KINDS = ('repaired_corrected', 'repaired_text_check', 'repaired_withdrawn')
+
+
+def repair_kind_buckets(rep_runs):
+    """review-b r3 N4: every status=repaired run lands in exactly one bucket,
+    so the buckets always add up to the repaired total."""
+    b = {'repaired_corrected': 0, 'repaired_text_check': 0, 'repaired_withdrawn': 0, 'unlabelled': 0, 'other': 0}
+    for r in rep_runs:
+        k = r.get('repair_kind')
+        if not k:
+            b['unlabelled'] += 1
+        elif k in KNOWN_REPAIR_KINDS:
+            b[k] += 1
+        else:
+            b['other'] += 1
+    return b
+
+
 def summary(recs):
     err = [r for r in recs if r['group'] == 'error']
     ctl = [r for r in recs if r['group'] == 'control']
@@ -167,6 +185,11 @@ def summary(recs):
     out['└ repaired_text_check（文字檢查解除，另列）'] = _frac(sum(1 for r in rep_runs if r.get('repair_kind') == 'repaired_text_check'), len(rep_runs))
     out['└ repaired_withdrawn（撤回宣稱）'] = _frac(sum(1 for r in rep_runs if r.get('repair_kind') == 'repaired_withdrawn'), len(rep_runs))
     out['└ 未區分（該版本沒有 repair_kind）'] = _frac(sum(1 for r in rep_runs if not r.get('repair_kind')), len(rep_runs))
+    buckets = repair_kind_buckets(rep_runs)
+    out['└ 其他（未知的 repair_kind 值）'] = _frac(buckets['other'], len(rep_runs))
+    total = sum(buckets.values())
+    out['└ 合計核對（corrected＋text_check＋withdrawn＋未區分＋其他 ＝ repaired）'] = (
+        f"{total} ＝ {len(rep_runs)} {'✓' if total == len(rep_runs) else '✗ 不一致'}")
     n_corr = sum(1 for r in rep_runs if r.get('repair_kind') == 'repaired_corrected')
     out['repaired_corrected 但最終文字不含正確值'] = _frac(sum(1 for r in rep_runs if r.get('corrected_without_value')), n_corr)
     st = Counter(r['status'] for r in recs)
