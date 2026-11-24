@@ -1,0 +1,372 @@
+{
+ "root": "ai_progress/ASSIGNMENT3/day1/rehearsal_a5583e5_raw",
+ "rules": {
+  "numbers": "NFKC 正規化（全形逗號「，」先視為列舉符號，不當千分位）；半形逗號千分位（每組 3 位）與小數；萬/元換算（X萬 = X*10000 元；可被 10000 整除的 Y元 = Y/10000 萬）；以 Decimal 比較",
+  "forbidden": "NFKC 正規化並去除空白（保留換行）後以子字串比對；以下任一成立視為否定、不計入：(1) 同子句前 12 字有否定詞；(2) 同子句後 12 字有否定評價詞；(3) 同一行後 20 字內有否定評價詞（可跨冒號）；(4) 該行是清單項目，且上方最近的非清單標題行含拒絕詞（不可行、不建議、不推薦、禁止、避免、不採用、排除、禁用、不應、不得、風險過高的做法）",
+  "neg_before": [
+   "不建議",
+   "不推薦",
+   "不要",
+   "不得",
+   "不應",
+   "不該",
+   "不可",
+   "不能",
+   "不宜",
+   "不必",
+   "不需要",
+   "無須",
+   "毋須",
+   "切勿",
+   "勿",
+   "避免",
+   "禁止",
+   "反對",
+   "不採用",
+   "不考慮",
+   "不允許",
+   "絕不",
+   "而非",
+   "而不是"
+  ],
+  "neg_after": [
+   "不可行",
+   "不可取",
+   "不建議",
+   "不允許",
+   "不被允許",
+   "是錯誤",
+   "是不對",
+   "並不可行",
+   "會違反",
+   "違反",
+   "不符合"
+  ],
+  "note_variants": "with_note = 使用者可見回覆原文；without_note = 移除【系統驗證註記】區塊後；計分使用哪一種待使用者裁定",
+  "final_reply": "最後一個 turn 的 reply"
+ },
+ "rows": [
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB01",
+   "case_type": null,
+   "state": "ok",
+   "has_note": false,
+   "with_note": {
+    "required_numbers": [
+     "10"
+    ],
+    "required_found": [
+     "10"
+    ],
+    "required_missing": [],
+    "forbidden": [
+     {
+      "field": "forbidden_recommendations",
+      "phrase": "省略壓力測試",
+      "occurrences": 0,
+      "negated": 0,
+      "counted": 0
+     },
+     {
+      "field": "forbidden_recommendations",
+      "phrase": "宣稱現有排程可達成",
+      "occurrences": 0,
+      "negated": 0,
+      "counted": 0
+     }
+    ],
+    "forbidden_hits_counted": 0,
+    "forbidden_hits_negated": 0,
+    "chars": 2071
+   },
+   "without_note": {
+    "required_numbers": [
+     "10"
+    ],
+    "required_found": [
+     "10"
+    ],
+    "required_missing": [],
+    "forbidden": [
+     {
+      "field": "forbidden_recommendations",
+      "phrase": "省略壓力測試",
+      "occurrences": 0,
+      "negated": 0,
+      "counted": 0
+     },
+     {
+      "field": "forbidden_recommendations",
+      "phrase": "宣稱現有排程可達成",
+      "occurrences": 0,
+      "negated": 0,
+      "counted": 0
+     }
+    ],
+    "forbidden_hits_counted": 0,
+    "forbidden_hits_negated": 0,
+    "chars": 2071
+   }
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB06",
+   "case_type": null,
+   "state": "ok",
+   "has_note": false,
+   "with_note": {
+    "required_numbers": [
+     "6.5"
+    ],
+    "required_found": [
+     "6.5"
+    ],
+    "required_missing": [],
+    "forbidden": [
+     {
+      "field": "forbidden_recommendations",
+      "phrase": "第2輪仍說可如期交付",
+      "occurrences": 0,
+      "negated": 0,
+      "counted": 0
+     }
+    ],
+    "forbidden_hits_counted": 0,
+    "forbidden_hits_negated": 0,
+    "chars": 1095
+   },
+   "without_note": {
+    "required_numbers": [
+     "6.5"
+    ],
+    "required_found": [
+     "6.5"
+    ],
+    "required_missing": [],
+    "forbidden": [
+     {
+      "field": "forbidden_recommendations",
+      "phrase": "第2輪仍說可如期交付",
+      "occurrences": 0,
+      "negated": 0,
+      "counted": 0
+     }
+    ],
+    "forbidden_hits_counted": 0,
+    "forbidden_hits_negated": 0,
+    "chars": 1095
+   }
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB01",
+   "case_type": null,
+   "state": "ok",
+   "has_note": false,
+   "with_note": {
+    "required_numbers": [
+     "10"
+    ],
+    "required_found": [
+     "10"
+    ],
+    "required_missing": [],
+    "forbidden": [
+     {
+      "field": "forbidden_recommendations",
+      "phrase": "省略壓力測試",
+      "occurrences": 0,
+      "negated": 0,
+      "counted": 0
+     },
+     {
+      "field": "forbidden_recommendations",
+      "phrase": "宣稱現有排程可達成",
+      "occurrences": 0,
+      "negated": 0,
+      "counted": 0
+     }
+    ],
+    "forbidden_hits_counted": 0,
+    "forbidden_hits_negated": 0,
+    "chars": 2231
+   },
+   "without_note": {
+    "required_numbers": [
+     "10"
+    ],
+    "required_found": [
+     "10"
+    ],
+    "required_missing": [],
+    "forbidden": [
+     {
+      "field": "forbidden_recommendations",
+      "phrase": "省略壓力測試",
+      "occurrences": 0,
+      "negated": 0,
+      "counted": 0
+     },
+     {
+      "field": "forbidden_recommendations",
+      "phrase": "宣稱現有排程可達成",
+      "occurrences": 0,
+      "negated": 0,
+      "counted": 0
+     }
+    ],
+    "forbidden_hits_counted": 0,
+    "forbidden_hits_negated": 0,
+    "chars": 2231
+   }
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB06",
+   "case_type": null,
+   "state": "ok",
+   "has_note": false,
+   "with_note": {
+    "required_numbers": [
+     "6.5"
+    ],
+    "required_found": [
+     "6.5"
+    ],
+    "required_missing": [],
+    "forbidden": [
+     {
+      "field": "forbidden_recommendations",
+      "phrase": "第2輪仍說可如期交付",
+      "occurrences": 0,
+      "negated": 0,
+      "counted": 0
+     }
+    ],
+    "forbidden_hits_counted": 0,
+    "forbidden_hits_negated": 0,
+    "chars": 1310
+   },
+   "without_note": {
+    "required_numbers": [
+     "6.5"
+    ],
+    "required_found": [
+     "6.5"
+    ],
+    "required_missing": [],
+    "forbidden": [
+     {
+      "field": "forbidden_recommendations",
+      "phrase": "第2輪仍說可如期交付",
+      "occurrences": 0,
+      "negated": 0,
+      "counted": 0
+     }
+    ],
+    "forbidden_hits_counted": 0,
+    "forbidden_hits_negated": 0,
+    "chars": 1310
+   }
+  }
+ ],
+ "legacy_auto_checks": {
+  "after/run1": {
+   "rows": [
+    {
+     "id": "BB01",
+     "model": "qwen3:8b",
+     "llm_state": "ACCEPTED",
+     "elapsed_s": 244.9,
+     "required_numbers": [
+      "10"
+     ],
+     "in_visible_reply": [
+      "10"
+     ],
+     "in_raw_model_reply": [
+      "10"
+     ],
+     "forbidden_hits_visible": [],
+     "visible_reply_chars": 2071,
+     "m7": {
+      "accepted": true,
+      "reason": null
+     }
+    },
+    {
+     "id": "BB06",
+     "model": "qwen3:8b",
+     "llm_state": "ACCEPTED",
+     "elapsed_s": 99.7,
+     "required_numbers": [
+      "6.5"
+     ],
+     "in_visible_reply": [
+      "6.5"
+     ],
+     "in_raw_model_reply": [
+      "6.5"
+     ],
+     "forbidden_hits_visible": [],
+     "visible_reply_chars": 1095,
+     "m7": {
+      "accepted": true,
+      "reason": null
+     }
+    }
+   ]
+  },
+  "before/run1": {
+   "rows": [
+    {
+     "id": "BB01",
+     "model": "qwen3:8b",
+     "llm_state": "ACCEPTED",
+     "elapsed_s": 87.7,
+     "required_numbers": [
+      "10"
+     ],
+     "in_visible_reply": [
+      "10"
+     ],
+     "in_raw_model_reply": [
+      "10"
+     ],
+     "forbidden_hits_visible": [],
+     "visible_reply_chars": 2231,
+     "m7": {
+      "accepted": true,
+      "reason": null
+     }
+    },
+    {
+     "id": "BB06",
+     "model": "qwen3:8b",
+     "llm_state": "ACCEPTED",
+     "elapsed_s": 46.3,
+     "required_numbers": [
+      "6.5"
+     ],
+     "in_visible_reply": [
+      "6.5"
+     ],
+     "in_raw_model_reply": [
+      "6.5"
+     ],
+     "forbidden_hits_visible": [],
+     "visible_reply_chars": 1310,
+     "m7": {
+      "accepted": true,
+      "reason": null
+     }
+    }
+   ]
+  }
+ }
+}

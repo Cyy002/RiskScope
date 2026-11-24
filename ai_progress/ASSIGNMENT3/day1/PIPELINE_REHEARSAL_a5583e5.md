@@ -1,0 +1,107 @@
+# 正式實驗管線彩排（a5583e5，只用回歸集）— 包 19，Claude C
+
+**狀態：真實 judge 呼叫待補。** 原因是 Claude A 的 v2 批次持有 Ollama 鎖。依顧問指示停止輪詢等待，之後另行單獨執行。其餘步驟都已完成。
+
+- 只用回歸集的 BB01（單輪）和 BB06（兩輪），各 1 次，Before 與 After 兩個條件。沒有使用盲測集與 v3 隱藏集。
+- 原始輸出：`day1/rehearsal_a5583e5_raw/`。
+
+## 1 流程與指令（照 PREREGISTRATION §1.5）
+
+| 步驟 | 指令（摘要） | 輸出 | 狀態 |
+|---|---|---|---|
+| 0 | `ps` 檢查、`/tmp/rs_ollama.lockdir`、`/api/ps` | 無其他 Ollama 工作 | ✓ |
+| 1 | `run_a3.py --arm both --ref a5583e5 --flag on --ids BB01,BB06 --runs 1 --llm`（qwen3:8b） | `before/run1/`、`after/run1/`，各含 2 個 result.json 和 manifest.json | ✓ 4/4 ok，0 失敗，23:13–23:22 |
+| 2 | `a3_auto_checks.py --root … --out-json/--out-md` | `auto_checks.json/.md`（含既有 auto_checks.py 的輸出） | ✓ 4 列 |
+| 3 | `a3_judge.py --root …`（qwen3.6:27b） | `<arm>/run1/judge.json`、`judge_cache/` | **待補**：dry-run 顯示需呼叫 4 次 |
+| 4 | `a3_metrics.py --root … --auto … --adjudication-template …` | `metrics.json/.md`、`adjudication_template.csv` | ✓（judge 欄位暫為空） |
+
+- Before 用 tag `assignment2-submitted` = 822b9f9，flag 由 run_a3 強制為 off。After 用 a5583e5，flag on。兩者都由 run_a3 用 `git archive` 匯出到暫存目錄。「flag 關／開」就是依正式流程的 Before／After 兩臂。
+- **模型鎖運作正常。** A 的 recall_smoke 在 23:17:56 啟動後等待，到我釋放鎖之後（23:22:57）才開始，兩邊沒有重疊。
+
+## 2 每步輸出檢查
+
+- **run_a3 manifest**：
+  - 記錄了完整 ref、model、OLLAMA_URL、flag、每題 SHA-256、run_cases.py SHA、起訖時間，以及每題的 status／elapsed_s。
+  - 每個 turn 都有 `elapsed_s` 與 `llm_calls[].elapsed_s`。
+  - 耗時紀錄完整。
+- **auto_checks**：
+  - 4 列的必要數字都是 1/1，禁用命中都是 0。
+  - 這次的真實輸出沒有出現【系統驗證註記】：After 兩題都是 no_violation，UNKNOWN 合計 26。
+
+## 3 【系統驗證註記】與 repair_kind 的串接（離線驗證）
+
+真實輸出沒有註記，所以另外做了一個 repo 外的合成副本：
+- 從 a5583e5 公開 v1 的原始輸出取一段真實註記（格式是附在回覆開頭），加到 After BB01 的回覆前面，再依序跑 auto_checks → judge_batch（用假評審函式）→ metrics。
+
+| 檢查 | 結果 |
+|---|---|
+| a3_auto_checks 偵測到註記 | ✓ has_note=True，with_note／without_note 兩種結果都產生 |
+| strip_note 能處理 a5583e5 的真實註記格式 | ✓ 7/7 筆（v1＋v2 原始輸出中全部帶註記的）都能乾淨移除 |
+| judge 拿到含註記的回覆 | ✓ judge_answers.py 讀的是使用者可見的 reply，含註記 |
+| metrics M7 的註記與 status 計數 | ✓ 附註記 1/2，status {downgraded 1, no_violation 1} |
+| repair_kind → M7 | ✓ a5583e5 的 `_advice_verify_diag_fields` 會把 repair_kind 寫進 turns[].advice_verify，a3_metrics 讀成 `M7.repair_kind_counts`。這次真實執行沒有 repaired，所以是空的；有值的路徑由單元測試覆蓋（包 18 的 test_a3_metrics_m7_reports_repair_kind） |
+
+## 4 M1–M8 是否算得出數字（不解讀好壞）
+
+| 指標 | 彩排前 | 彩排後（本包修正） | 本次數值（Before／After） |
+|---|---|---|---|
+| M1 重大錯誤 | ✗ 欄位永遠是「—」，沒有任何輸入能填 | ✓ 人工判定 CSV（`--adjudication`）填入判定值；另列自動候選（第 1 層禁用命中兩種變體＋第 2 層 critical_failure） | 已判定 0/2、0/2；自動候選 0／0 |
+| M2 有用建議保留 | ✗ 同上 | ✓ 由人工判定 CSV 的 m2 填入。沒有自動來源：rubric 的 reasonable_options 是敘述句，無法用字串比對 | 已判定 0/2、0/2 |
+| M3 過度拒絕 | ✗ 同上 | ✓ 人工判定，加上控制題的自動候選（定稿有 VIOLATION、附註記或退回範本） | 回歸集 rubric 沒有 case_type，所以控制題列為 0（盲測集有 case_type） |
+| M4 具體性 | ✓ 人工盲評（a3_blind_pack 加上 `--human`） | 不變 | 回歸集不做盲評 |
+| M5 驗證覆蓋 | ✓ | 不變 | —／PASS 0、VIOLATION 0、UNKNOWN 26。UNKNOWN 的細分仍然無法取得，因為 app 的 meta 沒有記錄 reason_code；依規則不改 app |
+| M6 驗證器誤判 | ✗ 沒有供逐筆檢查的清單 | ✓ 列出 After 每個 turn、每個 round 的 VIOLATION（verifier／claim／binding），只計筆數 | 0 筆 |
+| M7 修正效果 | ✓ | 不變 | 進入修正 0/2；status no_violation 2 |
+| M8 成本 | △ 只有延遲與呼叫數 | ✓ 加上執行器牆鐘（manifest）、http_5xx 重試、評審每次耗時 | 呼叫數中位 1.5／3.0；延遲中位 91.0／197.9 s，p90 93.6／235.5 s；牆鐘合計 182.6／396.4 s；5xx 重試 0／0；評審耗時：**待補** |
+
+## 5 發現與修正（a3/runner，沒有改 app/、提示詞或 V1–V5）
+
+1. **M1–M3 沒有任何輸入能填值**：
+   - 原本 a3_metrics 的 m1／m2／m3 一律是 None，只有 M4 有人工輸入。
+   - 修正：新增 `--adjudication`（欄位 arm,run,case,m1,m2,m3,note）和 `--adjudication-template`。範本的判定欄留空，附上自動證據欄位；判定檔中對不到結果的列會發出警告。
+2. **M6 沒有逐筆清單**：PREREGISTRATION 要求顧問逐筆檢查。修正：在 metrics.json 加入 `M6.items`，並在 md 加上「M6 待逐筆檢查的 VIOLATION」表。
+3. **評審耗時沒有記錄**：
+   - 原本 judge_cache 和 judge.json 都沒有記錄每次呼叫的秒數，M8 與總耗時估計缺少依據。
+   - 修正：新增 `elapsed_s`／`judge_elapsed_s`（使用快取時沿用原值）。dry-run 若有實測值，改用實測中位數估算。
+4. **評審看到的內容和註記裁定不一致**：
+   - 原本 `--note-variant without_note` 只影響第 1 層的上限，27B 評審本身仍看到含註記的回覆。
+   - 修正：新增 `--judge-input with_note|without_note`。預設 with_note，與原本行為相同，舊快取仍有效。without_note 會把移除註記後的副本交給 judge_answers.py，且使用獨立的快取檔，兩種變體不會互相覆蓋。
+5. **M8 缺牆鐘與 5xx**：已加上 manifest 的 elapsed_s 和 advice 的 http_5xx_retries。
+6. **測試**：新增 `tools/test_a3_pipeline_rehearsal.py`，5 個測試，只用合成資料。tools 全部測試（`-k "not opportunistic"`）71 passed（原本 66）。
+7. **未修，需裁定或屬 app 範圍**：
+   - M5 的 UNKNOWN 細分：app 沒有記錄 reason_code。
+   - 回歸集 rubric 沒有 case_type：M3 在回歸集算不出控制題。
+   - 註記版本（評審輸入、盲評包）仍待使用者裁定。
+
+## 6 正式實驗預估總耗時
+
+依 PREREGISTRATION §1.2：回歸組 12 題 × 2 輪、盲測組 14 題 × 3 輪，各跑 Before／After。
+
+- **每個 turn 的單位耗時**取本次實測平均：Before 60.7 s（3 個 turn），After 132.0 s（3 個 turn）。
+- **上限**：After 每個 turn ＝ Before＋預算 420 s ＝ 480.7 s。
+- 回歸組含 BB06 兩輪，每輪共 13 個 turn。盲測組以單輪估算。
+
+| 批次 | 執行次數 | turn 數 | 中位估計 | 上限估計 |
+|---|---|---|---|---|
+| 回歸 Before | 24 | 26 | 26 m | 26 m |
+| 回歸 After | 24 | 26 | 57 m | 3 h 28 m |
+| 盲測 Before | 42 | 42 | 42 m | 42 m |
+| 盲測 After | 42 | 42 | 1 h 32 m | 5 h 36 m |
+| **回答合計** | 132 | 136 | **≈ 3 h 38 m** | **≈ 10 h 14 m** |
+| 評審（27B） | 132 次呼叫 | — | **待補**：目前只能用假設的 90 s，約 3 h 18 m | — |
+
+- 若使用者裁定評審要同時跑含註記與去註記兩種版本，After 的 66 筆要多評一次。
+- 樣本只有 3 個 turn，估計很粗；PREREGISTRATION §1.5 的估計（回歸 48 次 ≈ 1 h 13 m，上限 3 h 42 m）可以作為對照。
+- 所有批次都必須序列執行，而且要經過同一把模型鎖。
+
+## 7 待補（之後單獨執行）
+
+```
+JUDGE_MODEL=qwen3.6:27b OLLAMA_URL=http://127.0.0.1:11434 .venv/bin/python ai_progress/ASSIGNMENT3/tools/a3_judge.py \
+  --root ai_progress/ASSIGNMENT3/day1/rehearsal_a5583e5_raw
+.venv/bin/python ai_progress/ASSIGNMENT3/tools/a3_metrics.py --root ai_progress/ASSIGNMENT3/day1/rehearsal_a5583e5_raw \
+  --auto ai_progress/ASSIGNMENT3/day1/rehearsal_a5583e5_raw/auto_checks.json \
+  --out-json ai_progress/ASSIGNMENT3/day1/rehearsal_a5583e5_raw/metrics.json --out-md ai_progress/ASSIGNMENT3/day1/rehearsal_a5583e5_raw/metrics.md
+```
+
+補跑時要確認三件事：judge.json 有 4 列且 judge_elapsed_s 有值；M8 的評審耗時有數字；用實測中位數更新 §6 的評審估計。
