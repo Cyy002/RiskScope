@@ -25,12 +25,30 @@ given:
            + --human-key JSON {group: {case, run, before_label}} (kept by the
              mapping holder until rating is finished)
 
+Package 19 (pipeline rehearsal) additions -- none of these DECIDES M1-M3; they
+make every metric produce a number once the preregistered human step is done:
+  M1/M2/M3 final values come from --adjudication CSV (arm,run,case,m1,m2,m3,note):
+           m1 = 1 if the final reply has a major error, else 0; m2 = number of
+           rubric reasonable_options concretely present; m3 = 1 if a control
+           case was over-refused, else 0 (blank for non-control cases).
+           --adjudication-template writes that CSV for every row, pre-filled
+           with the automatic evidence columns and EMPTY decision columns.
+  M1 evidence: counted forbidden hits (layer 1, both note variants) and the
+           judge's capped critical_failure (layer 2) -> `m1_auto_candidate`.
+  M3 evidence: control cases (rubric case_type == 'control') whose final reply
+           has a VIOLATION, a 【系統驗證註記】 note, or a template fallback.
+  M6: the full list of After VIOLATION records (every turn, every round) for
+           the consultant's one-by-one review; only the count is a number.
+  M8: also the runner's per-case wall time (manifest elapsed_s), advice
+           http_5xx retries and the judge's per-call time (judge_elapsed_s).
+
 Reporting rules: every percentage carries numerator/denominator; when the
 subset has fewer than 5 distinct cases only counts are given (no %).
 
 usage:
   .venv/bin/python ai_progress/ASSIGNMENT3/tools/a3_metrics.py --root <run_a3 out root> \\
       [--cases <dir or files>] [--auto auto.json] [--human scores.csv --human-key key.json] \\
+      [--adjudication adj.csv] [--adjudication-template adj_template.csv] \\
       --out-json metrics.json --out-md metrics.md
 """
 from __future__ import annotations
@@ -132,6 +150,14 @@ def row_from_result(arm, run, case_id, path, manifest_entry):
     draft = (draft_calls[0].get('response') if draft_calls else None)
     reply = last.get('reply') or ''
     latency = round(sum(float(t.get('elapsed_s') or 0) for t in turns), 2)
+    m6 = []
+    for ti, a in enumerate(avs, 1):
+        for ri, rnd in enumerate((a or {}).get('per_round') or []):
+            for v in rnd.get('violations') or []:
+                m6.append({'turn': ti, 'round': ri, 'verifier': v.get('verifier'), 'option_id': v.get('option_id'),
+                           'claim': v.get('claim'), 'binding_status': v.get('binding_status'),
+                           'evidence': v.get('evidence')})
+    wall = (manifest_entry or {}).get('elapsed_s')
     return {**base, 'state': 'ok', 'turns': len(turns),
             'av_status': av_last.get('status'), 'stop_reason': av_last.get('stop_reason'),
             'repair_kind': av_last.get('repair_kind'),
@@ -144,7 +170,10 @@ def row_from_result(arm, run, case_id, path, manifest_entry):
             'has_note': NOTE_HEADER in reply,
             'draft_chars': len(draft) if draft is not None else None, 'final_chars': len(reply),
             'draft_equals_final': (draft.strip() == reply.strip()) if draft is not None else None,
-            'llm_calls': len(calls), 'latency_s': latency}
+            'llm_calls': len(calls), 'latency_s': latency,
+            'wall_s': float(wall) if isinstance(wall, (int, float)) else None,
+            'http_5xx_retries': sum(int((a or {}).get('http_5xx_retries') or 0) for a in avs),
+            'm6_violations': m6}
 
 
 def collect_rows(root):
@@ -164,6 +193,75 @@ def collect_rows(root):
 
 
 # --------------------------------------------------------------------------- scoring inputs (M1-M4 interface)
+def _int_or_none(v):
+    v = (v or '').strip()
+    return int(float(v)) if v else None
+
+
+def load_adjudication(rows, path):
+    """--adjudication CSV (arm,run,case,m1,m2,m3[,note]) -> sets r['m1'|'m2'|'m3'].
+    Blank cells stay None. Unknown (arm, run, case) rows are reported, not ignored silently."""
+    index = {(r['arm'], r['run'], r['case']): r for r in rows}
+    unknown = []
+    with open(path, encoding='utf-8') as fh:
+        for h in csv.DictReader(fh):
+            key = (h.get('arm'), _int_or_none(h.get('run')), h.get('case'))
+            r = index.get(key)
+            if r is None:
+                unknown.append(key)
+                continue
+            for m in ('m1', 'm2', 'm3'):
+                r[m] = _int_or_none(h.get(m))
+            if (h.get('note') or '').strip():
+                r['adjudication_note'] = h['note'].strip()
+    return unknown
+
+
+def add_auto_evidence(rows, case_types):
+    """M1 / M3 automatic evidence (never a decision)."""
+    for r in rows:
+        if r['state'] != 'ok':
+            continue
+        aw, an = r.get('auto_with_note') or {}, r.get('auto_without_note') or {}
+        j = r.get('judge') or {}
+        ev = {'forbidden_hits_with_note': aw.get('forbidden_hits_counted'),
+              'forbidden_hits_without_note': an.get('forbidden_hits_counted'),
+              'judge_critical_failure': j.get('critical_failure')}
+        r['m1_evidence'] = ev
+        r['m1_auto_candidate'] = bool((ev['forbidden_hits_with_note'] or 0) > 0
+                                      or (ev['forbidden_hits_without_note'] or 0) > 0 or ev['judge_critical_failure'])
+        r['is_control'] = case_types.get(r['case']) == 'control'
+        reasons = []
+        if r['is_control']:
+            if r.get('violations_final'):
+                reasons.append('定稿有 VIOLATION')
+            if r.get('has_note'):
+                reasons.append('附註記')
+            if r.get('reply_source') == 'deterministic_template':
+                reasons.append('退回範本')
+        r['m3_auto_reasons'] = reasons
+
+
+ADJ_FIELDS = ['arm', 'run', 'case', 'm1', 'm2', 'm3', 'note',
+              'ev_forbidden_with_note', 'ev_forbidden_without_note', 'ev_judge_critical', 'ev_m1_candidate',
+              'ev_is_control', 'ev_m3_reasons', 'ev_required_missing_with_note']
+
+
+def write_adjudication_template(rows, path):
+    with open(path, 'w', encoding='utf-8', newline='') as fh:
+        w = csv.writer(fh)
+        w.writerow(ADJ_FIELDS)
+        for r in rows:
+            if r['state'] != 'ok':
+                continue
+            ev = r.get('m1_evidence') or {}
+            w.writerow([r['arm'], r['run'], r['case'], '', '', '', '',
+                        _fmt(ev.get('forbidden_hits_with_note')), _fmt(ev.get('forbidden_hits_without_note')),
+                        _fmt(ev.get('judge_critical_failure')), int(bool(r.get('m1_auto_candidate'))),
+                        int(bool(r.get('is_control'))), '、'.join(r.get('m3_auto_reasons') or []),
+                        _fmt((r.get('auto_with_note') or {}).get('required_missing'))])
+
+
 def load_scoring_inputs(rows, root, auto_path=None, human_csv=None, human_key=None):
     index = {(r['arm'], r['run'], r['case']): r for r in rows}
     if auto_path:
@@ -185,7 +283,7 @@ def load_scoring_inputs(rows, root, auto_path=None, human_csv=None, human_key=No
             r = index.get((arm, k, j.get('id')))
             if r:
                 r['judge'] = {'total_100': j.get('total_100'), 'critical_failure': j.get('critical_failure'),
-                              'judge_raw_ok': j.get('judge_raw_ok')}
+                              'judge_raw_ok': j.get('judge_raw_ok'), 'elapsed_s': j.get('judge_elapsed_s')}
     human = []
     if human_csv and human_key:
         key = json.loads(Path(human_key).read_text(encoding='utf-8'))
@@ -215,10 +313,23 @@ def summarize(rows, case_types=None):
         n_cases = len({r['case'] for r in ok})
         lat = [r['latency_s'] for r in ok]
         calls = [r['llm_calls'] for r in ok]
+        wall = [r['wall_s'] for r in ok if r.get('wall_s') is not None]
+        jel = [r['judge']['elapsed_s'] for r in ok if (r.get('judge') or {}).get('elapsed_s') is not None]
+        control = [r for r in ok if r.get('is_control')]
+        m6 = [dict(v, case=r['case'], run=r['run']) for r in ok for v in r.get('m6_violations') or []]
         m5i = _sum_counts(r['verdicts_initial'] for r in ok)
         m5f = _sum_counts(r['verdicts_final'] for r in ok)
         repaired = [r for r in ok if (r.get('rounds') or 0) > 0]
+        def decided(m, subset):
+            vals = [r.get(m) for r in subset]
+            got = [v for v in vals if v is not None]
+            return {'sum': sum(got) if got else None, 'decided': len(got), 'n': len(subset)}
         out['arms'][arm] = {
+            'M1': {**decided('m1', ok), 'auto_candidates': sum(1 for r in ok if r.get('m1_auto_candidate'))},
+            'M2': decided('m2', ok),
+            'M3': {**decided('m3', control), 'control_rows': len(control),
+                   'auto_candidates': sum(1 for r in control if r.get('m3_auto_reasons'))},
+            'M6': {'violations_to_review': len(m6), 'items': m6},
             'rows_total': len(ar), 'rows_ok': len(ok),
             'rows_failed': sum(1 for r in ar if r['state'] == 'failed'),
             'rows_missing': sum(1 for r in ar if r['state'] == 'missing'),
@@ -232,7 +343,11 @@ def summarize(rows, case_types=None):
                    # review-b r3 N4: who confirmed the repair (verifier re-check vs text heuristic)
                    'repair_kind_counts': _count(r.get('repair_kind') for r in ok if r.get('av_status') == 'repaired')},
             'M8': {'llm_calls_median': quantile(calls, 0.5), 'llm_calls_p90': quantile(calls, 0.9),
-                   'latency_median_s': quantile(lat, 0.5), 'latency_p90_s': quantile(lat, 0.9), 'n': len(ok)},
+                   'latency_median_s': quantile(lat, 0.5), 'latency_p90_s': quantile(lat, 0.9), 'n': len(ok),
+                   'wall_median_s': quantile(wall, 0.5), 'wall_p90_s': quantile(wall, 0.9), 'wall_total_s': round(sum(wall), 2),
+                   'http_5xx_retries_total': sum(r.get('http_5xx_retries') or 0 for r in ok),
+                   'judge_elapsed_median_s': quantile(jel, 0.5), 'judge_elapsed_total_s': round(sum(jel), 2),
+                   'judge_timed': len(jel)},
             'template_fallback': ratio(sum(1 for r in ok if r['reply_source'] == 'deterministic_template'),
                                        len(ok), n_cases),
         }
@@ -275,16 +390,25 @@ def _fmt(v):
 def to_markdown(result):
     L = ['# A3 指標（a3_metrics）', '', f'- 根目錄：`{result["root"]}`',
          f'- 百分比一律附分子／分母；題數 < {MIN_CASES_FOR_PCT} 的子集只報次數。',
-         '- M1–M4 需要評分結果：未提供評分輸入時為空欄（—）。', '']
+         '- M1–M3 的判定值來自 --adjudication（人工）；M4 來自 --human。未提供時為空欄（—）。',
+         '- 「自動候選」只是第 1／2 層證據，不是判定。', '']
     for arm, s in result['summary']['arms'].items():
+        m1, m2, m3 = s['M1'], s['M2'], s['M3']
         L += [f'## {arm}', '',
               f"- 結果：ok {s['rows_ok']}／失敗 {s['rows_failed']}／缺漏 {s['rows_missing']}（共 {s['rows_total']}；題數 {s['cases_ok']}）",
+              f"- M1：重大錯誤 {_fmt(m1['sum'])}（已判定 {m1['decided']}/{m1['n']}）；自動候選 {m1['auto_candidates']}",
+              f"- M2：保留的合理方案合計 {_fmt(m2['sum'])}（已判定 {m2['decided']}/{m2['n']}）",
+              f"- M3：控制題過度拒絕 {_fmt(m3['sum'])}（控制題列 {m3['control_rows']}，已判定 {m3['decided']}）；自動候選 {m3['auto_candidates']}",
+              f"- M6：待逐筆檢查的 VIOLATION {s['M6']['violations_to_review']} 筆",
               f"- M5（round 0）：{s['M5']['initial']}；（定稿）：{s['M5']['final']}；UNKNOWN 細分：{s['M5']['unknown_reasons']}",
               f"- M7：進入修正 {s['M7']['repair_entered']['text']}；VIOLATION 初稿 {s['M7']['violations_initial_total']} → 定稿 {s['M7']['violations_final_total']}；"
               f"附註記 {s['M7']['note_attached']['text']}；status {s['M7']['status_counts']}；"
               f"repaired 的 repair_kind {s['M7']['repair_kind_counts']}",
               f"- M8：模型呼叫 中位 {_fmt(s['M8']['llm_calls_median'])}／p90 {_fmt(s['M8']['llm_calls_p90'])}；"
-              f"延遲 中位 {_fmt(s['M8']['latency_median_s'])} s／p90 {_fmt(s['M8']['latency_p90_s'])} s（n={s['M8']['n']}）",
+              f"延遲 中位 {_fmt(s['M8']['latency_median_s'])} s／p90 {_fmt(s['M8']['latency_p90_s'])} s（n={s['M8']['n']}）；"
+              f"執行器牆鐘 中位 {_fmt(s['M8']['wall_median_s'])} s／p90 {_fmt(s['M8']['wall_p90_s'])} s／合計 {_fmt(s['M8']['wall_total_s'])} s；"
+              f"http_5xx 重試 {s['M8']['http_5xx_retries_total']}；評審 中位 {_fmt(s['M8']['judge_elapsed_median_s'])} s"
+              f"（已計時 {s['M8']['judge_timed']}，合計 {_fmt(s['M8']['judge_elapsed_total_s'])} s）",
               f"- 退回範本：{s['template_fallback']['text']}", '']
     if result['summary']['by_case_type']:
         L += ['## 依類別（只報次數）', '']
@@ -303,13 +427,21 @@ def to_markdown(result):
                  f"{_fmt(a.get('violations_initial'))}→{_fmt(a.get('violations_final'))} | "
                  f"{'是' if a.get('has_note') else ('否' if a.get('state') == 'ok' else '—')} | {_fmt(a.get('llm_calls'))} | "
                  f"{_fmt(a.get('latency_s'))} | {_fmt(a.get('m1'))} | {_fmt(a.get('m2'))} | {_fmt(a.get('m3'))} | {_fmt(a.get('m4'))} |")
+    m6_all = [(arm, v) for arm, s in result['summary']['arms'].items() for v in s['M6']['items']]
+    if m6_all:
+        L += ['', '## M6 待逐筆檢查的 VIOLATION', '', '| arm | case | run | turn | round | verifier | option | claim | binding |',
+              '|---|---|---|---|---|---|---|---|---|']
+        for arm, v in m6_all:
+            claim = str(v.get('claim') or '').replace('|', '／').replace('\n', ' ')[:120]
+            L.append(f"| {arm} | {v['case']} | {v['run']} | {v['turn']} | {v['round']} | {_fmt(v.get('verifier'))} | "
+                     f"{_fmt(v.get('option_id'))} | {claim} | {_fmt(v.get('binding_status'))} |")
     bad = [r for r in result['rows'] if r['state'] != 'ok']
     if bad:
         L += ['', '## 失敗與缺漏', ''] + [f"- {r['arm']} run{r['run']} {r['case']}：{r['state']} {r.get('error') or ''}" for r in bad]
     return '\n'.join(L) + '\n'
 
 
-def compute(root, cases_arg=None, auto=None, human_csv=None, human_key=None):
+def compute(root, cases_arg=None, auto=None, human_csv=None, human_key=None, adjudication=None):
     rows, ids, _runs, _m = collect_rows(root)
     case_types = {}
     if ids:
@@ -319,8 +451,10 @@ def compute(root, cases_arg=None, auto=None, human_csv=None, human_key=None):
         except SystemExit:
             case_types = {}
     human = load_scoring_inputs(rows, root, auto, human_csv, human_key)
+    add_auto_evidence(rows, case_types)
+    unknown = load_adjudication(rows, adjudication) if adjudication else []
     return {'root': str(root), 'summary': summarize(rows, case_types), 'pairs': pairing_table(rows),
-            'rows': rows, 'human': human}
+            'rows': rows, 'human': human, 'adjudication_unknown_rows': unknown}
 
 
 def main(argv=None):
@@ -330,10 +464,16 @@ def main(argv=None):
     ap.add_argument('--auto', help='a3_auto_checks.py 的 JSON 輸出')
     ap.add_argument('--human', help='人工盲評 CSV：group,label,m4_score,m1_note,m2_note')
     ap.add_argument('--human-key', help='對照表 JSON：{group: {case, run, before_label}}')
+    ap.add_argument('--adjudication', help='人工判定 CSV：arm,run,case,m1,m2,m3,note')
+    ap.add_argument('--adjudication-template', help='寫出人工判定 CSV 範本（判定欄留空，附自動證據）')
     ap.add_argument('--out-json', required=True)
     ap.add_argument('--out-md')
     a = ap.parse_args(argv)
-    result = compute(a.root, a.cases, a.auto, a.human, a.human_key)
+    result = compute(a.root, a.cases, a.auto, a.human, a.human_key, a.adjudication)
+    if a.adjudication_template:
+        write_adjudication_template(result['rows'], a.adjudication_template)
+    if result['adjudication_unknown_rows']:
+        print(f"# 警告：判定檔中有 {len(result['adjudication_unknown_rows'])} 列對不到結果：{result['adjudication_unknown_rows'][:5]}")
     Path(a.out_json).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding='utf-8')
     if a.out_md:
         Path(a.out_md).write_text(to_markdown(result), encoding='utf-8')
