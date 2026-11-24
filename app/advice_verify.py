@@ -1109,6 +1109,24 @@ def _binding_recompute_scale(raw_value, unit):
     return v, v * factor
 
 
+def _var_has_embedded_scale_factor(formula, var):
+    """Package 12 fix (priority 0, hidden v3's "可疑偵測"): True iff `var`
+    appears directly adjacent to a `*`/`/` operator with a LITERAL
+    NUMBER on the other side (e.g. "a/10000", "10000*a", "a*10000") --
+    the formula's own author already applied a manual unit-conversion
+    scale factor to this specific variable (the real pattern Claude C's
+    hidden set reported: a 萬元/元 addition whose formula itself already
+    divides/multiplies one term by 1000/10000). Converting that SAME
+    variable's value AGAIN via its declared-unit-vs-calc-unit mismatch
+    (_recompute_from_inputs()/_recompute_from_bound_inputs()'s own
+    per-input conversion) would then compound into a double conversion
+    -- the caller must treat this calc as unconvertible instead of
+    confidently asserting either value."""
+    boundary = _VAR_TOKEN_BOUNDARY % re.escape(var)
+    pattern = rf'{boundary}\s*[*/]\s*\d|\d+\s*[*/]\s*{boundary}'
+    return bool(re.search(pattern, formula or ''))
+
+
 def _recompute_from_bound_inputs(calc, outcome):
     """Package 10 fix (review-b r2 B4): app.binding.verify_calculation()'s
     own `_numeric()` converts a TIME-dimension input from its matched
@@ -1175,6 +1193,8 @@ def _recompute_from_bound_inputs(calc, outcome):
         stated_factor = _unit_factor(m.group(2))
         if not stated_factor:
             return None
+        if stated_factor != calc_factor and _var_has_embedded_scale_factor(calc.get('formula'), var):
+            return None  # the formula already scales this var itself -- converting it too would double-convert
         env[var] = float(raw * stated_factor / calc_factor)
     try:
         raw_value = _safe_eval_substituted(calc.get('formula', ''), env)
@@ -1335,6 +1355,8 @@ def _recompute_from_inputs(calc):
         spec_factor = _unit_factor(spec_unit)
         if not spec_factor:
             return None
+        if spec_factor != calc_factor and _var_has_embedded_scale_factor(calc.get('formula'), var):
+            return None  # the formula already scales this var itself -- converting it too would double-convert
         env[var] = float(raw * spec_factor / calc_factor)
     try:
         raw_value = _safe_eval_substituted(calc.get('formula', ''), env)
@@ -1573,7 +1595,27 @@ def verify_v1_calculations(option, ldg, draft_text=''):
             # elementary-元 regardless of each input's own declared unit,
             # so outcome['value'] is already in a single shared scale --
             # _binding_recompute_scale() handles this correctly as before.
-            recomputed_display, recomputed_canonical = _binding_recompute_scale(outcome['value'], calc.get('unit'))
+            # Package 12 fix (priority 0, hidden v3's "可疑偵測" -- a 萬元/元
+            # addition whose formula ITSELF already scales one operand,
+            # e.g. "a + b/10000" to convert b from元 to萬元): binding's
+            # elementary-元 env is correct for a formula written assuming
+            # EVERY operand is already in元 scale, but double-converts
+            # when the formula's own author instead assumed a DISPLAY-
+            # scale operand (specifically when inputs declare DIFFERENT
+            # units -- e.g. 'a':萬元 left bare, 'b':元 divided down -- the
+            # model's own tell that it was manually bridging a unit
+            # mismatch; a SINGLE declared unit with its own embedded
+            # scale op, e.g. "a*2" where every input is "萬元", is just
+            # ordinary arithmetic and must stay unaffected). Falls back
+            # to UNKNOWN(AMBIGUOUS) (via recomputed_canonical=None below)
+            # rather than trusting either interpretation.
+            inputs_dict = calc.get('inputs') or {}
+            declared_units = {spec.get('unit') for spec in inputs_dict.values() if isinstance(spec, dict)}
+            if len(declared_units) > 1 and any(
+                    _var_has_embedded_scale_factor(calc.get('formula'), var) for var in inputs_dict):
+                recomputed_display, recomputed_canonical = None, None
+            else:
+                recomputed_display, recomputed_canonical = _binding_recompute_scale(outcome['value'], calc.get('unit'))
         else:
             # Package 10 fix (review-b r2 B4): for every OTHER dimension,
             # binding.verify_calculation() itself never converts a mixed-
