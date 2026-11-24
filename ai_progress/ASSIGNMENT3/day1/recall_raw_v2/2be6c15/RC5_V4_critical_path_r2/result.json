@@ -1,0 +1,465 @@
+{
+ "case": "RC5_V4_critical_path",
+ "wall_s": 62.76,
+ "error": null,
+ "outcome": {
+  "status": "downgraded",
+  "final_text": "【系統驗證註記】系統重新檢查後發現以下內容與正確答案不一致，請以系統重新檢查的結果為準：\n- 系統重新計算後，「判斷：依目前排程，四項任務可以在12天內完成」這句的正確結果應為 15天，與回覆中寫的 12天 不一致。\n\n核心問題：手冊改版能否在12天內完成。\n已知事實：甲4天；乙6天，乙在甲完成後開始；丙3天，丙在乙完成後開始；丁2天，丁在甲完成後開始。\n判斷：依目前排程，四項任務可以在12天內完成。\n建議：維持現有排程，每週檢查進度。",
+  "note": "【系統驗證註記】系統重新檢查後發現以下內容與正確答案不一致，請以系統重新檢查的結果為準：\n- 系統重新計算後，「判斷：依目前排程，四項任務可以在12天內完成」這句的正確結果應為 15天，與回覆中寫的 12天 不一致。",
+  "trusted_values": [],
+  "rounds": 2,
+  "llm_calls": 5,
+  "elapsed_s": 62.757,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 1,
+     "UNKNOWN": 5
+    },
+    "violations": [
+     {
+      "claim": "方案 default 的計算「總工期」：(4 + 6 + 3) + 2",
+      "verifier": "V1",
+      "option_id": "default",
+      "binding_status": "REJECTED_BINDING",
+      "binding_issues": [
+       "4: ambiguous binding, value matches 2 source quantities (RC5-D1:甲內容規劃, user_turn_1:)",
+       "4: declared meaning \"甲的天數\" does not match the source label/context \"｜四項任務：甲（內容規劃）4天；乙（撰寫）\"",
+       "6: ambiguous binding, value matches 2 source quantities (RC5-D1:乙撰寫, user_turn_1:)",
+       "6: declared meaning \"乙的天數\" does not match the source label/context \"｜容規劃）4天；乙（撰寫）6天，要等甲完成\"",
+       "3: ambiguous binding, value matches 2 source quantities (RC5-D1:丙校對, user_turn_1:)",
+       "3: declared meaning \"丙的天數\" does not match the source label/context \"｜完成才能開始；丙（校對）3天，要等乙完成\"",
+       "2: ambiguous binding, value matches 2 source quantities (RC5-D1:丁插圖, user_turn_1:)",
+       "2: declared meaning \"丁的天數\" does not match the source label/context \"｜完成才能開始；丁（插圖）2天，要等甲完成\""
+      ],
+      "evidence": [
+       {
+        "tool": "binding.verify_calculation",
+        "status": "REJECTED_BINDING",
+        "value": null,
+        "inputs": [
+         {
+          "var": "4",
+          "grounded": true,
+          "stated": "4天",
+          "source": "user_turn_1",
+          "used_value": 4.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "6",
+          "grounded": true,
+          "stated": "6天",
+          "source": "user_turn_1",
+          "used_value": 6.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "3",
+          "grounded": true,
+          "stated": "3天",
+          "source": "user_turn_1",
+          "used_value": 3.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "2",
+          "grounded": true,
+          "stated": "2天",
+          "source": "user_turn_1",
+          "used_value": 2.0,
+          "how_resolved": "value"
+         }
+        ]
+       },
+       {
+        "recomputed_value": "15",
+        "recomputed_unit": "天",
+        "claimed_value": "12",
+        "claimed_unit": "天",
+        "draft_support": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 0
+    },
+    "violations": []
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 0
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [
+   {
+    "round": 0,
+    "path": "options[0].tasks[3]",
+    "reason": "options[0].tasks[3].after[0].draft_quote: 缺少欄位或型別不是字串"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks[0]",
+    "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks[1]",
+    "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks[2]",
+    "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合"
+   }
+  ],
+  "normalized_fields": [],
+  "stop_reason": null,
+  "unresolved_violations": [
+   {
+    "verifier": "V1",
+    "option_id": "default",
+    "claim": "方案 default 的計算「總工期」：(4 + 6 + 3) + 2"
+   }
+  ],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "http_5xx_events": [],
+  "last_call_prompt_chars": 3087,
+  "resolved_by_text_check": [],
+  "repair_kind": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 33.58,
+   "status": "success",
+   "out_chars": 1853,
+   "raw_file": "extract1.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 4.59,
+   "status": "success",
+   "out_chars": 116,
+   "raw_file": "repair1.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 10.72,
+   "status": "success",
+   "out_chars": 588,
+   "raw_file": "extract2.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 3.97,
+   "status": "success",
+   "out_chars": 116,
+   "raw_file": "repair2.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 9.88,
+   "status": "success",
+   "out_chars": 587,
+   "raw_file": "extract3.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [
+    {
+     "path": "options[0].tasks[3]",
+     "reason": "options[0].tasks[3].after[0].draft_quote: 缺少欄位或型別不是字串"
+    },
+    {
+     "path": "options[0].tasks[0]",
+     "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合"
+    },
+    {
+     "path": "options[0].tasks[1]",
+     "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合"
+    },
+    {
+     "path": "options[0].tasks[2]",
+     "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合"
+    }
+   ],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "default",
+     "claim": "方案 default 的計算「總工期」：(4 + 6 + 3) + 2",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "REJECTED_BINDING",
+       "inputs": [
+        {
+         "var": "4",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "4天",
+         "used_value": 4.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "6",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "6天",
+         "used_value": 6.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "3",
+         "qid": "Q3",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "3天",
+         "used_value": 3.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "2",
+         "qid": "Q4",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "2天",
+         "used_value": 2.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [
+        "4: ambiguous binding, value matches 2 source quantities (RC5-D1:甲內容規劃, user_turn_1:)",
+        "4: declared meaning \"甲的天數\" does not match the source label/context \"｜四項任務：甲（內容規劃）4天；乙（撰寫）\"",
+        "6: ambiguous binding, value matches 2 source quantities (RC5-D1:乙撰寫, user_turn_1:)",
+        "6: declared meaning \"乙的天數\" does not match the source label/context \"｜容規劃）4天；乙（撰寫）6天，要等甲完成\"",
+        "3: ambiguous binding, value matches 2 source quantities (RC5-D1:丙校對, user_turn_1:)",
+        "3: declared meaning \"丙的天數\" does not match the source label/context \"｜完成才能開始；丙（校對）3天，要等乙完成\"",
+        "2: ambiguous binding, value matches 2 source quantities (RC5-D1:丁插圖, user_turn_1:)",
+        "2: declared meaning \"丁的天數\" does not match the source label/context \"｜完成才能開始；丁（插圖）2天，要等甲完成\""
+       ],
+       "value": null,
+       "note": "輸入來源未確認（binding status=REJECTED_BINDING），以草稿自身輸入值重算"
+      },
+      {
+       "recomputed_value": "15",
+       "recomputed_unit": "天",
+       "claimed_value": "12",
+       "claimed_unit": "天",
+       "recomputed_canonical_value": "15",
+       "claimed_canonical_value": "12",
+       "dimension": "time",
+       "arithmetic_consistent": false,
+       "inputs_grounded": false,
+       "draft_support": true,
+       "original_draft_quote": "判斷：依目前排程，四項任務可以在12天內完成",
+       "human_summary": "系統重新計算後，「判斷：依目前排程，四項任務可以在12天內完成」這句的正確結果應為 15天，與回覆中寫的 12天 不一致。"
+      }
+     ],
+     "match_key": [
+      "calc",
+      "(4+6+3)+2",
+      "天"
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "default",
+     "claim": "方案 default 的比較聲稱：12 lt 總工期",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "必須在",
+       "value": "12天",
+       "ref": "q5"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "",
+       "value": "12天",
+       "ref": "q10"
+      }
+     ],
+     "match_key": [
+      "compare",
+      "12",
+      "lt",
+      "總工期"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 4天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "4天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "甲內容規劃",
+       "value": "4天",
+       "ref": "q6"
+      }
+     ],
+     "match_key": [
+      "role",
+      "4",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 6天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "6天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "乙撰寫",
+       "value": "6天",
+       "ref": "q7"
+      }
+     ],
+     "match_key": [
+      "role",
+      "6",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 3天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "3天",
+       "ref": "q3"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "丙校對",
+       "value": "3天",
+       "ref": "q8"
+      }
+     ],
+     "match_key": [
+      "role",
+      "3",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 2天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "2天",
+       "ref": "q4"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "丁插圖",
+       "value": "2天",
+       "ref": "q9"
+      }
+     ],
+     "match_key": [
+      "role",
+      "2",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 12天 的角色是 deadline",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "必須在",
+       "value": "12天",
+       "ref": "q5"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "",
+       "value": "12天",
+       "ref": "q10"
+      }
+     ],
+     "match_key": [
+      "role",
+      "12",
+      "天",
+      "deadline"
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": []
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": []
+  }
+ ]
+}

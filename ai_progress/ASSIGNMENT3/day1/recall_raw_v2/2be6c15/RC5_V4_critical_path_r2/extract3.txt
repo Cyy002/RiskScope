@@ -1,0 +1,17 @@
+{
+  "options": [],
+  "hard_constraints": [{"text": "必須在12天內完成", "source_quote": "使用者問題"}],
+  "claim_followups": [
+    {
+      "item": {
+        "name": "判斷：依目前排程，四項任務可以在12天內完成",
+        "formula": "4 + 6 + 3 + 2",
+        "inputs": {"甲": {"value": "4", "unit": "天", "meaning": "內容規劃"}, "乙": {"value": "6", "unit": "天", "meaning": "撰寫"}, "丙": {"value": "3", "unit": "天", "meaning": "校對"}, "丁": {"value": "2", "unit": "天", "meaning": "插圖"}},
+        "unit": "天",
+        "result": "15",
+        "result_unit": "天",
+        "result_draft_quote": "判斷：依目前排程，四項任務可以在15天內完成"
+      }
+    }
+  ]
+}

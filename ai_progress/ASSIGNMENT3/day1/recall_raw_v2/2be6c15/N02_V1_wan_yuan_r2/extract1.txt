@@ -1,0 +1,79 @@
+{
+  "options": [
+    {
+      "id": "option_1",
+      "summary": "計算總花費並與預算比較",
+      "actions": ["計算總費用", "比較總費用與預算"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "15",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "使用者問題",
+          "draft_quote": "機器價格15萬元"
+        },
+        {
+          "value": "8",
+          "unit": "千元",
+          "role": "cost",
+          "source_quote": "使用者問題",
+          "draft_quote": "安裝費8000元"
+        },
+        {
+          "value": "20",
+          "unit": "萬元",
+          "role": "budget",
+          "source_quote": "使用者問題",
+          "draft_quote": "預算20萬元"
+        },
+        {
+          "value": "23",
+          "unit": "萬元",
+          "role": "total_cost",
+          "source_quote": "模型回覆",
+          "draft_quote": "總共23萬元"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "23",
+          "op": ">",
+          "right": "20",
+          "draft_quote": "總共23萬元，超過20萬元的預算"
+        }
+      ],
+      "assumptions": ["安裝費是總費用的一部分"],
+      "calculations": [
+        {
+          "name": "總費用計算",
+          "formula": "15 + 8",
+          "inputs": {
+            "15": {
+              "value": "15",
+              "unit": "萬元",
+              "meaning": "烤箱機器價格"
+            },
+            "8": {
+              "value": "8",
+              "unit": "千元",
+              "meaning": "安裝費用"
+            }
+          },
+          "unit": "萬元",
+          "result": "23",
+          "result_unit": "萬元",
+          "result_draft_quote": "總共23萬元"
+        }
+      ],
+      "claims_meets_deadline": "absent",
+      "claims_shortens_total_duration": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "總費用必須在預算內",
+      "source_quote": "使用者問題"
+    }
+  ]
+}

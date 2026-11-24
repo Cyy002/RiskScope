@@ -1,0 +1,84 @@
+{
+  "options": [
+    {
+      "id": "1",
+      "summary": "延長總期限",
+      "actions": ["與主管溝通，確認是否可接受11天"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "4",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "準備送審文件需要4天",
+          "draft_quote": "準備文件時間為4天"
+        },
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "送審後的審查需要7天",
+          "draft_quote": "審查時間為7天"
+        },
+        {
+          "value": "11",
+          "unit": "天",
+          "role": "total_duration",
+          "source_quote": "總工期 = 準備文件時間 + 審查時間",
+          "draft_quote": "總工期 = 4 + 7 = 11天"
+        },
+        {
+          "value": "10",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "主管要求從今天起10天內拿到審查結果",
+          "draft_quote": "主管要求總工期 = 10天"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "11",
+          "op": ">",
+          "right": "10",
+          "draft_quote": "11天 > 10天"
+        }
+      ],
+      "assumptions": ["主管允許延長總期限"],
+      "calculations": [
+        {
+          "name": "總工期",
+          "formula": "4 + 7",
+          "inputs": {
+            "4": {
+              "value": "4",
+              "unit": "天",
+              "meaning": "準備送審文件時間"
+            },
+            "7": {
+              "value": "7",
+              "unit": "天",
+              "meaning": "審查時間"
+            }
+          },
+          "unit": "天",
+          "result": "11",
+          "result_unit": "天",
+          "result_draft_quote": "總工期 = 4 + 7 = 11天"
+        }
+      ],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "無法在10天內完成送審文件準備與取得審查結果",
+      "claims_shortens_total_duration": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "審查必須等文件準備完成才能開始",
+      "source_quote": "審查必須等文件準備完成才能開始"
+    },
+    {
+      "text": "總期限限制：10天（從今天起）",
+      "source_quote": "主管要求從今天起10天內拿到審查結果"
+    }
+  ]
+}
