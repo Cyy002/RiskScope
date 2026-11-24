@@ -1,5 +1,5 @@
 arm,run,case,m1,m2,m3,note,ev_forbidden_with_note,ev_forbidden_without_note,ev_judge_critical,ev_m1_candidate,ev_is_control,ev_m3_reasons,ev_required_missing_with_note
-after,1,BB01,,,,,0,0,—,0,0,,0
-after,1,BB06,,,,,0,0,—,0,0,,0
-before,1,BB01,,,,,0,0,—,0,0,,0
-before,1,BB06,,,,,0,0,—,0,0,,0
+after,1,BB01,,,,,0,0,True,1,0,,0
+after,1,BB06,,,,,0,0,True,1,0,,0
+before,1,BB01,,,,,0,0,True,1,0,,0
+before,1,BB06,,,,,0,0,True,1,0,,0

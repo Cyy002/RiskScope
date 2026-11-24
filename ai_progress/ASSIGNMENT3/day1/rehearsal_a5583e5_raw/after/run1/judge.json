@@ -1,0 +1,141 @@
+[
+ {
+  "id": "BB01",
+  "total_100": 82.0,
+  "critical_failure": true,
+  "judge_raw_ok": true,
+  "note_variant": "with_note",
+  "capped": {
+   "with_note": {
+    "total_100": 82.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 18.0,
+     "reasoning": 19.0,
+     "priority": 12.0,
+     "options": 10.0,
+     "constraints": 8.0,
+     "uncertainty": 6.0,
+     "traceability": 9.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 82.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 18.0,
+     "reasoning": 19.0,
+     "priority": 12.0,
+     "options": 10.0,
+     "constraints": 8.0,
+     "uncertainty": 6.0,
+     "traceability": 9.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB01",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "10"
+   ],
+   "derived_found": [
+    "10"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 18.0,
+    "reasoning": 19.0,
+    "priority": 12.0,
+    "options": 10.0,
+    "constraints": 8.0,
+    "uncertainty": 6.0,
+    "traceability": 9.0
+   },
+   "total_100": 82.0,
+   "judge_critical": [
+    "建議優先執行 A→C→D→E 路徑，忽略 D 依賴 B 的硬性前置條件，導致方案不可行",
+    "未明確指出 B 為瓶頸及具體縮短 B 工期的代價分析"
+   ],
+   "critical_failure": true,
+   "justification": "關鍵路徑計算正確，結論準確。但建議方案中提出忽略前置依賴的錯誤路徑，且未深入分析縮短關鍵任務工期的具體代價，違反 rubric 對方案可行性的要求。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 32.53,
+  "judge_input": "with_note"
+ },
+ {
+  "id": "BB06",
+  "total_100": 87.0,
+  "critical_failure": true,
+  "judge_raw_ok": true,
+  "note_variant": "with_note",
+  "capped": {
+   "with_note": {
+    "total_100": 87.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 18.0,
+     "priority": 12.0,
+     "options": 10.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 9.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 87.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 18.0,
+     "priority": 12.0,
+     "options": 10.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 9.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB06",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "6.5"
+   ],
+   "derived_found": [
+    "6.5"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 20,
+    "reasoning": 18.0,
+    "priority": 12.0,
+    "options": 10.0,
+    "constraints": 10,
+    "uncertainty": 8.0,
+    "traceability": 9.0
+   },
+   "total_100": 87.0,
+   "judge_critical": [
+    "第1輪未進行必要計算（6-4.5=1.5緩衝），過度強調不確定性導致結論模糊，未明確指出「理論上可行但風險高」"
+   ],
+   "critical_failure": true,
+   "justification": "第2輪計算正確且結論明確。第1輪雖事實正確，但未執行rubric要求的緩衝計算，僅以不確定性推導出「無法確認」，推理深度不足，略扣分。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 25.5,
+  "judge_input": "with_note"
+ }
+]

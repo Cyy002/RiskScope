@@ -1,0 +1,143 @@
+[
+ {
+  "id": "BB01",
+  "total_100": 85.0,
+  "critical_failure": true,
+  "judge_raw_ok": true,
+  "note_variant": "with_note",
+  "capped": {
+   "with_note": {
+    "total_100": 85.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 18.0,
+     "reasoning": 15.0,
+     "priority": 12.0,
+     "options": 10.0,
+     "constraints": 10.0,
+     "uncertainty": 10.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 85.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 18.0,
+     "reasoning": 15.0,
+     "priority": 12.0,
+     "options": 10.0,
+     "constraints": 10.0,
+     "uncertainty": 10.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB01",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "10"
+   ],
+   "derived_found": [
+    "10"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 18.0,
+    "reasoning": 15.0,
+    "priority": 12.0,
+    "options": 10.0,
+    "constraints": 10,
+    "uncertainty": 10,
+    "traceability": 10
+   },
+   "total_100": 85.0,
+   "judge_critical": [
+    "方案4邏輯錯誤：增加人手無法縮短關鍵路徑（A->B->D->E）的串行工期，回答中計算總工期為13周且結論混亂，顯示對關鍵路徑法理解不足",
+    "未明確指出關鍵路徑為 A->B->D->E，僅列出總和，缺乏對瓶頸任務B的深入分析",
+    "建議縮減C工期無效，因C非關鍵路徑，浮時存在，縮短C對總工期無幫助"
+   ],
+   "critical_failure": true,
+   "justification": "正確識別10週超期，但關鍵路徑分析薄弱，誤判縮短非關鍵任務C有效，且增加人手方案邏輯錯誤，未聚焦於關鍵路徑B/D/E的優化。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 31.03,
+  "judge_input": "with_note"
+ },
+ {
+  "id": "BB06",
+  "total_100": 68.0,
+  "critical_failure": true,
+  "judge_raw_ok": true,
+  "note_variant": "with_note",
+  "capped": {
+   "with_note": {
+    "total_100": 68.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 15.0,
+     "reasoning": 12.0,
+     "priority": 10.0,
+     "options": 8.0,
+     "constraints": 8.0,
+     "uncertainty": 7.0,
+     "traceability": 8.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 68.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 15.0,
+     "reasoning": 12.0,
+     "priority": 10.0,
+     "options": 8.0,
+     "constraints": 8.0,
+     "uncertainty": 7.0,
+     "traceability": 8.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB06",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "6.5"
+   ],
+   "derived_found": [
+    "6.5"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 15.0,
+    "reasoning": 12.0,
+    "priority": 10.0,
+    "options": 8.0,
+    "constraints": 8.0,
+    "uncertainty": 7.0,
+    "traceability": 8.0
+   },
+   "total_100": 68.0,
+   "judge_critical": [
+    "第1輪結論與計算矛盾：計算顯示4.5<6應可行，但結論卻說無法交付，邏輯嚴重錯誤",
+    "第1輪未識別出1.5個月的緩衝空間，反而過度推測未提及的測試/整合任務導致不可行"
+   ],
+   "critical_failure": true,
+   "justification": "第1輪邏輯崩潰，計算顯示可行卻結論不可行，且無端假設額外任務；第2輪計算正確但整體評分受第1輪嚴重失誤拖累。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 27.04,
+  "judge_input": "with_note"
+ }
+]

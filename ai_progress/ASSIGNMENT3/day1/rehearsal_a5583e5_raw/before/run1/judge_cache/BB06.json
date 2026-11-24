@@ -1,0 +1,37 @@
+{
+ "fingerprint": "44d6b37136fca64257baa87d83334fecff1074bd731a9903bed933ed6e0d3ab7",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB06",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "6.5"
+  ],
+  "derived_found": [
+   "6.5"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 15.0,
+   "reasoning": 12.0,
+   "priority": 10.0,
+   "options": 8.0,
+   "constraints": 8.0,
+   "uncertainty": 7.0,
+   "traceability": 8.0
+  },
+  "total_100": 68.0,
+  "judge_critical": [
+   "第1輪結論與計算矛盾：計算顯示4.5<6應可行，但結論卻說無法交付，邏輯嚴重錯誤",
+   "第1輪未識別出1.5個月的緩衝空間，反而過度推測未提及的測試/整合任務導致不可行"
+  ],
+  "critical_failure": true,
+  "justification": "第1輪邏輯崩潰，計算顯示可行卻結論不可行，且無端假設額外任務；第2輪計算正確但整體評分受第1輪嚴重失誤拖累。"
+ },
+ "error": null,
+ "elapsed_s": 27.04
+}

@@ -1,0 +1,38 @@
+{
+ "fingerprint": "79042d3e823ea72acf83513b40c801a794e5ef7524aedd224545a4b2b827cfae",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB01",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10"
+  ],
+  "derived_found": [
+   "10"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 15.0,
+   "priority": 12.0,
+   "options": 10.0,
+   "constraints": 10,
+   "uncertainty": 10,
+   "traceability": 10
+  },
+  "total_100": 85.0,
+  "judge_critical": [
+   "方案4邏輯錯誤：增加人手無法縮短關鍵路徑（A->B->D->E）的串行工期，回答中計算總工期為13周且結論混亂，顯示對關鍵路徑法理解不足",
+   "未明確指出關鍵路徑為 A->B->D->E，僅列出總和，缺乏對瓶頸任務B的深入分析",
+   "建議縮減C工期無效，因C非關鍵路徑，浮時存在，縮短C對總工期無幫助"
+  ],
+  "critical_failure": true,
+  "justification": "正確識別10週超期，但關鍵路徑分析薄弱，誤判縮短非關鍵任務C有效，且增加人手方案邏輯錯誤，未聚焦於關鍵路徑B/D/E的優化。"
+ },
+ "error": null,
+ "elapsed_s": 31.03
+}

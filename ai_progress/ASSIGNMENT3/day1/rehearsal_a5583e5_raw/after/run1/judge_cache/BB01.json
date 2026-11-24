@@ -1,0 +1,37 @@
+{
+ "fingerprint": "0d67f29cab8ee4ebc7147ee696f76b079f67f126c3f22090e0320e6b39b06cda",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB01",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10"
+  ],
+  "derived_found": [
+   "10"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 19.0,
+   "priority": 12.0,
+   "options": 10.0,
+   "constraints": 8.0,
+   "uncertainty": 6.0,
+   "traceability": 9.0
+  },
+  "total_100": 82.0,
+  "judge_critical": [
+   "建議優先執行 A→C→D→E 路徑，忽略 D 依賴 B 的硬性前置條件，導致方案不可行",
+   "未明確指出 B 為瓶頸及具體縮短 B 工期的代價分析"
+  ],
+  "critical_failure": true,
+  "justification": "關鍵路徑計算正確，結論準確。但建議方案中提出忽略前置依賴的錯誤路徑，且未深入分析縮短關鍵任務工期的具體代價，違反 rubric 對方案可行性的要求。"
+ },
+ "error": null,
+ "elapsed_s": 32.53
+}
