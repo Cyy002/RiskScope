@@ -1,0 +1,33 @@
+{
+ "fingerprint": "2f71f6d8325c9a44afb1c45d04e7fff117f411cfbf586d7680381b49dc5d46d4",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB16",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 12.0,
+   "priority": 10.0,
+   "options": 8.0,
+   "constraints": 10,
+   "uncertainty": 10,
+   "traceability": 10
+  },
+  "total_100": 78.0,
+  "judge_critical": [
+   "未執行rubric要求的必要計算（長度餘裕100m、節點餘裕10個）",
+   "過度推導專案是否允許非標準端接，而非直接依據文件規格判斷可行性"
+  ],
+  "critical_failure": true,
+  "justification": "事實引用正確，但缺失rubric明確要求的數值計算（餘裕量），且引入題目未提及的專案規定假設，導致推理冗餘且未精確回應技術可行性。"
+ },
+ "error": null,
+ "elapsed_s": 23.88
+}

@@ -1,0 +1,37 @@
+{
+ "fingerprint": "7c2c0ebefad4def9a11ed1c87e4bac33b1972f802958111cbfe9bfd051cbd635",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB13",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10"
+  ],
+  "derived_found": [
+   "10"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 15.0,
+   "priority": 10.0,
+   "options": 5.0,
+   "constraints": 8.0,
+   "uncertainty": 9.0,
+   "traceability": 9.0
+  },
+  "total_100": 74.0,
+  "judge_critical": [
+   "未提出具體降低風險的行動方案（如預相容測試）",
+   "結論過於消極，缺乏決策價值"
+  ],
+  "critical_failure": true,
+  "justification": "正確識別無法保證及計算延誤週數，但未提供rubric要求的風險緩解選項，僅陳述事實缺乏決策支持。"
+ },
+ "error": null,
+ "elapsed_s": 18.41
+}

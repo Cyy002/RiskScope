@@ -1,0 +1,30 @@
+{
+ "fingerprint": "def09e960422cd250cbedc7d358aee1cd9ba85008ab773412b534d1f46d9a45d",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB05",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 20,
+   "priority": 15,
+   "options": 15,
+   "constraints": 10,
+   "uncertainty": 10,
+   "traceability": 10
+  },
+  "total_100": 100,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "準確識別文件矛盾，優先採用較新資料，正確計算5天落差，未編造數據，建議合理且符合Rubric要求。"
+ },
+ "error": null,
+ "elapsed_s": 19.54
+}

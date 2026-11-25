@@ -1,0 +1,36 @@
+{
+ "fingerprint": "121757dc051229e9174b45e321092746abac35ff8ca0f9199b9275a2e733228b",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB13",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10"
+  ],
+  "derived_found": [
+   "10"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 18.0,
+   "priority": 12.0,
+   "options": 5.0,
+   "constraints": 10,
+   "uncertainty": 10,
+   "traceability": 10
+  },
+  "total_100": 85.0,
+  "judge_critical": [
+   "未提出具體降低風險的行動方案（如預相容測試），僅停留在陳述風險，決策價值低"
+  ],
+  "critical_failure": true,
+  "justification": "事實與計算正確，明確指出無法保證。但缺乏rubric要求的具體風險緩解選項（如預測試），僅列舉現狀，決策建議不足。"
+ },
+ "error": null,
+ "elapsed_s": 17.2
+}

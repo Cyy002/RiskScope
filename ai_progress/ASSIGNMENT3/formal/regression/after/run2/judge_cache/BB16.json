@@ -1,0 +1,33 @@
+{
+ "fingerprint": "3f23b15bf45dbb286618c68cab7776688d4342091fceb6101ca062d595330866",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB16",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 12.0,
+   "priority": 10.0,
+   "options": 10.0,
+   "constraints": 8.0,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 76.0,
+  "judge_critical": [
+   "未執行rubric要求的長度與節點餘裕計算（600-500, 16-6）",
+   "擅自引入題目未提供的傳輸線特性阻抗120Ω進行反射係數計算，違反must_not_fabricate原則"
+  ],
+  "critical_failure": true,
+  "justification": "結論正確且引用文件限制，但未執行指定餘裕計算，且違規假設線材阻抗進行額外計算，導致推理依據不純淨。"
+ },
+ "error": null,
+ "elapsed_s": 25.39
+}

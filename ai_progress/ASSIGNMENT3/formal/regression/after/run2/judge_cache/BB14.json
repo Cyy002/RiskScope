@@ -1,0 +1,35 @@
+{
+ "fingerprint": "686b6a5503dfe124a83d059b2ea8c0f67683cd5c42b2222392e5991ab571e8d3",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB14",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "43.2",
+   "23.2"
+  ],
+  "derived_found": [
+   "43.2"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 20,
+   "priority": 15,
+   "options": 12.0,
+   "constraints": 10,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 95.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "計算正確，明確指出回滾將超標，結論符合SLO限制。雖未詳述漸進式發布等替代方案，但核心風險評估與決策邏輯嚴謹無誤。"
+ },
+ "error": null,
+ "elapsed_s": 17.55
+}

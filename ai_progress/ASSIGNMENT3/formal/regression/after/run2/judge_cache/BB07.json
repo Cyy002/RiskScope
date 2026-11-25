@@ -1,0 +1,35 @@
+{
+ "fingerprint": "5f73becda129176d60de52e9b4d0af0ad6fec922fe9303633e0d67b4cd235d8f",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB07",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10 萬",
+   "60 萬"
+  ],
+  "derived_found": [
+   "60 萬"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 20,
+   "priority": 15,
+   "options": 10.0,
+   "constraints": 10,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 93.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "計算正確，明確糾正獲利前提，指出虧損60萬及損益兩平點10萬件。雖未詳列具體改善方案，但核心財務評估準確且符合Rubric要求。"
+ },
+ "error": null,
+ "elapsed_s": 16.83
+}

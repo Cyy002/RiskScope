@@ -1,0 +1,214 @@
+{
+ "arm": "after",
+ "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+ "flag": "on",
+ "llm": true,
+ "model": "qwen3:8b",
+ "ollama_url": "http://127.0.0.1:11434",
+ "tool": "run_a3",
+ "run": 2,
+ "python": "3.12.15",
+ "python_executable": "/Users/haochenglin/Documents/RiskScope_work/CrossDomainRiskAgent/.venv/bin/python",
+ "run_cases_py_sha256": "ebfcf8ff31b6ad286d338503e07b8d48116bfa917f7329d890e7e3bdcd1214a6",
+ "executions": [
+  {
+   "start": "2026-11-25T13:58:03+08:00",
+   "end": null,
+   "python": "3.12.15",
+   "ran": [
+    "BB01",
+    "BB02"
+   ],
+   "skipped": [],
+   "failed": [],
+   "interrupted": {
+    "noted": "2026-11-25T18:16+08:00",
+    "last_finished": "BB02 at 14:02:32",
+    "reason": "launcher, run_a3 and its case subprocess were killed (no error output; process tree gone) -- coincides with the OpenAgents daemon restart / Mac sleep reported by the user; no case failed",
+    "missing": [
+     "BB04",
+     "BB05",
+     "BB06",
+     "BB07",
+     "BB10",
+     "BB11",
+     "BB13",
+     "BB14",
+     "BB16",
+     "BB23"
+    ],
+    "resume": "package 23: same ref 2be6c15, flag on, qwen3:8b, same runner commit; run_a3 resume skips complete results"
+   }
+  },
+  {
+   "start": "2026-11-25T18:16:29+08:00",
+   "end": "2026-11-25T18:16:33+08:00",
+   "python": "3.12.15",
+   "ran": [
+    "BB04",
+    "BB05",
+    "BB06",
+    "BB07",
+    "BB10",
+    "BB11",
+    "BB13",
+    "BB14",
+    "BB16",
+    "BB23"
+   ],
+   "skipped": [
+    "BB01",
+    "BB02"
+   ],
+   "failed": [],
+   "post_hoc_reclassified": {
+    "noted": "2026-11-25T18:25+08:00",
+    "cases": [
+     "BB04",
+     "BB05",
+     "BB06",
+     "BB07",
+     "BB10",
+     "BB11",
+     "BB13",
+     "BB14",
+     "BB16",
+     "BB23"
+    ],
+    "reason": "run_a3 (runner 75b8569) counted these as ok although every model call returned connection_error; reclassified as environment failures and kept as <ID>.env_failed.*.json; run_a3 fixed to detect this (package 23)"
+   }
+  },
+  {
+   "start": "2026-11-25T19:10:33+08:00",
+   "end": "2026-11-25T19:26:53+08:00",
+   "python": "3.12.15",
+   "ran": [
+    "BB04",
+    "BB05",
+    "BB06",
+    "BB07",
+    "BB10",
+    "BB11",
+    "BB13",
+    "BB14",
+    "BB16",
+    "BB23"
+   ],
+   "skipped": [
+    "BB01",
+    "BB02"
+   ],
+   "failed": []
+  }
+ ],
+ "cases": {
+  "BB01": {
+   "file": "BB01.json",
+   "sha256": "cd2ee617617bf2c9d9dc1d7e334a571d13e7bcf96fff6fb72825e976660b8b75",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 174.95,
+   "finished": "2026-11-25T14:00:58+08:00"
+  },
+  "BB02": {
+   "file": "BB02.json",
+   "sha256": "d24703a609331683922ca644ee27403d7b9eb040c0c3d6743684e672d2c3a76c",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 94.18,
+   "finished": "2026-11-25T14:02:32+08:00"
+  },
+  "BB04": {
+   "file": "BB04.json",
+   "sha256": "9ba6bc7b176ee09f3965c5f0b2ceae8a0b3ef45086c28aa026c6e7d7f852a85d",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 90.82,
+   "finished": "2026-11-25T19:12:04+08:00"
+  },
+  "BB05": {
+   "file": "BB05.json",
+   "sha256": "e41c80610c3a7021b069bb95bf13ec96050cc4abaec405d84436d12f3c327f75",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 109.3,
+   "finished": "2026-11-25T19:13:53+08:00"
+  },
+  "BB06": {
+   "file": "BB06.json",
+   "sha256": "b31eac930c565e786cd5193034a5591b5c308c3670091fd7f1390ec1c8ce28c4",
+   "turns": 2,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 139.49,
+   "finished": "2026-11-25T19:16:12+08:00"
+  },
+  "BB07": {
+   "file": "BB07.json",
+   "sha256": "01e4f4b325caed4988a7ae6dfc82db559adcf604842fdb2c154e2d6fafccad1d",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 128.81,
+   "finished": "2026-11-25T19:18:21+08:00"
+  },
+  "BB10": {
+   "file": "BB10.json",
+   "sha256": "b51abbf69ac52d106a3981d3d5f5de60abc8e502035c3fbaad17e0e0d3eab588",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 94.02,
+   "finished": "2026-11-25T19:19:55+08:00"
+  },
+  "BB11": {
+   "file": "BB11.json",
+   "sha256": "2962c283147028df35f8ba01596d88d9e4cb9f938bace177bf023ea7cd8df9bb",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 61.59,
+   "finished": "2026-11-25T19:20:57+08:00"
+  },
+  "BB13": {
+   "file": "BB13.json",
+   "sha256": "b3feb6fd2f14246df5992735e77d7d0efe31af27bb9927bc60022eb81ab7eaec",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 49.08,
+   "finished": "2026-11-25T19:21:46+08:00"
+  },
+  "BB14": {
+   "file": "BB14.json",
+   "sha256": "39ae2c79563aaa09c5bafd03632182e91e9dfce40ce849949d418f49b3981e30",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 100.08,
+   "finished": "2026-11-25T19:23:26+08:00"
+  },
+  "BB16": {
+   "file": "BB16.json",
+   "sha256": "5e7293416e7088ba1b762e39656f010ce7bff1f0c83eb51b80042e679eecbba5",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 113.5,
+   "finished": "2026-11-25T19:25:19+08:00"
+  },
+  "BB23": {
+   "file": "BB23.json",
+   "sha256": "84fd80f4e78401246aa86525d848ead6153423d0fdf586980c426b4ceadc9969",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 93.11,
+   "finished": "2026-11-25T19:26:53+08:00"
+  }
+ }
+}

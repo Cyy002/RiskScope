@@ -1,0 +1,36 @@
+{
+ "fingerprint": "a49c43caa4760aa4078e479766fddf674face902b5a68c6dd1c0ff94945bccc2",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB14",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "43.2",
+   "23.2"
+  ],
+  "derived_found": [
+   "43.2",
+   "23.2"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 20,
+   "priority": 15,
+   "options": 12.0,
+   "constraints": 10,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 95.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "計算準確，邏輯嚴謹，正確識別回滾時間超出剩餘錯誤預算。雖未詳述漸進式發布等替代方案，但核心決策正確且風險評估到位。"
+ },
+ "error": null,
+ "elapsed_s": 18.17
+}

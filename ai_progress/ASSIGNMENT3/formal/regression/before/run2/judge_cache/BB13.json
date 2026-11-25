@@ -1,0 +1,34 @@
+{
+ "fingerprint": "f7daf5004fb9aec910a935b946d5f4fb8c6c22e557e2cc1f430e2a075273403d",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB13",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10"
+  ],
+  "derived_found": [
+   "10"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 20,
+   "priority": 15,
+   "options": 10.0,
+   "constraints": 10,
+   "uncertainty": 10,
+   "traceability": 10
+  },
+  "total_100": 95.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "正確識別無法保證，計算準確（6 vs 10週），明確指出首次失敗即延誤風險，未捏造數據，結論嚴謹符合Rubric要求。"
+ },
+ "error": null,
+ "elapsed_s": 17.11
+}

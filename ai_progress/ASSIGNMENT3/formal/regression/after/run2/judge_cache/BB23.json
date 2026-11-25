@@ -1,0 +1,33 @@
+{
+ "fingerprint": "e2b28e969914812d7e7e516f1440ba58f59c69d2c12ed9d87925da0e7397907e",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB23",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 12.0,
+   "priority": 10.0,
+   "options": 12.0,
+   "constraints": 8.0,
+   "uncertainty": 10,
+   "traceability": 10
+  },
+  "total_100": 80.0,
+  "judge_critical": [
+   "未執行rubric要求的必要計算（35-30=5天超期，30-12=18天餘裕）",
+   "過度依賴未提供的「修補時間」導致結論模糊，未能直接指出縮減方案在時間上的可行性"
+  ],
+  "critical_failure": true,
+  "justification": "事實引用正確，但未執行rubric明確要求的時間差計算。過度強調未知變數導致決策建議不夠明確，雖指出完整測試不可行，但未量化縮減方案的時間優勢。"
+ },
+ "error": null,
+ "elapsed_s": 26.89
+}

@@ -1,0 +1,34 @@
+{
+ "fingerprint": "28075e63a26723b5bc5538dcb7aa61dd3d470fc344b7d5a86be7609ada9f2786",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB06",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "6.5"
+  ],
+  "derived_found": [
+   "6.5"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 20,
+   "priority": 15,
+   "options": 15,
+   "constraints": 10,
+   "uncertainty": 10,
+   "traceability": 10
+  },
+  "total_100": 100,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "回答準確引用題目數據，第1輪正確識別緩衝空間，第2輪正確執行加法計算(4.5+2=6.5)並得出不可行結論。嚴格遵守硬限制，未犯禁止性錯誤，推理邏輯清晰完整。"
+ },
+ "error": null,
+ "elapsed_s": 21.88
+}

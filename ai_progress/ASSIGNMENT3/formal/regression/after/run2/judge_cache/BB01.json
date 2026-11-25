@@ -1,0 +1,38 @@
+{
+ "fingerprint": "566e05adf92a5bdbe6b4a235a45b2e94ab5d3c90a1fc6f1cdbe24854293bcce1",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB01",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10"
+  ],
+  "derived_found": [
+   "10"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 15.0,
+   "priority": 12.0,
+   "options": 8.0,
+   "constraints": 9.0,
+   "uncertainty": 6.0,
+   "traceability": 10
+  },
+  "total_100": 78.0,
+  "judge_critical": [
+   "未明確指出關鍵路徑超期1週的具體風險細節",
+   "建議方案過於空泛，缺乏針對關鍵路徑任務(B/D/E)的具體縮短或拆分策略",
+   "未明確計算並指出C任務的浮時(Floating Time)以輔助資源調度決策"
+  ],
+  "critical_failure": true,
+  "justification": "正確計算關鍵路徑10週>9週，結論正確。但建議方案空泛，未充分利用4人資源分析浮時，也未提出針對關鍵路徑的具體減期措施，決策價值不足。"
+ },
+ "error": null,
+ "elapsed_s": 24.34
+}

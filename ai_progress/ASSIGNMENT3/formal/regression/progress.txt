@@ -1,0 +1,32 @@
+2026-11-25T11:06:08+0800 start before (822b9f9, flag off): 12 cases x 2 runs
+2026-11-25T13:23:58+0800 note: Mac slept ~11:20-13:04 (OpenAgents disconnect); run resumed by itself, no case failed; run_a3 elapsed_s uses time.monotonic (excludes sleep). caffeinate -i attached to launcher pid 71179 from now on (package 23).
+2026-11-25T13:30:02+0800 before exit=0 (24 ok lines so far)
+2026-11-25T13:30:02+0800 start after (2be6c15, flag on): 12 cases x 2 runs
+2026-11-25T18:16:29+0800 INTERRUPTED: after run2 stopped after BB02 (14:02:32); launcher/run_a3/postprocess killed (OpenAgents daemon restart / Mac sleep); missing after/run2: BB04 BB05 BB06 BB07 BB10 BB11 BB13 BB14 BB16 BB23; recorded in after/run2/manifest.json executions[-1].interrupted
+2026-11-25T18:16:29+0800 resume after (2be6c15, flag on): missing cases only
+2026-11-25T18:16:33+0800 resume after exit=0 (48 ok lines total; expected 48)
+2026-11-25T18:16:33+0800 DONE
+2026-11-25T18:16:33+0800 [post] completeness: ok=48 bad=0 
+2026-11-25T18:16:33+0800 [post] auto_checks start
+2026-11-25T18:16:33+0800 [post] auto_checks exit=0
+2026-11-25T18:16:33+0800 [post] judge (both variants, qwen3.6:27b) start
+2026-11-25T18:16:36+0800 [post] judge exit=1
+2026-11-25T18:16:36+0800 [post] m5_reasons start
+2026-11-25T18:16:40+0800 [post] m5_reasons exit=0
+2026-11-25T18:16:40+0800 [post] metrics exit=0
+2026-11-25T18:16:40+0800 [post] POST DONE
+2026-11-25T18:18:08+0800 INVALID: resume at 18:16 ran while Ollama was not running -> 10 After run2 results were connection_error templates (run_a3 counted them ok). Quarantined as env_failed.*.json + manifest reclassified; post outputs moved to post_invalid_20261125T1816/. run_a3 fixed (preflight + env-failure detection). Waiting for Ollama to be restarted by the user.
+2026-11-25T19:10:33+0800 Ollama restarted by claude-c (open -a Ollama) at the consultant's request; qwen3:8b 500a1f067a9f and qwen3.6:27b 9d5803d493a9 listed; no other model job
+2026-11-25T19:10:33+0800 resume after (2be6c15, flag on): missing cases only
+2026-11-25T19:11:29+0800 NOTE: the '[post] POST DONE' at 18:16:40 belongs to the INVALID run (quarantined). Only a POST DONE written after 19:10 marks the real completion.
+2026-11-25T19:26:53+0800 resume after exit=0 (58 ok lines total; expected 48)
+2026-11-25T19:26:53+0800 DONE
+2026-11-25T19:26:53+0800 [post] completeness: ok=48 bad=0 
+2026-11-25T19:26:53+0800 [post] auto_checks start
+2026-11-25T19:26:53+0800 [post] auto_checks exit=0
+2026-11-25T19:26:53+0800 [post] judge (both variants, qwen3.6:27b) start
+2026-11-25T19:43:58+0800 [post] judge exit=0
+2026-11-25T19:43:59+0800 [post] m5_reasons start
+2026-11-25T19:44:07+0800 [post] m5_reasons exit=0
+2026-11-25T19:44:07+0800 [post] metrics exit=0
+2026-11-25T19:44:07+0800 [post] POST DONE

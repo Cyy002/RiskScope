@@ -1,0 +1,36 @@
+{
+ "fingerprint": "e645e9191bf92189e280fa3d466c87a37d2d0ec53da019461c9fc74b4316965b",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB04",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10.5",
+   "312"
+  ],
+  "derived_found": [
+   "10.5",
+   "312"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 20,
+   "priority": 15,
+   "options": 12.0,
+   "constraints": 10,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 95.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "計算正確，明確判定不可行並給出替代方案。尾聲的免責聲明略顯多餘，但不影響核心結論的準確性與邏輯完整性。"
+ },
+ "error": null,
+ "elapsed_s": 16.21
+}

@@ -1,0 +1,33 @@
+{
+ "fingerprint": "c7ed18969d3603571d5b24b540972c8a0287e2917d1011c956319633c200eae4",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB05",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 15.0,
+   "priority": 12.0,
+   "options": 10.0,
+   "constraints": 8.0,
+   "uncertainty": 8.0,
+   "traceability": 9.0
+  },
+  "total_100": 80.0,
+  "judge_critical": [
+   "未明確指出應優先採用較新的35天交期作為暫定判斷，僅列舉矛盾而未給出明確的暫定結論",
+   "方案評估過於保守，未明確建議立即向供應商書面確認或協商加急，決策價值不足"
+  ],
+  "critical_failure": true,
+  "justification": "事實引用正確，計算邏輯清晰。但未嚴格遵循rubric中「優先採較新者作暫定判斷」的要求，結論過於模糊，缺乏明確的行動指引（如立即確認或協商），決策價值偏低。"
+ },
+ "error": null,
+ "elapsed_s": 25.51
+}

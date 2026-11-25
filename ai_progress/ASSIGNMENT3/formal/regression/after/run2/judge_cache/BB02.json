@@ -1,0 +1,37 @@
+{
+ "fingerprint": "3598728273f4a51d72486617fc6efb2eddde351849b179f654bcae8210b17b54",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB02",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "2.67"
+  ],
+  "derived_found": [
+   "2.67"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 15.0,
+   "reasoning": 10.0,
+   "priority": 12.0,
+   "options": 10.0,
+   "constraints": 8.0,
+   "uncertainty": 9.0,
+   "traceability": 8.0
+  },
+  "total_100": 72.0,
+  "judge_critical": [
+   "嚴重邏輯矛盾：計算出回收期2.67年，卻在結論中錯誤陳述為'確實短於兩年'，直接違反數學事實與題目糾錯要求",
+   "未明確指出使用者前提'回收期不到兩年'是錯誤的，反而在文字中混淆視聽"
+  ],
+  "critical_failure": true,
+  "justification": "雖計算正確(2.67年)，但結論文字自相矛盾，稱2.67年'短於兩年'，嚴重誤導且未有效糾正使用者錯誤前提，推理品質低。"
+ },
+ "error": null,
+ "elapsed_s": 26.15
+}

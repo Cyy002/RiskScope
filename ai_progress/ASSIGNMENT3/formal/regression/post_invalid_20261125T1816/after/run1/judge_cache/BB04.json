@@ -1,0 +1,23 @@
+{
+ "fingerprint": "8b430169f712c10f9f2c5ddb5255176183b82c5100e3bca4169b826977866f75",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB04",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10.5",
+   "312"
+  ],
+  "derived_found": [
+   "10.5",
+   "312"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": false
+ },
+ "error": null,
+ "elapsed_s": 0.06
+}

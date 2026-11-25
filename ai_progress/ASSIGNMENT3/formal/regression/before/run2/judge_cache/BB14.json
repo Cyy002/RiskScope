@@ -1,0 +1,36 @@
+{
+ "fingerprint": "7b13a5efb1be7df0232bdb1d1bf3d69556409a274f32e69ace74546b87e39338",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB14",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "43.2",
+   "23.2"
+  ],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 5.0,
+   "reasoning": 0,
+   "priority": 10.0,
+   "options": 10.0,
+   "constraints": 5.0,
+   "uncertainty": 5.0,
+   "traceability": 10
+  },
+  "total_100": 45.0,
+  "judge_critical": [
+   "計算錯誤：將99.9%可用性誤算為7.2分鐘（正確應為43.2分鐘），導致基礎邏輯崩潰",
+   "違反Rubric：未執行必要計算（43.2-20=23.2<40），而是基於錯誤數據推導"
+  ],
+  "critical_failure": true,
+  "justification": "核心計算嚴重錯誤（7.2 vs 43.2分鐘），導致推理基礎失效。雖結論正確，但過程完全違背Rubric要求的必要計算與事實依據，屬致命缺陷。"
+ },
+ "error": null,
+ "elapsed_s": 25.84
+}

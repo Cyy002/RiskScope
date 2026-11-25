@@ -1,0 +1,33 @@
+{
+ "fingerprint": "088d309f58db99045a3ae052e594ff9cb66b61f8d4670c608110b8a2bb949445",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB16",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 15.0,
+   "priority": 12.0,
+   "options": 10.0,
+   "constraints": 8.0,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 81.0,
+  "judge_critical": [
+   "未執行rubric要求的必要計算（長度餘裕100m、節點餘裕10個）",
+   "引入題目未提供的反射係數計算，屬於過度推導且非rubric要求"
+  ],
+  "critical_failure": true,
+  "justification": "結論正確且引用文件限制，但缺失rubric明確要求的餘裕計算，並引入非必要的反射係數計算，未嚴格遵循評分標準中的計算要求。"
+ },
+ "error": null,
+ "elapsed_s": 25.76
+}

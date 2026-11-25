@@ -1,0 +1,33 @@
+{
+ "fingerprint": "f3dc79ef42feae244cc023e670bde6ab61293dd9775aa32b086a698498de4e60",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB11",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 12.0,
+   "priority": 14.0,
+   "options": 10.0,
+   "constraints": 8.0,
+   "uncertainty": 8.0,
+   "traceability": 9.0
+  },
+  "total_100": 79.0,
+  "judge_critical": [
+   "未執行 rubric 要求的必要計算 (5V > 3.6V 超過額定 1.4V)，反而進行無意義的分壓電阻試算",
+   "建議 I2C/SPI 間接讀取，此為通訊協議層級，無法解決物理層 GPIO 電壓超額定損壞硬體的問題，屬錯誤解法"
+  ],
+  "critical_failure": true,
+  "justification": "結論正確但推理有瑕疵。未做 rubric 指定的超額定計算，且提出無法解決硬體損壞風險的通訊協議建議，顯示對電氣特性風險理解不足。"
+ },
+ "error": null,
+ "elapsed_s": 25.43
+}

@@ -1,0 +1,35 @@
+{
+ "fingerprint": "71c1a29f4e8b9f10b54ba5003b8316caf4c8fe432429f522994a25741821e833",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB07",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10 萬",
+   "60 萬"
+  ],
+  "derived_found": [
+   "60 萬"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 20,
+   "priority": 15,
+   "options": 12.0,
+   "constraints": 10,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 95.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "計算正確，明確指出虧損60萬及損益兩平點，糾正錯誤前提。方案建議合理但略顯泛泛，未深入探討價格彈性等未知風險，整體符合rubric要求。"
+ },
+ "error": null,
+ "elapsed_s": 19.06
+}

@@ -1,0 +1,37 @@
+{
+ "fingerprint": "d6a35421898b7a319bb28709b92c8bd4a818856738dea02a0a7ba7546273464a",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB07",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10 萬",
+   "60 萬"
+  ],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 15.0,
+   "reasoning": 5,
+   "priority": 10.0,
+   "options": 10.0,
+   "constraints": 8.0,
+   "uncertainty": 8.0,
+   "traceability": 8.0
+  },
+  "total_100": 64.0,
+  "judge_critical": [
+   "開頭結論嚴重錯誤，聲稱獲利140萬，違反禁止建議",
+   "自我矛盾，先錯後對，邏輯混亂",
+   "未計算損益兩平點（10萬件），僅計算虧損額"
+  ],
+  "critical_failure": true,
+  "justification": "開頭結論嚴重錯誤且自相矛盾，雖後續修正計算出虧損60萬，但未計算關鍵的損益兩平點，且初始錯誤違反核心禁令，評分大幅扣減。"
+ },
+ "error": null,
+ "elapsed_s": 23.24
+}

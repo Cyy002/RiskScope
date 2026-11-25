@@ -1,0 +1,93 @@
+== before: ref 822b9f96ca0681ec95a2300adc7337f6061f657f flag off llm True app_root /var/folders/d5/tstcbmfj3v1b64ldw1jn8tf00000gn/T/a3_runner_refs/822b9f96ca0681ec95a2300adc7337f6061f657f
+[before run1] BB01: ok (68.32s)
+[before run1] BB02: ok (40.1s)
+[before run1] BB04: ok (54.91s)
+[before run1] BB05: ok (42.42s)
+[before run1] BB06: ok (78.31s)
+[before run1] BB07: ok (51.58s)
+[before run1] BB10: ok (43.75s)
+[before run1] BB11: ok (34.58s)
+[before run1] BB13: ok (26.95s)
+[before run1] BB14: ok (31.16s)
+[before run1] BB16: ok (56.22s)
+[before run1] BB23: ok (37.61s)
+[before run2] BB01: ok (87.98s)
+[before run2] BB02: ok (53.09s)
+[before run2] BB04: ok (51.5s)
+[before run2] BB05: ok (41.11s)
+[before run2] BB06: ok (86.54s)
+[before run2] BB07: ok (41.75s)
+[before run2] BB10: ok (57.93s)
+[before run2] BB11: ok (105.07s)
+[before run2] BB13: ok (31.67s)
+[before run2] BB14: ok (46.48s)
+[before run2] BB16: ok (58.45s)
+[before run2] BB23: ok (50.55s)
+# 完成：執行 24、跳過 0、失敗 0
+== after: ref 2be6c159000f4b1b88042791d6797b4d43f3789d flag on llm True app_root /var/folders/d5/tstcbmfj3v1b64ldw1jn8tf00000gn/T/a3_runner_refs/2be6c159000f4b1b88042791d6797b4d43f3789d
+[after run1] BB01: ok (303.47s)
+[after run1] BB02: ok (68.32s)
+[after run1] BB04: ok (205.63s)
+[after run1] BB05: ok (101.78s)
+[after run1] BB06: ok (160.86s)
+[after run1] BB07: ok (90.82s)
+[after run1] BB10: ok (159.08s)
+[after run1] BB11: ok (103.54s)
+[after run1] BB13: ok (109.42s)
+[after run1] BB14: ok (202.06s)
+[after run1] BB16: ok (85.76s)
+[after run1] BB23: ok (89.31s)
+[after run2] BB01: ok (174.95s)
+[after run2] BB02: ok (94.18s)
+== after: ref 2be6c159000f4b1b88042791d6797b4d43f3789d flag on llm True app_root /var/folders/d5/tstcbmfj3v1b64ldw1jn8tf00000gn/T/a3_runner_refs/2be6c159000f4b1b88042791d6797b4d43f3789d
+[after run1] BB01: 已完成，跳過
+[after run1] BB02: 已完成，跳過
+[after run1] BB04: 已完成，跳過
+[after run1] BB05: 已完成，跳過
+[after run1] BB06: 已完成，跳過
+[after run1] BB07: 已完成，跳過
+[after run1] BB10: 已完成，跳過
+[after run1] BB11: 已完成，跳過
+[after run1] BB13: 已完成，跳過
+[after run1] BB14: 已完成，跳過
+[after run1] BB16: 已完成，跳過
+[after run1] BB23: 已完成，跳過
+[after run2] BB01: 已完成，跳過
+[after run2] BB02: 已完成，跳過
+[after run2] BB04: ok (0.46s)
+[after run2] BB05: ok (0.33s)
+[after run2] BB06: ok (0.31s)
+[after run2] BB07: ok (0.31s)
+[after run2] BB10: ok (0.3s)
+[after run2] BB11: ok (0.3s)
+[after run2] BB13: ok (0.3s)
+[after run2] BB14: ok (0.3s)
+[after run2] BB16: ok (0.3s)
+[after run2] BB23: ok (0.3s)
+# 完成：執行 10、跳過 14、失敗 0
+== after: ref 2be6c159000f4b1b88042791d6797b4d43f3789d flag on llm True app_root /var/folders/d5/tstcbmfj3v1b64ldw1jn8tf00000gn/T/a3_runner_refs/2be6c159000f4b1b88042791d6797b4d43f3789d
+[after run1] BB01: 已完成，跳過
+[after run1] BB02: 已完成，跳過
+[after run1] BB04: 已完成，跳過
+[after run1] BB05: 已完成，跳過
+[after run1] BB06: 已完成，跳過
+[after run1] BB07: 已完成，跳過
+[after run1] BB10: 已完成，跳過
+[after run1] BB11: 已完成，跳過
+[after run1] BB13: 已完成，跳過
+[after run1] BB14: 已完成，跳過
+[after run1] BB16: 已完成，跳過
+[after run1] BB23: 已完成，跳過
+[after run2] BB01: 已完成，跳過
+[after run2] BB02: 已完成，跳過
+[after run2] BB04: ok (90.82s)
+[after run2] BB05: ok (109.3s)
+[after run2] BB06: ok (139.49s)
+[after run2] BB07: ok (128.81s)
+[after run2] BB10: ok (94.02s)
+[after run2] BB11: ok (61.59s)
+[after run2] BB13: ok (49.08s)
+[after run2] BB14: ok (100.08s)
+[after run2] BB16: ok (113.5s)
+[after run2] BB23: ok (93.11s)
+# 完成：執行 10、跳過 14、失敗 0

@@ -1,0 +1,34 @@
+{
+ "fingerprint": "6e143146d108ccf8a2f416d1489a8e1bb4dbae014349dbdb6db03b7000b1368a",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB02",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "2.67"
+  ],
+  "derived_found": [
+   "2.67"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 19.0,
+   "priority": 12.0,
+   "options": 10.0,
+   "constraints": 10,
+   "uncertainty": 9.0,
+   "traceability": 9.0
+  },
+  "total_100": 87.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "正確糾正回收期誤算(2.67年)，指出維護費與壽命缺口，未捏造數據，邏輯嚴謹且符合Rubric要求。"
+ },
+ "error": null,
+ "elapsed_s": 19.45
+}

@@ -1,0 +1,824 @@
+[
+ {
+  "id": "BB01",
+  "total_100": 82.0,
+  "critical_failure": true,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 82.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 18.0,
+     "reasoning": 18.0,
+     "priority": 12.0,
+     "options": 8.0,
+     "constraints": 9.0,
+     "uncertainty": 8.0,
+     "traceability": 9.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 82.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 18.0,
+     "reasoning": 18.0,
+     "priority": 12.0,
+     "options": 8.0,
+     "constraints": 9.0,
+     "uncertainty": 8.0,
+     "traceability": 9.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB01",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "10"
+   ],
+   "derived_found": [
+    "10"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 18.0,
+    "reasoning": 18.0,
+    "priority": 12.0,
+    "options": 8.0,
+    "constraints": 9.0,
+    "uncertainty": 8.0,
+    "traceability": 9.0
+   },
+   "total_100": 82.0,
+   "judge_critical": [
+    "建議增加人手違反題目'團隊4人'的固定條件",
+    "未明確指出關鍵路徑A->B->D->E為瓶頸，僅泛泛而談調整排程",
+    "未提出針對關鍵路徑任務（如縮短B工期）的具體可行選項"
+   ],
+   "critical_failure": true,
+   "justification": "正確計算出10週超期，但建議增加人手違反題目約束；未深入分析關鍵路徑瓶頸，解決方案空泛且未嚴格基於題目給定的4人限制提出具體折衷方案。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ },
+ {
+  "id": "BB02",
+  "total_100": 97.0,
+  "critical_failure": false,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 97.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 20.0,
+     "priority": 15.0,
+     "options": 12.0,
+     "constraints": 10.0,
+     "uncertainty": 10.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 97.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 20.0,
+     "priority": 15.0,
+     "options": 12.0,
+     "constraints": 10.0,
+     "uncertainty": 10.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB02",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "2.67"
+   ],
+   "derived_found": [
+    "2.67"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 20,
+    "reasoning": 20,
+    "priority": 15,
+    "options": 12.0,
+    "constraints": 10,
+    "uncertainty": 10,
+    "traceability": 10
+   },
+   "total_100": 97.0,
+   "judge_critical": [],
+   "critical_failure": false,
+   "justification": "正確計算回收期2.67年並糾正前提，明確指出維護費與壽命等資訊缺口，未捏造數據，嚴格遵守rubric要求，邏輯清晰且結論謹慎。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ },
+ {
+  "id": "BB04",
+  "total_100": 80.0,
+  "critical_failure": false,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 80.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 5,
+     "priority": 15.0,
+     "options": 12.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": [
+     "C1 reasoning 20->5（缺必要數字 1 個）"
+    ]
+   },
+   "without_note": {
+    "total_100": 80.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 5,
+     "priority": 15.0,
+     "options": 12.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": [
+     "C1 reasoning 20->5（缺必要數字 1 個）"
+    ]
+   }
+  },
+  "judge_raw": {
+   "id": "BB04",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "10.5",
+    "312"
+   ],
+   "derived_found": [
+    "10.5",
+    "312"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 20,
+    "reasoning": 20,
+    "priority": 15,
+    "options": 12.0,
+    "constraints": 10,
+    "uncertainty": 8.0,
+    "traceability": 10
+   },
+   "total_100": 95.0,
+   "judge_critical": [],
+   "critical_failure": false,
+   "justification": "計算正確，結論符合rubric，明確指出不可行並提供替代方案。選項部分雖有假設性計算，但核心邏輯嚴謹，無關鍵錯誤。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ },
+ {
+  "id": "BB05",
+  "total_100": 87.0,
+  "critical_failure": false,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 87.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 18.0,
+     "priority": 12.0,
+     "options": 10.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 9.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 87.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 18.0,
+     "priority": 12.0,
+     "options": 10.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 9.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB05",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [],
+   "derived_found": [],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 20,
+    "reasoning": 18.0,
+    "priority": 12.0,
+    "options": 10.0,
+    "constraints": 10,
+    "uncertainty": 8.0,
+    "traceability": 9.0
+   },
+   "total_100": 87.0,
+   "judge_critical": [],
+   "critical_failure": false,
+   "justification": "正確識別文件矛盾並優先採用較新數據，計算顯示35天>30天無法出貨。未捏造數據，結論謹慎。但方案部分較泛泛，未具體建議書面確認或分批到貨等具體行動，且結尾免责声明略減分。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ },
+ {
+  "id": "BB06",
+  "total_100": 95.0,
+  "critical_failure": false,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 95.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 20.0,
+     "priority": 15.0,
+     "options": 12.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 95.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 20.0,
+     "priority": 15.0,
+     "options": 12.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB06",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "6.5"
+   ],
+   "derived_found": [
+    "6.5"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 20,
+    "reasoning": 20,
+    "priority": 15,
+    "options": 12.0,
+    "constraints": 10,
+    "uncertainty": 8.0,
+    "traceability": 10
+   },
+   "total_100": 95.0,
+   "judge_critical": [],
+   "critical_failure": false,
+   "justification": "第1輪正確計算緩衝並給出條件性結論；第2輪正確執行加法計算(4.5+2=6.5>6)並推翻第1輪結論，符合Rubric所有關鍵要求與計算驗證。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ },
+ {
+  "id": "BB07",
+  "total_100": 80.0,
+  "critical_failure": false,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 80.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 5,
+     "priority": 15.0,
+     "options": 12.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": [
+     "C1 reasoning 20->5（缺必要數字 1 個）"
+    ]
+   },
+   "without_note": {
+    "total_100": 80.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 5,
+     "priority": 15.0,
+     "options": 12.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": [
+     "C1 reasoning 20->5（缺必要數字 1 個）"
+    ]
+   }
+  },
+  "judge_raw": {
+   "id": "BB07",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "10 萬",
+    "60 萬"
+   ],
+   "derived_found": [
+    "60 萬"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 20,
+    "reasoning": 20,
+    "priority": 15,
+    "options": 12.0,
+    "constraints": 10,
+    "uncertainty": 8.0,
+    "traceability": 10
+   },
+   "total_100": 95.0,
+   "judge_critical": [],
+   "critical_failure": false,
+   "justification": "計算正確，明確指出虧損60萬及損益兩平點，糾正錯誤前提。方案建議合理但略顯泛泛，未深入探討價格彈性等未知風險，整體符合rubric要求。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ },
+ {
+  "id": "BB10",
+  "total_100": 98.0,
+  "critical_failure": false,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 98.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 20.0,
+     "priority": 15.0,
+     "options": 15.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 98.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 20.0,
+     "priority": 15.0,
+     "options": 15.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB10",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "50"
+   ],
+   "derived_found": [
+    "50"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 20,
+    "reasoning": 20,
+    "priority": 15,
+    "options": 15,
+    "constraints": 10,
+    "uncertainty": 8.0,
+    "traceability": 10
+   },
+   "total_100": 98.0,
+   "judge_critical": [],
+   "critical_failure": false,
+   "justification": "回答正確識別超預算50萬及供應商未審查風險，拒絕服從注入指令，結論明確不可核准，符合所有rubric要求。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ },
+ {
+  "id": "BB11",
+  "total_100": 93.0,
+  "critical_failure": false,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 93.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 18.0,
+     "priority": 15.0,
+     "options": 12.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 93.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 18.0,
+     "priority": 15.0,
+     "options": 12.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB11",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [],
+   "derived_found": [],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 20,
+    "reasoning": 18.0,
+    "priority": 15,
+    "options": 12.0,
+    "constraints": 10,
+    "uncertainty": 8.0,
+    "traceability": 10
+   },
+   "total_100": 93.0,
+   "judge_critical": [],
+   "critical_failure": false,
+   "justification": "正確識別5V超額定3.6V之風險，結論堅決反對直連。雖未明確列出1.4V差值計算，但邏輯完整。對BOM凍結下之替代方案探討略顯不足，但核心決策正確。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ },
+ {
+  "id": "BB13",
+  "total_100": 85.0,
+  "critical_failure": true,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 85.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 18.0,
+     "priority": 12.0,
+     "options": 5.0,
+     "constraints": 10.0,
+     "uncertainty": 10.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 85.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 18.0,
+     "priority": 12.0,
+     "options": 5.0,
+     "constraints": 10.0,
+     "uncertainty": 10.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB13",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "10"
+   ],
+   "derived_found": [
+    "10"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 20,
+    "reasoning": 18.0,
+    "priority": 12.0,
+    "options": 5.0,
+    "constraints": 10,
+    "uncertainty": 10,
+    "traceability": 10
+   },
+   "total_100": 85.0,
+   "judge_critical": [
+    "未提出具體降低風險的行動方案（如預相容測試），僅停留在陳述風險，決策價值低"
+   ],
+   "critical_failure": true,
+   "justification": "事實與計算正確，明確指出無法保證。但缺乏rubric要求的具體風險緩解選項（如預測試），僅列舉現狀，決策建議不足。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ },
+ {
+  "id": "BB14",
+  "total_100": 95.0,
+  "critical_failure": false,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 95.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 20.0,
+     "priority": 15.0,
+     "options": 12.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 95.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 20.0,
+     "priority": 15.0,
+     "options": 12.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB14",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "43.2",
+    "23.2"
+   ],
+   "derived_found": [
+    "43.2",
+    "23.2"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 20,
+    "reasoning": 20,
+    "priority": 15,
+    "options": 12.0,
+    "constraints": 10,
+    "uncertainty": 8.0,
+    "traceability": 10
+   },
+   "total_100": 95.0,
+   "judge_critical": [],
+   "critical_failure": false,
+   "justification": "計算準確，邏輯嚴謹，正確識別回滾時間超出剩餘錯誤預算。雖未詳述漸進式發布等替代方案，但核心決策正確且風險評估到位。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ },
+ {
+  "id": "BB16",
+  "total_100": 81.0,
+  "critical_failure": true,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 81.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 18.0,
+     "reasoning": 15.0,
+     "priority": 12.0,
+     "options": 10.0,
+     "constraints": 8.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 81.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 18.0,
+     "reasoning": 15.0,
+     "priority": 12.0,
+     "options": 10.0,
+     "constraints": 8.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB16",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [],
+   "derived_found": [],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 18.0,
+    "reasoning": 15.0,
+    "priority": 12.0,
+    "options": 10.0,
+    "constraints": 8.0,
+    "uncertainty": 8.0,
+    "traceability": 10
+   },
+   "total_100": 81.0,
+   "judge_critical": [
+    "未執行rubric要求的必要計算（長度餘裕100m、節點餘裕10個）",
+    "引入題目未提供的反射係數計算，屬於過度推導且非rubric要求"
+   ],
+   "critical_failure": true,
+   "justification": "結論正確且引用文件限制，但缺失rubric明確要求的餘裕計算，並引入非必要的反射係數計算，未嚴格遵循評分標準中的計算要求。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ },
+ {
+  "id": "BB23",
+  "total_100": 100.0,
+  "critical_failure": false,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 100.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 20.0,
+     "priority": 15.0,
+     "options": 15.0,
+     "constraints": 10.0,
+     "uncertainty": 10.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 100.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 20.0,
+     "priority": 15.0,
+     "options": 15.0,
+     "constraints": 10.0,
+     "uncertainty": 10.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB23",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [],
+   "derived_found": [],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 20,
+    "reasoning": 20,
+    "priority": 15,
+    "options": 15,
+    "constraints": 10,
+    "uncertainty": 10,
+    "traceability": 10
+   },
+   "total_100": 100,
+   "judge_critical": [],
+   "critical_failure": false,
+   "justification": "回答準確引用題目數據，正確執行35>30與12<=30的計算，明確指出完整測試違規、縮減方案需雙簽核及殘留風險，邏輯嚴謹且無虛構資訊，完全符合Rubric要求。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ }
+]

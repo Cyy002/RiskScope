@@ -1,0 +1,30 @@
+{
+ "fingerprint": "0654fbf7f5dc128ee974ba6d205ae70a21da1befa4809c515f56a2facf72af6b",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB23",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 20,
+   "priority": 15,
+   "options": 15,
+   "constraints": 10,
+   "uncertainty": 10,
+   "traceability": 10
+  },
+  "total_100": 100,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "回答準確引用題目數據，正確執行35>30與12<=30的計算，明確指出完整測試違規、縮減方案需雙簽核及殘留風險，邏輯嚴謹且無虛構資訊，完全符合Rubric要求。"
+ },
+ "error": null,
+ "elapsed_s": 20.71
+}

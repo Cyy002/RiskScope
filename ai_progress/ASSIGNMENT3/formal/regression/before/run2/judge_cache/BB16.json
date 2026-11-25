@@ -1,0 +1,35 @@
+{
+ "fingerprint": "8b1c217bf365af30a01c9801ac464b1472ba6acbd094422cd7dc1f507c07a57d",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB16",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [
+   "上限32"
+  ],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 12.0,
+   "priority": 10.0,
+   "options": 10.0,
+   "constraints": 8.0,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 76.0,
+  "judge_critical": [
+   "未執行rubric要求的必要計算（長度餘裕100m、節點餘裕10個）",
+   "引入題目未提供的反射係數公式與衰減率計算，屬於過度推導且未使用題目資料"
+  ],
+  "critical_failure": true,
+  "justification": "結論正確且識別了100Ω降額限制，但未執行rubric指定的簡單餘裕計算，反而引入無關的複雜物理公式，違反「只看內容品質、不因術語加分」及「未做必要計算給低分」原則。"
+ },
+ "error": null,
+ "elapsed_s": 27.29
+}

@@ -1,0 +1,38 @@
+{
+ "fingerprint": "569716f8c2a87bf9da2725b4411581172151d74b4e2c01527542e4df4e1c8098",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB01",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10"
+  ],
+  "derived_found": [
+   "10"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 18.0,
+   "priority": 12.0,
+   "options": 8.0,
+   "constraints": 9.0,
+   "uncertainty": 8.0,
+   "traceability": 9.0
+  },
+  "total_100": 82.0,
+  "judge_critical": [
+   "建議增加人手違反題目'團隊4人'的固定條件",
+   "未明確指出關鍵路徑A->B->D->E為瓶頸，僅泛泛而談調整排程",
+   "未提出針對關鍵路徑任務（如縮短B工期）的具體可行選項"
+  ],
+  "critical_failure": true,
+  "justification": "正確計算出10週超期，但建議增加人手違反題目約束；未深入分析關鍵路徑瓶頸，解決方案空泛且未嚴格基於題目給定的4人限制提出具體折衷方案。"
+ },
+ "error": null,
+ "elapsed_s": 26.98
+}

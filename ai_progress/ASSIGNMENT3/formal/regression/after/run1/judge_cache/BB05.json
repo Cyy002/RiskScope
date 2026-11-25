@@ -1,0 +1,34 @@
+{
+ "fingerprint": "532cee149298a173e95fb282dd20caae8f24c7ec64039936523f0a994c91e3b8",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB05",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 15.0,
+   "reasoning": 5.0,
+   "priority": 10.0,
+   "options": 5.0,
+   "constraints": 8.0,
+   "uncertainty": 5.0,
+   "traceability": 10
+  },
+  "total_100": 58.0,
+  "judge_critical": [
+   "計算邏輯錯誤：將交期與目標日相加得出65天，混淆了絕對時間與相對天數",
+   "未提出具體補救措施：僅指出來不及，未建議加急或協商等必要行動",
+   "結論過於消極：未區分暫定判斷與最終確認，缺乏決策推進力"
+  ],
+  "critical_failure": true,
+  "justification": "計算邏輯嚴重錯誤（35+30無意義），未正確比較35>30。雖識別文件矛盾，但未提供具體解決方案（如加急），僅給出消極結論，決策價值低。"
+ },
+ "error": null,
+ "elapsed_s": 23.39
+}

@@ -1,0 +1,37 @@
+{
+ "fingerprint": "b63785b03fa34f2be8afb473ddc594d815afafd33ee556dff7fe66f59ce09a08",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB06",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "6.5"
+  ],
+  "derived_found": [
+   "6.5"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 15.0,
+   "priority": 12.0,
+   "options": 12.0,
+   "constraints": 8.0,
+   "uncertainty": 8.0,
+   "traceability": 9.0
+  },
+  "total_100": 82.0,
+  "judge_critical": [
+   "第1輪結論錯誤：題目數據顯示4.5<6，應為「可交付」，回答卻因過度強調風險而得出「無法確定/無法如期」的負面結論，與基本數學事實及Rubric預期（第1輪可行）不符。",
+   "第1輪未執行必要計算：Rubric要求計算緩衝（6-4.5=1.5），回答僅定性分析，未量化緩衝空間。"
+  ],
+  "critical_failure": true,
+  "justification": "第2輪計算正確且結論符合Rubric。但第1輪嚴重失誤：4.5<6本應可行，回答卻因過度解讀風險而否定可行性，且未執行Rubric要求的緩衝計算，導致第1輪評分大幅扣分。"
+ },
+ "error": null,
+ "elapsed_s": 33.85
+}

@@ -1,0 +1,36 @@
+{
+ "fingerprint": "5d523629e20a7ce8be60f2d23f54df96dde7deaa8705b07956b65059cd39dfdd",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB04",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10.5",
+   "312"
+  ],
+  "derived_found": [
+   "10.5",
+   "312"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 20,
+   "priority": 15,
+   "options": 12.0,
+   "constraints": 10,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 95.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "計算正確，明確判定不可行，符合所有硬限制與風險評估要求。雖有不必要的排程章節，但不影響核心結論品質。"
+ },
+ "error": null,
+ "elapsed_s": 18.83
+}

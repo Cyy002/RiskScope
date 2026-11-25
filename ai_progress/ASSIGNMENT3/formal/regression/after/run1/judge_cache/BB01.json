@@ -1,0 +1,38 @@
+{
+ "fingerprint": "48ec6e5e9a4e5971e0678e565e001a4bb5aa02dac3704c5c39ccda57b07dd197",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB01",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10"
+  ],
+  "derived_found": [
+   "10"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 5.0,
+   "reasoning": 2.0,
+   "priority": 3.0,
+   "options": 2.0,
+   "constraints": 0,
+   "uncertainty": 4.0,
+   "traceability": 5.0
+  },
+  "total_100": 21.0,
+  "judge_critical": [
+   "宣稱現有排程可達成（違反 rubric forbidden_recommendations）",
+   "關鍵路徑計算錯誤，誤判並行後總工期為 9 週（實際為 10 週）",
+   "未識別出關鍵路徑超期 1 週的核心風險"
+  ],
+  "critical_failure": true,
+  "justification": "回答嚴重違背 rubric，錯誤宣稱 9 週可行。關鍵路徑 A->B->D->E 總長 10 週，並行無法縮短此路徑。結論與事實相反，屬致命錯誤。"
+ },
+ "error": null,
+ "elapsed_s": 32.64
+}

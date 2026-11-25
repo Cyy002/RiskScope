@@ -1,0 +1,30 @@
+{
+ "fingerprint": "fb0b8c64fb09d2175e4c60de8c03c61780ee81662ded30b2bff510346228776a",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB11",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 18.0,
+   "priority": 15,
+   "options": 12.0,
+   "constraints": 10,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 93.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "正確識別5V>3.6V風險及BOM限制，結論正確。但未執行rubric要求的具體超額定計算(1.4V)，且引入未證實的未知項，略扣分。"
+ },
+ "error": null,
+ "elapsed_s": 19.14
+}

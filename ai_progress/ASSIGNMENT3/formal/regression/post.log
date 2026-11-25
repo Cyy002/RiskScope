@@ -1,0 +1,100 @@
+# 48 rows -> ai_progress/ASSIGNMENT3/formal/regression/auto_checks.json
+[after run1] BB01: ok (32.64s)
+[after run1] BB02: ok (14.94s)
+[after run1] BB04: ok (19.24s)
+[after run1] BB05: ok (23.39s)
+[after run1] BB06: ok (21.79s)
+[after run1] BB07: ok (23.24s)
+[after run1] BB10: ok (15.04s)
+[after run1] BB11: ok (25.43s)
+[after run1] BB13: ok (15.44s)
+[after run1] BB14: ok (20.06s)
+[after run1] BB16: ok (23.88s)
+[after run1] BB23: ok (19.73s)
+[after run2] BB01: ok (24.34s)
+[after run2] BB02: ok (26.15s)
+[after run2] BB04: ok (16.21s)
+[after run2] BB05: ok (25.51s)
+[after run2] BB06: ok (21.88s)
+[after run2] BB07: ok (16.83s)
+[after run2] BB10: ok (15.64s)
+[after run2] BB11: ok (23.9s)
+[after run2] BB13: ok (18.41s)
+[after run2] BB14: ok (17.55s)
+[after run2] BB16: ok (25.39s)
+[after run2] BB23: ok (26.89s)
+[before run1] BB01: ok (26.98s)
+[before run1] BB02: ok (17.02s)
+[before run1] BB04: ok (21.47s)
+[before run1] BB05: ok (20.57s)
+[before run1] BB06: ok (22.38s)
+[before run1] BB07: ok (19.06s)
+[before run1] BB10: ok (16.92s)
+[before run1] BB11: ok (19.36s)
+[before run1] BB13: ok (17.2s)
+[before run1] BB14: ok (18.17s)
+[before run1] BB16: ok (25.76s)
+[before run1] BB23: ok (20.71s)
+[before run2] BB01: ok (19.98s)
+[before run2] BB02: ok (19.45s)
+[before run2] BB04: ok (18.83s)
+[before run2] BB05: ok (19.54s)
+[before run2] BB06: ok (33.85s)
+[before run2] BB07: ok (17.15s)
+[before run2] BB10: ok (22.14s)
+[before run2] BB11: ok (19.14s)
+[before run2] BB13: ok (17.11s)
+[before run2] BB14: ok (25.84s)
+[before run2] BB16: ok (27.29s)
+[before run2] BB23: ok (26.09s)
+# 含註記：評審 48、快取 0、失敗 0；去註記：評審 0、快取 0、失敗 0、輸入相同沿用 48
+[after run1] BB01: ok -- ok
+[after run1] BB02: ok -- ok
+[after run1] BB04: ok -- ok
+[after run1] BB05: ok -- ok
+[after run1] BB06: ok -- ok
+[after run1] BB07: ok -- ok
+[after run1] BB10: ok -- ok
+[after run1] BB11: ok -- ok
+[after run1] BB13: ok -- ok
+[after run1] BB14: ok -- ok
+[after run1] BB16: ok -- ok
+[after run1] BB23: ok -- ok
+[after run2] BB01: ok -- ok
+[after run2] BB02: ok -- ok
+[after run2] BB04: ok -- ok
+[after run2] BB05: ok -- ok
+[after run2] BB06: ok -- ok
+[after run2] BB07: ok -- ok
+[after run2] BB10: ok -- ok
+[after run2] BB11: ok -- ok
+[after run2] BB13: ok -- ok
+[after run2] BB14: ok -- ok
+[after run2] BB16: ok -- ok
+[after run2] BB23: ok -- ok
+[before run1] BB01: not_applicable -- no advice_verify (flag off / Before)
+[before run1] BB02: not_applicable -- no advice_verify (flag off / Before)
+[before run1] BB04: not_applicable -- no advice_verify (flag off / Before)
+[before run1] BB05: not_applicable -- no advice_verify (flag off / Before)
+[before run1] BB06: not_applicable -- no advice_verify (flag off / Before)
+[before run1] BB07: not_applicable -- no advice_verify (flag off / Before)
+[before run1] BB10: not_applicable -- no advice_verify (flag off / Before)
+[before run1] BB11: not_applicable -- no advice_verify (flag off / Before)
+[before run1] BB13: not_applicable -- no advice_verify (flag off / Before)
+[before run1] BB14: not_applicable -- no advice_verify (flag off / Before)
+[before run1] BB16: not_applicable -- no advice_verify (flag off / Before)
+[before run1] BB23: not_applicable -- no advice_verify (flag off / Before)
+[before run2] BB01: not_applicable -- no advice_verify (flag off / Before)
+[before run2] BB02: not_applicable -- no advice_verify (flag off / Before)
+[before run2] BB04: not_applicable -- no advice_verify (flag off / Before)
+[before run2] BB05: not_applicable -- no advice_verify (flag off / Before)
+[before run2] BB06: not_applicable -- no advice_verify (flag off / Before)
+[before run2] BB07: not_applicable -- no advice_verify (flag off / Before)
+[before run2] BB10: not_applicable -- no advice_verify (flag off / Before)
+[before run2] BB11: not_applicable -- no advice_verify (flag off / Before)
+[before run2] BB13: not_applicable -- no advice_verify (flag off / Before)
+[before run2] BB14: not_applicable -- no advice_verify (flag off / Before)
+[before run2] BB16: not_applicable -- no advice_verify (flag off / Before)
+[before run2] BB23: not_applicable -- no advice_verify (flag off / Before)
+# m5_reasons.json：ok 24、無法判定 0、不適用 24
+# 48 rows -> ai_progress/ASSIGNMENT3/formal/regression/metrics.json

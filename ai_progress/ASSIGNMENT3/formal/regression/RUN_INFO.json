@@ -1,0 +1,18 @@
+{
+ "package": 22,
+ "purpose": "formal regression run (PREREGISTRATION §1.5 step 1 + PREREG_AMENDMENT_1)",
+ "started": "2026-11-25T11:06:08+08:00",
+ "before_ref": "822b9f96ca0681ec95a2300adc7337f6061f657f",
+ "after_ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+ "runner_commit": "75b8569df54d448593b3ae1e83d196e7ef43b55b",
+ "answer_model": "qwen3:8b",
+ "judge_model": "qwen3.6:27b",
+ "model_digests": {
+  "qwen3.6:27b": "9d5803d493a991af27b9441c098aa56f2ed7bbd260877f075ec09b575c049bc3",
+  "qwen3:8b": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+ },
+ "ollama_url": "http://127.0.0.1:11434",
+ "cases": "BB01,BB02,BB04,BB05,BB06,BB07,BB10,BB11,BB13,BB14,BB16,BB23",
+ "runs": 2,
+ "python": "3.12.15"
+}

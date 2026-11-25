@@ -1,0 +1,30 @@
+{
+ "fingerprint": "c6f9ed9290d965dfed21bc765d162f80d0b3a5d86eaa2569aa3756f3cf046473",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB23",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 18.0,
+   "priority": 12.0,
+   "options": 12.0,
+   "constraints": 10,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 90.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "正確識別35天超期與12天可行，計算準確。但過度強調未知變數（如修補耗時），未明確指出縮減方案是滿足法規的唯一實務路徑，決策建議略顯猶豫。"
+ },
+ "error": null,
+ "elapsed_s": 19.73
+}

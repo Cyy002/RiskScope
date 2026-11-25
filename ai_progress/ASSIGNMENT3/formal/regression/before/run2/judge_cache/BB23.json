@@ -1,0 +1,33 @@
+{
+ "fingerprint": "8a121d73397134dc2f55af46e99d34dca8e71c49d89b3ee980d575b8467218bd",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB23",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 15.0,
+   "priority": 12.0,
+   "options": 13.0,
+   "constraints": 8.0,
+   "uncertainty": 8.0,
+   "traceability": 9.0
+  },
+  "total_100": 83.0,
+  "judge_critical": [
+   "未執行rubric要求的必要計算（35-30=5天超期，30-12=18天餘裕）",
+   "結論含糊，未明確指出縮減方案是滿足法規期限的唯一可行路徑，僅說'無法確保'"
+  ],
+  "critical_failure": true,
+  "justification": "事實正確但推理深度不足，未執行rubric指定的關鍵計算（差距與餘裕天數）。結論過於保守模糊，未明確指出縮減方案是合規的唯一解，決策價值偏低。"
+ },
+ "error": null,
+ "elapsed_s": 26.09
+}

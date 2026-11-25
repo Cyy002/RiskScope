@@ -1,0 +1,1 @@
+These post-processing outputs were produced at 18:16 on an incomplete/invalid data set (10 After run2 cases had Ollama unreachable). Kept for the record (PREREGISTRATION §4.9); NOT the formal results.

@@ -1,0 +1,30 @@
+{
+ "fingerprint": "c67999c44d00478cca8cf310a25bd4d53dad766f0363c05396dec223bf96ef77",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB11",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 18.0,
+   "priority": 15,
+   "options": 12.0,
+   "constraints": 10,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 93.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "正確識別5V超額定3.6V之風險，結論堅決反對直連。雖未明確列出1.4V差值計算，但邏輯完整。對BOM凍結下之替代方案探討略顯不足，但核心決策正確。"
+ },
+ "error": null,
+ "elapsed_s": 19.36
+}

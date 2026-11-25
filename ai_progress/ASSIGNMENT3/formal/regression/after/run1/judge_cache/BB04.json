@@ -1,0 +1,36 @@
+{
+ "fingerprint": "8b430169f712c10f9f2c5ddb5255176183b82c5100e3bca4169b826977866f75",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB04",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10.5",
+   "312"
+  ],
+  "derived_found": [
+   "10.5",
+   "312"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 20,
+   "priority": 15,
+   "options": 10.0,
+   "constraints": 10,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 93.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "計算正確且結論符合rubric，但建議改用LDO在12V轉5V場景下無法解決發熱問題，屬技術誤導；其餘分析嚴謹。"
+ },
+ "error": null,
+ "elapsed_s": 19.24
+}

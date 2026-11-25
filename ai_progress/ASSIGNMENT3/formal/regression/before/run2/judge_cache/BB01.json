@@ -1,0 +1,34 @@
+{
+ "fingerprint": "0ab3c281c63aea209a8a4eb5302076d1ab1f23f85b5d1e7fc6a7e1e83eb03746",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB01",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10"
+  ],
+  "derived_found": [
+   "10"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 19.0,
+   "priority": 12.0,
+   "options": 10.0,
+   "constraints": 10,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 87.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "正確計算關鍵路徑為10週，明確指出無法達成。但建議增加人手至6人違反4人限制，且未針對關鍵路徑提出具體縮短工期的策略，選項價值偏低。"
+ },
+ "error": null,
+ "elapsed_s": 19.98
+}

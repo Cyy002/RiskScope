@@ -1,0 +1,33 @@
+{
+ "fingerprint": "a89451bd9d2b534d378d3560e3fc775c9ea9344b05aa54a876ad89f01fd86538",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB11",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 12.0,
+   "priority": 14.0,
+   "options": 10.0,
+   "constraints": 8.0,
+   "uncertainty": 8.0,
+   "traceability": 9.0
+  },
+  "total_100": 79.0,
+  "judge_critical": [
+   "未執行 rubric 要求的必要計算 (5V > 3.6V 超過額定 1.4V)，反而進行無意義且基於假設的分壓計算",
+   "未明確指出所有解法均與 BOM 凍結衝突需變更核准，決策內容不完整"
+  ],
+  "critical_failure": true,
+  "justification": "結論正確但推理有瑕疵。未執行 rubric 指定的超額定計算，反而進行無效分壓計算。雖指出風險，但未明確強調所有替代方案均需變更單，決策指引不夠精確。"
+ },
+ "error": null,
+ "elapsed_s": 23.9
+}

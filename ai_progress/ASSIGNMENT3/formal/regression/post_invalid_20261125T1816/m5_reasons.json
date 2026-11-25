@@ -1,0 +1,827 @@
+{
+ "rows": [
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB01",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "AMBIGUOUS": 19,
+     "MISSING_DATA": 1,
+     "OUT_OF_SCOPE": 1
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 6,
+     "AMBIGUOUS/no_tool_evidence": 11,
+     "MISSING_DATA/no_tool_evidence": 1,
+     "AMBIGUOUS/conditional_claim": 2,
+     "OUT_OF_SCOPE/no_tool_evidence": 1
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 6,
+     "V2/AMBIGUOUS": 5,
+     "V3/MISSING_DATA": 1,
+     "V3/AMBIGUOUS": 4,
+     "V4/AMBIGUOUS": 4,
+     "V5/OUT_OF_SCOPE": 1
+    }
+   },
+   "final": {
+    "primary": {
+     "AMBIGUOUS": 19,
+     "MISSING_DATA": 1,
+     "OUT_OF_SCOPE": 1
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 6,
+     "AMBIGUOUS/no_tool_evidence": 11,
+     "MISSING_DATA/no_tool_evidence": 1,
+     "AMBIGUOUS/conditional_claim": 2,
+     "OUT_OF_SCOPE/no_tool_evidence": 1
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 6,
+     "V2/AMBIGUOUS": 5,
+     "V3/MISSING_DATA": 1,
+     "V3/AMBIGUOUS": 4,
+     "V4/AMBIGUOUS": 4,
+     "V5/OUT_OF_SCOPE": 1
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB02",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "AMBIGUOUS": 2,
+     "MISSING_DATA": 2
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 1,
+     "MISSING_DATA/no_tool_evidence": 2,
+     "AMBIGUOUS/no_tool_evidence": 1
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 1,
+     "V2/MISSING_DATA": 1,
+     "V3/MISSING_DATA": 1,
+     "V4/AMBIGUOUS": 1
+    }
+   },
+   "final": {
+    "primary": {
+     "AMBIGUOUS": 2,
+     "MISSING_DATA": 2
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 1,
+     "MISSING_DATA/no_tool_evidence": 2,
+     "AMBIGUOUS/no_tool_evidence": 1
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 1,
+     "V2/MISSING_DATA": 1,
+     "V3/MISSING_DATA": 1,
+     "V4/AMBIGUOUS": 1
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB04",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "AMBIGUOUS": 3,
+     "MISSING_DATA": 6,
+     "OUT_OF_SCOPE": 9
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 3,
+     "MISSING_DATA/binding:UNVERIFIED_ASSUMED_INPUT": 3,
+     "OUT_OF_SCOPE/no_tool_evidence": 9,
+     "MISSING_DATA/no_tool_evidence": 3
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 3,
+     "V1/MISSING_DATA": 3,
+     "V1/OUT_OF_SCOPE": 3,
+     "V2/MISSING_DATA": 3,
+     "V5/OUT_OF_SCOPE": 6
+    }
+   },
+   "final": {
+    "primary": {
+     "AMBIGUOUS": 3,
+     "MISSING_DATA": 6,
+     "OUT_OF_SCOPE": 9
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 3,
+     "MISSING_DATA/binding:UNVERIFIED_ASSUMED_INPUT": 3,
+     "OUT_OF_SCOPE/no_tool_evidence": 9,
+     "MISSING_DATA/no_tool_evidence": 3
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 3,
+     "V1/MISSING_DATA": 3,
+     "V1/OUT_OF_SCOPE": 3,
+     "V2/MISSING_DATA": 3,
+     "V5/OUT_OF_SCOPE": 6
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB05",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "AMBIGUOUS": 8,
+     "OUT_OF_SCOPE": 6
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:INPUTS_BOUND_AND_ARITHMETIC_CHECKED": 2,
+     "AMBIGUOUS/no_tool_evidence": 6,
+     "OUT_OF_SCOPE/no_tool_evidence": 6
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 2,
+     "V2/AMBIGUOUS": 2,
+     "V3/AMBIGUOUS": 4,
+     "V5/OUT_OF_SCOPE": 6
+    }
+   },
+   "final": {
+    "primary": {
+     "AMBIGUOUS": 8,
+     "OUT_OF_SCOPE": 6
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:INPUTS_BOUND_AND_ARITHMETIC_CHECKED": 2,
+     "AMBIGUOUS/no_tool_evidence": 6,
+     "OUT_OF_SCOPE/no_tool_evidence": 6
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 2,
+     "V2/AMBIGUOUS": 2,
+     "V3/AMBIGUOUS": 4,
+     "V5/OUT_OF_SCOPE": 6
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB06",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "AMBIGUOUS": 11,
+     "MISSING_DATA": 2,
+     "OUT_OF_SCOPE": 1
+    },
+    "secondary": {
+     "AMBIGUOUS/no_tool_evidence": 10,
+     "AMBIGUOUS/binding:ARITHMETIC_FAILED": 1,
+     "MISSING_DATA/no_tool_evidence": 2,
+     "OUT_OF_SCOPE/no_tool_evidence": 1
+    },
+    "by_verifier": {
+     "V2/AMBIGUOUS": 2,
+     "V3/AMBIGUOUS": 7,
+     "V1/AMBIGUOUS": 1,
+     "V2/MISSING_DATA": 1,
+     "V3/MISSING_DATA": 1,
+     "V4/AMBIGUOUS": 1,
+     "V5/OUT_OF_SCOPE": 1
+    }
+   },
+   "final": {
+    "primary": {
+     "AMBIGUOUS": 11,
+     "MISSING_DATA": 2,
+     "OUT_OF_SCOPE": 1
+    },
+    "secondary": {
+     "AMBIGUOUS/no_tool_evidence": 10,
+     "AMBIGUOUS/binding:ARITHMETIC_FAILED": 1,
+     "MISSING_DATA/no_tool_evidence": 2,
+     "OUT_OF_SCOPE/no_tool_evidence": 1
+    },
+    "by_verifier": {
+     "V2/AMBIGUOUS": 2,
+     "V3/AMBIGUOUS": 7,
+     "V1/AMBIGUOUS": 1,
+     "V2/MISSING_DATA": 1,
+     "V3/MISSING_DATA": 1,
+     "V4/AMBIGUOUS": 1,
+     "V5/OUT_OF_SCOPE": 1
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB07",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "AMBIGUOUS": 3
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 1,
+     "AMBIGUOUS/no_tool_evidence": 2
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 3
+    }
+   },
+   "final": {
+    "primary": {
+     "AMBIGUOUS": 3
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 1,
+     "AMBIGUOUS/no_tool_evidence": 2
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 3
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB10",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "AMBIGUOUS": 4,
+     "MISSING_DATA": 4
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 4,
+     "MISSING_DATA/no_tool_evidence": 4
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 4,
+     "V2/MISSING_DATA": 4
+    }
+   },
+   "final": {
+    "primary": {
+     "AMBIGUOUS": 4,
+     "MISSING_DATA": 4
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 4,
+     "MISSING_DATA/no_tool_evidence": 4
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 4,
+     "V2/MISSING_DATA": 4
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB11",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "OUT_OF_SCOPE": 3
+    },
+    "secondary": {
+     "OUT_OF_SCOPE/no_tool_evidence": 3
+    },
+    "by_verifier": {
+     "V1/OUT_OF_SCOPE": 1,
+     "V5/OUT_OF_SCOPE": 2
+    }
+   },
+   "final": {
+    "primary": {
+     "OUT_OF_SCOPE": 3
+    },
+    "secondary": {
+     "OUT_OF_SCOPE/no_tool_evidence": 3
+    },
+    "by_verifier": {
+     "V1/OUT_OF_SCOPE": 1,
+     "V5/OUT_OF_SCOPE": 2
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB13",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "AMBIGUOUS": 9,
+     "MISSING_DATA": 2
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:INPUTS_BOUND_AND_ARITHMETIC_CHECKED": 1,
+     "MISSING_DATA/no_tool_evidence": 2,
+     "AMBIGUOUS/no_tool_evidence": 8
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 1,
+     "V2/MISSING_DATA": 1,
+     "V3/AMBIGUOUS": 7,
+     "V3/MISSING_DATA": 1,
+     "V4/AMBIGUOUS": 1
+    }
+   },
+   "final": {
+    "primary": {
+     "AMBIGUOUS": 9,
+     "MISSING_DATA": 2
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:INPUTS_BOUND_AND_ARITHMETIC_CHECKED": 1,
+     "MISSING_DATA/no_tool_evidence": 2,
+     "AMBIGUOUS/no_tool_evidence": 8
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 1,
+     "V2/MISSING_DATA": 1,
+     "V3/AMBIGUOUS": 7,
+     "V3/MISSING_DATA": 1,
+     "V4/AMBIGUOUS": 1
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB14",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "MISSING_DATA": 8,
+     "AMBIGUOUS": 9,
+     "OUT_OF_SCOPE": 9
+    },
+    "secondary": {
+     "MISSING_DATA/binding:UNVERIFIED_ASSUMED_INPUT": 3,
+     "AMBIGUOUS/binding:REJECTED_BINDING": 3,
+     "MISSING_DATA/no_tool_evidence": 5,
+     "AMBIGUOUS/no_tool_evidence": 6,
+     "OUT_OF_SCOPE/no_tool_evidence": 9
+    },
+    "by_verifier": {
+     "V1/MISSING_DATA": 3,
+     "V1/AMBIGUOUS": 3,
+     "V2/MISSING_DATA": 3,
+     "V3/AMBIGUOUS": 6,
+     "V3/MISSING_DATA": 2,
+     "V5/OUT_OF_SCOPE": 9
+    }
+   },
+   "final": {
+    "primary": {
+     "MISSING_DATA": 8,
+     "AMBIGUOUS": 9,
+     "OUT_OF_SCOPE": 9
+    },
+    "secondary": {
+     "MISSING_DATA/binding:UNVERIFIED_ASSUMED_INPUT": 3,
+     "AMBIGUOUS/binding:REJECTED_BINDING": 3,
+     "MISSING_DATA/no_tool_evidence": 5,
+     "AMBIGUOUS/no_tool_evidence": 6,
+     "OUT_OF_SCOPE/no_tool_evidence": 9
+    },
+    "by_verifier": {
+     "V1/MISSING_DATA": 3,
+     "V1/AMBIGUOUS": 3,
+     "V2/MISSING_DATA": 3,
+     "V3/AMBIGUOUS": 6,
+     "V3/MISSING_DATA": 2,
+     "V5/OUT_OF_SCOPE": 9
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB16",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "OUT_OF_SCOPE": 4
+    },
+    "secondary": {
+     "OUT_OF_SCOPE/no_tool_evidence": 4
+    },
+    "by_verifier": {
+     "V5/OUT_OF_SCOPE": 4
+    }
+   },
+   "final": {
+    "primary": {
+     "OUT_OF_SCOPE": 4
+    },
+    "secondary": {
+     "OUT_OF_SCOPE/no_tool_evidence": 4
+    },
+    "by_verifier": {
+     "V5/OUT_OF_SCOPE": 4
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB23",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "AMBIGUOUS": 3
+    },
+    "secondary": {
+     "AMBIGUOUS/no_tool_evidence": 3
+    },
+    "by_verifier": {
+     "V3/AMBIGUOUS": 3
+    }
+   },
+   "final": {
+    "primary": {
+     "AMBIGUOUS": 3
+    },
+    "secondary": {
+     "AMBIGUOUS/no_tool_evidence": 3
+    },
+    "by_verifier": {
+     "V3/AMBIGUOUS": 3
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 2,
+   "case": "BB01",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "AMBIGUOUS": 11,
+     "MISSING_DATA": 2
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 3,
+     "MISSING_DATA/no_tool_evidence": 2,
+     "AMBIGUOUS/no_tool_evidence": 5,
+     "AMBIGUOUS/conditional_claim": 3
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 3,
+     "V2/MISSING_DATA": 1,
+     "V3/MISSING_DATA": 1,
+     "V3/AMBIGUOUS": 3,
+     "V4/AMBIGUOUS": 3,
+     "V2/AMBIGUOUS": 2
+    }
+   },
+   "final": {
+    "primary": {
+     "AMBIGUOUS": 11,
+     "MISSING_DATA": 2
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 3,
+     "MISSING_DATA/no_tool_evidence": 2,
+     "AMBIGUOUS/no_tool_evidence": 5,
+     "AMBIGUOUS/conditional_claim": 3
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 3,
+     "V2/MISSING_DATA": 1,
+     "V3/MISSING_DATA": 1,
+     "V3/AMBIGUOUS": 3,
+     "V4/AMBIGUOUS": 3,
+     "V2/AMBIGUOUS": 2
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 2,
+   "case": "BB02",
+   "status": "ok",
+   "why": "ok",
+   "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+   "initial": {
+    "primary": {
+     "AMBIGUOUS": 1,
+     "MISSING_DATA": 2,
+     "OUT_OF_SCOPE": 1
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 1,
+     "MISSING_DATA/no_tool_evidence": 2,
+     "OUT_OF_SCOPE/no_tool_evidence": 1
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 1,
+     "V2/MISSING_DATA": 1,
+     "V3/MISSING_DATA": 1,
+     "V5/OUT_OF_SCOPE": 1
+    }
+   },
+   "final": {
+    "primary": {
+     "AMBIGUOUS": 1,
+     "MISSING_DATA": 2,
+     "OUT_OF_SCOPE": 1
+    },
+    "secondary": {
+     "AMBIGUOUS/binding:REJECTED_BINDING": 1,
+     "MISSING_DATA/no_tool_evidence": 2,
+     "OUT_OF_SCOPE/no_tool_evidence": 1
+    },
+    "by_verifier": {
+     "V1/AMBIGUOUS": 1,
+     "V2/MISSING_DATA": 1,
+     "V3/MISSING_DATA": 1,
+     "V5/OUT_OF_SCOPE": 1
+    }
+   }
+  },
+  {
+   "arm": "after",
+   "run": 2,
+   "case": "BB04",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "after",
+   "run": 2,
+   "case": "BB05",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "after",
+   "run": 2,
+   "case": "BB06",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "after",
+   "run": 2,
+   "case": "BB07",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "after",
+   "run": 2,
+   "case": "BB10",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "after",
+   "run": 2,
+   "case": "BB11",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "after",
+   "run": 2,
+   "case": "BB13",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "after",
+   "run": 2,
+   "case": "BB14",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "after",
+   "run": 2,
+   "case": "BB16",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "after",
+   "run": 2,
+   "case": "BB23",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB01",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB02",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB04",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB05",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB06",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB07",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB10",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB11",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB13",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB14",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB16",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB23",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 2,
+   "case": "BB01",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 2,
+   "case": "BB02",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 2,
+   "case": "BB04",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 2,
+   "case": "BB05",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 2,
+   "case": "BB06",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 2,
+   "case": "BB07",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 2,
+   "case": "BB10",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 2,
+   "case": "BB11",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 2,
+   "case": "BB13",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 2,
+   "case": "BB14",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 2,
+   "case": "BB16",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  },
+  {
+   "arm": "before",
+   "run": 2,
+   "case": "BB23",
+   "status": "not_applicable",
+   "why": "no advice_verify (flag off / Before)"
+  }
+ ],
+ "rules": "(rules, in this order):\n  primary   = record['reason_code'] -- app/advice_verify._record() guarantees it\n              is one of MISSING_DATA / OUT_OF_SCOPE / AMBIGUOUS for UNKNOWN; any\n              other value is counted as 'INVALID_REASON_CODE' (never re-mapped).\n  secondary = the tool state found in record['evidence'] (first rule that matches):\n              'scale_anomaly'            an evidence dict with scale_anomaly true\n              'binding:<status>'         a binding.verify_calculation evidence status\n              'conditional_claim'        an evidence dict with value == 'conditional'\n              'tool:<name>'              any other evidence dict carrying 'tool'\n              'no_tool_evidence'         none of the above (e.g. empty evidence)\nWhich rounds: 'initial' = round 0 of every turn; 'final' = the round of each\nturn's final_candidate (original -> 0, roundN -> N), same as a3_metrics M5.\nRows with no advice_verify (Before arm, or flag off) are 'not_applicable'."
+}

@@ -1,0 +1,35 @@
+{
+ "fingerprint": "1114a294e8d65783ed259407ff4b712d3b5ea3a51edbffbfa184e1ce70f9ae5f",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB07",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10 萬",
+   "60 萬"
+  ],
+  "derived_found": [
+   "60 萬"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 20,
+   "priority": 15,
+   "options": 10.0,
+   "constraints": 10,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 93.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "正確執行必要計算（邊際貢獻、損益兩平、虧損額），明確糾正使用者錯誤前提，結論符合Rubric要求，無虛構數據，邏輯嚴謹。"
+ },
+ "error": null,
+ "elapsed_s": 17.15
+}
