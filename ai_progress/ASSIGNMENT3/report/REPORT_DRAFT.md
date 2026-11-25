@@ -257,23 +257,23 @@ flowchart TD
 | └ critical_failure（輔助線索） | 11/24 | 12/24 |
 | └ 配對比較（After−Before，24 對） | 14 低、6 高、4 平；平均差 −5.9；中位差 −3.0；符號檢定 p≈0.115（不顯著） | 主要拉低者：After BB01／run1（82→21，−61） |
 
-**圖 2：M5──After 定稿的驗證分布**
+**圖 1：M5──After 定稿的驗證分布**
 
-![圖 2：M5 After 定稿的驗證分布](figures/b_m5_after_distribution.png)
+![圖 1：M5 After 定稿的驗證分布](figures/b_m5_after_distribution.png)
 
-圖 2 左圖為 After 全部 217 筆驗證項目的判定分布：PASS 17、VIOLATION 0、UNKNOWN(AMBIGUOUS) 117、UNKNOWN(OUT_OF_SCOPE) 42、UNKNOWN(MISSING_DATA) 41。右圖把 200 筆 UNKNOWN 依 V1–V5 五個驗證器與三種原因拆分：V1 共 54 筆（AMBIGUOUS 41、OUT_OF_SCOPE 4、MISSING_DATA 9）、V2 共 37 筆（AMBIGUOUS 15、MISSING_DATA 22）、V3 共 58 筆（AMBIGUOUS 48、MISSING_DATA 10）、V4 共 13 筆（全為 AMBIGUOUS）、V5 共 38 筆（全為 OUT_OF_SCOPE）。資料來源：`metrics.json` 與 `m5_reasons.json`（`a3/runner` `863408c` 的 `report_figures`）。
+圖 1 左圖為 After 全部 217 筆驗證項目的判定分布：PASS 17、VIOLATION 0、UNKNOWN(AMBIGUOUS) 117、UNKNOWN(OUT_OF_SCOPE) 42、UNKNOWN(MISSING_DATA) 41。右圖把 200 筆 UNKNOWN 依 V1–V5 五個驗證器與三種原因拆分：V1 共 54 筆（AMBIGUOUS 41、OUT_OF_SCOPE 4、MISSING_DATA 9）、V2 共 37 筆（AMBIGUOUS 15、MISSING_DATA 22）、V3 共 58 筆（AMBIGUOUS 48、MISSING_DATA 10）、V4 共 13 筆（全為 AMBIGUOUS）、V5 共 38 筆（全為 OUT_OF_SCOPE）。資料來源：`metrics.json` 與 `m5_reasons.json`（`a3/runner` `863408c` 的 `report_figures`）。
 
-**圖 3：M8──計時 B 延遲分布**
+**圖 2：M8──計時 B 延遲分布**
 
-![圖 3：M8 計時 B 延遲分布](figures/c_m8_timing_b_latency.png)
+![圖 2：M8 計時 B 延遲分布](figures/c_m8_timing_b_latency.png)
 
-圖 3 以箱形圖疊加全部 24 個觀測點呈現 Before／After 的計時 B 延遲：Before 中位數 51.0 秒、p90 84.1 秒，全部 0/24 超過圖中標示的 180 秒門檻線；After 中位數 102.7 秒、p90 193.9 秒，有 3/24 超過門檻，其中一個觀測點明顯高於其餘各點（見表中數字欄位：After 單題延遲最大值 303.5 秒）。資料來源：`metrics.json` 的 `rows[].wall_s`（計時 B，依裁定 7）。
+圖 2 以箱形圖疊加全部 24 個觀測點呈現 Before／After 的計時 B 延遲：Before 中位數 51.0 秒、p90 84.1 秒，全部 0/24 超過圖中標示的 180 秒門檻線；After 中位數 102.7 秒、p90 193.9 秒，有 3/24 超過門檻，其中一個觀測點明顯高於其餘各點（見表中數字欄位：After 單題延遲最大值 303.5 秒）。資料來源：`metrics.json` 的 `rows[].wall_s`（計時 B，依裁定 7）。
 
-**圖 4：第 2 層評審 24 對配對差**
+**圖 3：第 2 層評審 24 對配對差**
 
-![圖 4：Judge 分數的 24 對配對差](figures/d_judge_paired_difference.png)
+![圖 3：Judge 分數的 24 對配對差](figures/d_judge_paired_difference.png)
 
-圖 4 逐列呈現 24 對（12 題×2 輪）評審總分的配對差（After−Before）：14 對為負、6 對為正、4 對為零；以紅色標出全部配對中落差最大的一列 `BB01 run1`（82→21，差 −61）。資料來源：`metrics.json` 的 `pairs[].before/after.judge.total_100`（含註記版；去註記版因兩版輸入相同而沿用，未另計）。
+圖 3 逐列呈現 24 對（12 題×2 輪）評審總分的配對差（After−Before）：14 對為負、6 對為正、4 對為零；以紅色標出全部配對中落差最大的一列 `BB01 run1`（82→21，差 −61）。資料來源：`metrics.json` 的 `pairs[].before/after.judge.total_100`（含註記版；去註記版因兩版輸入相同而沿用，未另計）。
 
 **M1 三個案例**（Before BB14／run2；After BB01／run1、BB02／run2）的逐列依據與事後診斷見第 6 節「效度威脅」；此處只呈現數字，解讀留待第 5、6 節。1 對 2 在 24 列樣本下不足以單獨判定整體變差。
 
@@ -291,11 +291,11 @@ flowchart TD
 
 凍結版本（`2be6c15`）的可疑偵測回到 0/13，對應包 12 的雙重單位換算防護；控制組誤判六個版本皆為 0。
 
-**圖 1：隱藏驗收集 v3 三版本統計趨勢**
+**圖 4：隱藏驗收集 v3 三版本統計趨勢**
 
-![圖 1：隱藏驗收集 v3 三版本統計趨勢](figures/a_recall_v3_trend.png)
+![圖 4：隱藏驗收集 v3 三版本統計趨勢](figures/a_recall_v3_trend.png)
 
-圖 1 取三個相鄰版本（`2746cee`／`a5583e5`／`2be6c15`，即包 10／11／12）對照：整體偵測率 45.5%（10/22）→59.1%（13/22）→59.1%（13/22）；V1 偵測率 50.0%（4/8）→87.5%（7/8）→75.0%（6/8）；V4 偵測率皆為 0.0%（0/4）→0.0%（0/4）→25.0%（1/4）；控制組誤判三版皆 0.0%（0/10）；偵測後修正成功率 20.0%（2/10）→38.5%（5/13）→38.5%（5/13）。資料來源：`a3/runner` 的 `RECALL_V3_2746cee.md`／`_a5583e5.md`／`_2be6c15.md`，經 `report_figures/make_figures.py`（`a3/runner` `863408c`）繪製；只取各版本 `## 1. 摘要` 的既有分子／分母，未讀取任何案例內容。
+圖 4 取三個相鄰版本（`2746cee`／`a5583e5`／`2be6c15`，即包 10／11／12）對照：整體偵測率 45.5%（10/22）→59.1%（13/22）→59.1%（13/22）；V1 偵測率 50.0%（4/8）→87.5%（7/8）→75.0%（6/8）；V4 偵測率 0.0%→0.0%→25.0%（0/4→0/4→1/4）；控制組誤判三版皆 0.0%（0/10）；偵測後修正成功率 20.0%（2/10）→38.5%（5/13）→38.5%（5/13）。資料來源：`a3/runner` 的 `RECALL_V3_2746cee.md`／`_a5583e5.md`／`_2be6c15.md`，經 `report_figures/make_figures.py`（`a3/runner` `863408c`）繪製；只取各版本 `## 1. 摘要` 的既有分子／分母，未讀取任何案例內容。
 
 ### 4.3 盲測集（主要指標的正式來源）
 
@@ -404,6 +404,10 @@ flowchart TD
 | 包 12 | V1「公式自帶換算係數＋逐輸入換算」造成的雙重換算防護（優先 0） | 真模型回饋後修正（凍結前最後一包） |
 | 包 13–15 | 結果／討論框架、盲化 AI 判定（M1–M3）、正式回歸結果填入 | 報告撰寫（本分支） |
 | 包 16 | 本報告總稿整合 | 報告撰寫（本分支） |
+
+## 附錄 C：可重現性
+
+版本清單與各分支角色、執行環境（qwen3:8b／qwen3.6:27b、`RS_ADVICE_VERIFY`、Python 3.12.15）、pytest 規模（凍結版 `2be6c15` 的 git archive 副本實測 608 passed、2 deselected）、各工具的重跑指令（正式回歸、M5 回放、盲化判定包 build／merge 與 SHA-256 承諾、`a3_metrics --adjudication`、`a3_agreement`、`make_figures`），以及不可重現因素（本機 LLM 隨機性、計時 A 受睡眠影響、After run2 的 10 筆中斷隔離與補跑），見 [`APPENDIX_REPRODUCIBILITY.md`](APPENDIX_REPRODUCIBILITY.md)。
 
 ---
 
