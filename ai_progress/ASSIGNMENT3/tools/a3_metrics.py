@@ -402,6 +402,7 @@ def summarize(rows, case_types=None):
             'M8': {'llm_calls_median': quantile(calls, 0.5), 'llm_calls_p90': quantile(calls, 0.9),
                    'latency_median_s': quantile(lat, 0.5), 'latency_p90_s': quantile(lat, 0.9), 'n': len(ok),
                    'wall_median_s': quantile(wall, 0.5), 'wall_p90_s': quantile(wall, 0.9), 'wall_total_s': round(sum(wall), 2),
+                   'wall_n': len(wall),
                    'http_5xx_retries_total': sum(r.get('http_5xx_retries') or 0 for r in ok),
                    'judge_elapsed_median_s': quantile(jel, 0.5), 'judge_elapsed_total_s': round(sum(jel), 2),
                    'judge_timed': len(jel)},
@@ -452,10 +453,13 @@ def _judge_text(j):
 
 
 def to_markdown(result):
+    reporting = result.get('reporting') or {}
+    adjudication_label = reporting.get('adjudication_label') or '方法未指定'
     L = ['# A3 指標（a3_metrics）', '', f'- 根目錄：`{result["root"]}`',
          f'- 百分比一律附分子／分母；題數 < {MIN_CASES_FOR_PCT} 的子集只報次數。',
-         '- M1–M3 的判定值來自 --adjudication（人工）；M4 來自 --human。未提供時為空欄（—）。',
-         '- 「自動候選」只是第 1／2 層證據，不是判定。', '']
+         f'- M1–M3 的判定值來自 --adjudication：{adjudication_label}；M4 來自 --human。未提供時為空欄（—）。',
+         '- 「自動候選」只是第 1／2 層證據，鑑別力低，不是判定。',
+         '- M8 主延遲依裁定 7 採計時 B（manifest elapsed_s，time.monotonic，不含睡眠）；計時 A 只列附錄。', '']
     for arm, s in result['summary']['arms'].items():
         m1, m2, m3 = s['M1'], s['M2'], s['M3']
         L += [f'## {arm}', '',
@@ -470,8 +474,8 @@ def to_markdown(result):
               f"附註記 {s['M7']['note_attached']['text']}；status {s['M7']['status_counts']}；"
               f"repaired 的 repair_kind {s['M7']['repair_kind_counts']}",
               f"- M8：模型呼叫 中位 {_fmt(s['M8']['llm_calls_median'])}／p90 {_fmt(s['M8']['llm_calls_p90'])}；"
-              f"延遲 中位 {_fmt(s['M8']['latency_median_s'])} s／p90 {_fmt(s['M8']['latency_p90_s'])} s（n={s['M8']['n']}）；"
-              f"執行器牆鐘 中位 {_fmt(s['M8']['wall_median_s'])} s／p90 {_fmt(s['M8']['wall_p90_s'])} s／合計 {_fmt(s['M8']['wall_total_s'])} s；"
+              f"延遲（計時 B）中位 {_fmt(s['M8']['wall_median_s'])} s／p90 {_fmt(s['M8']['wall_p90_s'])} s"
+              f"（有效計時 n={s['M8'].get('wall_n', '—')}／完成 {s['M8']['n']}）；合計 {_fmt(s['M8']['wall_total_s'])} s；"
               f"http_5xx 重試 {s['M8']['http_5xx_retries_total']}；評審 中位 {_fmt(s['M8']['judge_elapsed_median_s'])} s"
               f"（已計時 {s['M8']['judge_timed']}，合計 {_fmt(s['M8']['judge_elapsed_total_s'])} s）",
               f"- 退回範本：{s['template_fallback']['text']}", '']
@@ -483,15 +487,15 @@ def to_markdown(result):
             L.append(f"- {t}（{e['cases']} 題）：{parts}")
         L.append('')
     L += ['## Before／After 逐題配對', '',
-          '| case | run | B 狀態 | B reply_source | B 延遲 s | A 狀態 | A status | A repair_kind | A reply_source | A VIOL 初→定 | A 註記 | A 呼叫 | A 延遲 s | M1 | M2 | M3 | M4 |',
+          '| case | run | B 狀態 | B reply_source | Before 延遲 s（計時 B） | A 狀態 | A status | A repair_kind | A reply_source | A VIOL 初→定 | A 註記 | A 呼叫 | After 延遲 s（計時 B） | M1 | M2 | M3 | M4 |',
           '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|']
     for p in result['pairs']:
         b, a = p['before'] or {}, p['after'] or {}
-        L.append(f"| {p['case']} | {p['run']} | {b.get('state', '—')} | {_fmt(b.get('reply_source'))} | {_fmt(b.get('latency_s'))} | "
+        L.append(f"| {p['case']} | {p['run']} | {b.get('state', '—')} | {_fmt(b.get('reply_source'))} | {_fmt(b.get('wall_s'))} | "
                  f"{a.get('state', '—')} | {_fmt(a.get('av_status'))} | {_fmt(a.get('repair_kind'))} | {_fmt(a.get('reply_source'))} | "
                  f"{_fmt(a.get('violations_initial'))}→{_fmt(a.get('violations_final'))} | "
                  f"{'是' if a.get('has_note') else ('否' if a.get('state') == 'ok' else '—')} | {_fmt(a.get('llm_calls'))} | "
-                 f"{_fmt(a.get('latency_s'))} | {_fmt(a.get('m1'))} | {_fmt(a.get('m2'))} | {_fmt(a.get('m3'))} | {_fmt(a.get('m4'))} |")
+                 f"{_fmt(a.get('wall_s'))} | {_fmt(a.get('m1'))} | {_fmt(a.get('m2'))} | {_fmt(a.get('m3'))} | {_fmt(a.get('m4'))} |")
     m6_all = [(arm, v) for arm, s in result['summary']['arms'].items() for v in s['M6']['items']]
     if m6_all:
         L += ['', '## M6 待逐筆檢查的 VIOLATION', '', '| arm | case | run | turn | round | verifier | option | claim | binding |',
@@ -503,6 +507,16 @@ def to_markdown(result):
     bad = [r for r in result['rows'] if r['state'] != 'ok']
     if bad:
         L += ['', '## 失敗與缺漏', ''] + [f"- {r['arm']} run{r['run']} {r['case']}：{r['state']} {r.get('error') or ''}" for r in bad]
+    L += ['', '## 附錄：計時 A（受睡眠污染，非 M8 主計時）', '',
+          '| arm | 中位 s | p90 s |', '|---|---|---|']
+    for arm, summary in result['summary']['arms'].items():
+        timing = summary['M8']
+        L.append(f"| {arm} | {_fmt(timing['latency_median_s'])} | {_fmt(timing['latency_p90_s'])} |")
+    if '非人工判定' in adjudication_label:
+        L += ['', '## 判定效度限制', '',
+              '- 這是非人工判定；AI 判定者與被評系統可能有共同偏誤。',
+              '- 可能從回覆風格推測組別，盲化不完全；沒有經過人工複核。',
+              '- 目前僅一位判定者；尚未計算第二位判定者的一致性。']
     return '\n'.join(L) + '\n'
 
 
@@ -524,7 +538,7 @@ def resolve_case_types(ids, cases_arg=None, supplement=None):
 
 
 def compute(root, cases_arg=None, auto=None, human_csv=None, human_key=None, adjudication=None,
-            case_type_supplement=None, m5_path=None):
+            case_type_supplement=None, m5_path=None, adjudication_label=None):
     rows, ids, _runs, _m = collect_rows(root)
     case_types = resolve_case_types(ids, cases_arg, case_type_supplement)
     human = load_scoring_inputs(rows, root, auto, human_csv, human_key)
@@ -532,7 +546,11 @@ def compute(root, cases_arg=None, auto=None, human_csv=None, human_key=None, adj
     add_auto_evidence(rows, case_types)
     unknown = load_adjudication(rows, adjudication) if adjudication else []
     return {'root': str(root), 'summary': summarize(rows, case_types), 'pairs': pairing_table(rows),
-            'rows': rows, 'human': human, 'adjudication_unknown_rows': unknown}
+            'rows': rows, 'human': human, 'adjudication_unknown_rows': unknown,
+            'reporting': {'adjudication_label': adjudication_label, 'adjudication_path': adjudication,
+                          'm8_primary_timing': 'B', 'm8_primary_row_field': 'wall_s',
+                          'm8_primary_summary_fields': ['wall_median_s', 'wall_p90_s'],
+                          'm8_appendix_timing': 'A (latency_s; sleep contaminated)'}}
 
 
 def main(argv=None):
@@ -544,13 +562,14 @@ def main(argv=None):
     ap.add_argument('--human-key', help='對照表 JSON：{group: {case, run, before_label}}')
     ap.add_argument('--m5', help='a3_m5_reasons.py 的輸出（預設 <root>/m5_reasons.json）')
     ap.add_argument('--case-types', help='case_type 補充表（預設 ai_progress/ASSIGNMENT3/regression_case_types.json）')
-    ap.add_argument('--adjudication', help='人工判定 CSV：arm,run,case,m1,m2,m3,note')
+    ap.add_argument('--adjudication', help='判定 CSV：arm,run,case,m1,m2,m3,note')
+    ap.add_argument('--adjudication-label', help='報告中的判定方式；例如非人工判定（盲化 AI 判定，裁定 8）')
     ap.add_argument('--adjudication-template', help='寫出人工判定 CSV 範本（判定欄留空，附自動證據）')
     ap.add_argument('--out-json', required=True)
     ap.add_argument('--out-md')
     a = ap.parse_args(argv)
     result = compute(a.root, a.cases, a.auto, a.human, a.human_key, a.adjudication,
-                     load_case_type_supplement(a.case_types) if a.case_types else None, a.m5)
+                     load_case_type_supplement(a.case_types) if a.case_types else None, a.m5, a.adjudication_label)
     if a.adjudication_template:
         write_adjudication_template(result['rows'], a.adjudication_template)
     if result['adjudication_unknown_rows']:

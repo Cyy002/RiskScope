@@ -78,7 +78,7 @@ def test_m1_m3_evidence_m6_list_and_m8_wall(tmp_path):
     assert after['M6']['violations_to_review'] == 2          # every round is listed
     assert after['M8']['wall_total_s'] == 37.5 and after['M8']['http_5xx_retries_total'] == 2
     md = am.to_markdown(res)
-    assert 'M6 待逐筆檢查的 VIOLATION' in md and '自動候選 1' in md and '執行器牆鐘' in md
+    assert 'M6 待逐筆檢查的 VIOLATION' in md and '自動候選 1' in md and '延遲（計時 B）' in md
 
 
 def test_note_reaches_layer1_both_variants(tmp_path):

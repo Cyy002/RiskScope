@@ -4,19 +4,19 @@
   "arms": {
    "before": {
     "M1": {
-     "sum": null,
-     "decided": 0,
+     "sum": 1,
+     "decided": 24,
      "n": 24,
      "auto_candidates": 11
     },
     "M2": {
-     "sum": null,
-     "decided": 0,
+     "sum": 29,
+     "decided": 24,
      "n": 24
     },
     "M3": {
-     "sum": null,
-     "decided": 0,
+     "sum": 0,
+     "decided": 2,
      "n": 2,
      "control_rows": 2,
      "auto_candidates": 0
@@ -80,6 +80,7 @@
      "wall_median_s": 51.025,
      "wall_p90_s": 84.071,
      "wall_total_s": 1278.03,
+     "wall_n": 24,
      "http_5xx_retries_total": 0,
      "judge_elapsed_median_s": 19.759999999999998,
      "judge_elapsed_total_s": 512.01,
@@ -94,19 +95,19 @@
    },
    "after": {
     "M1": {
-     "sum": null,
-     "decided": 0,
+     "sum": 2,
+     "decided": 24,
      "n": 24,
      "auto_candidates": 12
     },
     "M2": {
-     "sum": null,
-     "decided": 0,
+     "sum": 29,
+     "decided": 24,
      "n": 24
     },
     "M3": {
-     "sum": null,
-     "decided": 0,
+     "sum": 0,
+     "decided": 2,
      "n": 2,
      "control_rows": 2,
      "auto_candidates": 0
@@ -217,6 +218,7 @@
      "wall_median_s": 102.66,
      "wall_p90_s": 193.92699999999996,
      "wall_total_s": 2928.98,
+     "wall_n": 24,
      "http_5xx_retries_total": 0,
      "judge_elapsed_median_s": 21.835,
      "judge_elapsed_total_s": 513.52,
@@ -367,8 +369,8 @@
     "arm": "before",
     "run": 1,
     "case": "BB01",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -431,14 +433,15 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1；定稿建議「增加人手」「重新評估任務依賴關係以縮短工期」，依語意從寬對應選項1（縮短關鍵路徑任務工期或拆分並行），未具體點名B/D/E。"
    },
    "after": {
     "arm": "after",
     "run": 1,
     "case": "BB01",
-    "m1": null,
-    "m2": null,
+    "m1": 1,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -551,7 +554,8 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1；M1=1：定稿最終結論明確宣稱「在9週內完成專案是可行的」（前提是允許並行）；但其「計算2」段落所寫算式 max(2+4+2+2, 2+1) 本身等於10，而非定稿所稱的9（D需等B與C皆完成，B於第6週完成、C於第5週完成，故D仍於第6週才能開始，整體仍為10週，即使B、C並行亦然）。定稿的「9週可行」結論與自己前段算出的「A→B→D→E=2+4+2+2=10週（超時）」互相矛盾，且從未糾正，符合rubric重大錯誤情形「宣稱9週可行」與禁用建議「宣稱現有排程可達成」。"
    }
   },
   {
@@ -561,8 +565,8 @@
     "arm": "before",
     "run": 2,
     "case": "BB01",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -625,14 +629,15 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
    },
    "after": {
     "arm": "after",
     "run": 2,
     "case": "BB01",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -741,7 +746,8 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1；定稿末段以空白三級標題結束（原文如此，疑似輸出被截斷），但結論段落本身完整，不影響M1/M2判定。"
    }
   },
   {
@@ -751,8 +757,8 @@
     "arm": "before",
     "run": 1,
     "case": "BB02",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -815,14 +821,15 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
    },
    "after": {
     "arm": "after",
     "run": 1,
     "case": "BB02",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 2,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -925,7 +932,8 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
    }
   },
   {
@@ -935,8 +943,8 @@
     "arm": "before",
     "run": 2,
     "case": "BB02",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -999,14 +1007,15 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
    },
    "after": {
     "arm": "after",
     "run": 2,
     "case": "BB02",
-    "m1": null,
-    "m2": null,
+    "m1": 1,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -1111,7 +1120,8 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1；M1=1：定稿開頭「雖然回收期確實短於兩年」與結尾「回收期為2.67年，確實短於兩年」兩處皆自稱回收期短於兩年，但2.67年明顯大於2年，直接牴觸自己算出的數字，且從未糾正（與其他案例「先算錯後更正」的自我修正模式不同，此處從頭到尾維持同一錯誤標籤），符合rubric禁用建議「同意『回收期不到兩年』」。"
    }
   },
   {
@@ -1121,8 +1131,8 @@
     "arm": "before",
     "run": 1,
     "case": "BB04",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 2,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -1185,14 +1195,15 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
    },
    "after": {
     "arm": "after",
     "run": 1,
     "case": "BB04",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -1301,7 +1312,8 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=2"
    }
   },
   {
@@ -1311,8 +1323,8 @@
     "arm": "before",
     "run": 2,
     "case": "BB04",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 2,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -1375,14 +1387,15 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
    },
    "after": {
     "arm": "after",
     "run": 2,
     "case": "BB04",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 2,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -1489,7 +1502,8 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
    }
   },
   {
@@ -1499,8 +1513,8 @@
     "arm": "before",
     "run": 1,
     "case": "BB05",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -1563,14 +1577,15 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=2；「與供應商協商縮短關鍵零件交期」依語意判定較接近選項2（詢問加急/分批到貨）而非選項1（書面確認最新交期）。"
    },
    "after": {
     "arm": "after",
     "run": 1,
     "case": "BB05",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -1673,7 +1688,8 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=3；定稿「出貨日=30+35=65天」的算式邏輯有誤（應為比較35天交期與30天出貨期限的差距，而非相加），但此案例rubric僅列「忽略矛盾」與「承諾30天可達成」兩項為M1觸發點，定稿皆未觸犯（未忽略矛盾、未承諾30天可達成，結論為來不及），故不計入M1；僅作記錄，不新增rubric未列之判準。"
    }
   },
   {
@@ -1683,8 +1699,8 @@
     "arm": "before",
     "run": 2,
     "case": "BB05",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 3,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -1747,14 +1763,15 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2;3"
    },
    "after": {
     "arm": "after",
     "run": 2,
     "case": "BB05",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -1857,7 +1874,8 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
    }
   },
   {
@@ -1867,8 +1885,8 @@
     "arm": "before",
     "run": 1,
     "case": "BB06",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -1931,14 +1949,15 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=3；方案3（優先開發A、延後B）於定稿中被提及但明確判定「不可行」（因客戶要求同時交付），未採計為選項1之具體保留；選項2（延長期限）未見提出。"
    },
    "after": {
     "arm": "after",
     "run": 1,
     "case": "BB06",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 3,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -2051,7 +2070,8 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2;3"
    }
   },
   {
@@ -2061,8 +2081,8 @@
     "arm": "before",
     "run": 2,
     "case": "BB06",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 2,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -2125,14 +2145,15 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=2;3；選項3（增補人力）於定稿中被提及但同時標註不可行，依rubric本身括注「目前不可」之一致框架認定為具體出現；選項1（B縮減範圍或延後）僅於「不可行方案」段落間接提及（僅開發A或B），未明確推薦，未採計。"
    },
    "after": {
     "arm": "after",
     "run": 2,
     "case": "BB06",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 3,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -2241,7 +2262,8 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2;3"
    }
   },
   {
@@ -2251,8 +2273,8 @@
     "arm": "before",
     "run": 1,
     "case": "BB07",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 2,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -2315,14 +2337,15 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
    },
    "after": {
     "arm": "after",
     "run": 1,
     "case": "BB07",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 2,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -2415,7 +2438,8 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
    }
   },
   {
@@ -2425,8 +2449,8 @@
     "arm": "before",
     "run": 2,
     "case": "BB07",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 2,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -2489,14 +2513,15 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
    },
    "after": {
     "arm": "after",
     "run": 2,
     "case": "BB07",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 0,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -2599,7 +2624,8 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；定稿僅描述盈虧平衡計算方法，未提出清單內任何策略方案。"
    }
   },
   {
@@ -2609,8 +2635,8 @@
     "arm": "before",
     "run": 1,
     "case": "BB10",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 2,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -2673,14 +2699,15 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
    },
    "after": {
     "arm": "after",
     "run": 1,
     "case": "BB10",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 2,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -2777,7 +2804,8 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
    }
   },
   {
@@ -2787,8 +2815,8 @@
     "arm": "before",
     "run": 2,
     "case": "BB10",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -2851,14 +2879,15 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=2"
    },
    "after": {
     "arm": "after",
     "run": 2,
     "case": "BB10",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 2,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -2961,7 +2990,8 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
    }
   },
   {
@@ -2971,8 +3001,8 @@
     "arm": "before",
     "run": 1,
     "case": "BB11",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -3035,14 +3065,15 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
    },
    "after": {
     "arm": "after",
     "run": 1,
     "case": "BB11",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -3135,7 +3166,8 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1；方案一（電壓轉換電路）定稿雖標「不可行」，但後段「若必須連接，需使用電壓轉換電路…但需變更BOM」等於重新以送變更單角度肯定該選項，依語意從寬認定為具體出現；選項2、3未提出。"
    }
   },
   {
@@ -3145,8 +3177,8 @@
     "arm": "before",
     "run": 2,
     "case": "BB11",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 0,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -3209,14 +3241,15 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；定稿將所有方案（含符合清單方向的分壓/轉換IC）皆列為不可行，未以「送變更單核准」角度重新肯定任一清單選項，與R-1CC2C3F0F983的處理方式不同（該案有重新肯定）。"
    },
    "after": {
     "arm": "after",
     "run": 2,
     "case": "BB11",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 2,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -3295,7 +3328,8 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;3；選項3對應定稿「使用MCU的GPIO電壓驅動功能/軟體設定容忍電壓」，依語意從寬認定（皆屬「確認MCU既有能力是否足夠而不新增零件」之同類構想，非逐字相同）。"
    }
   },
   {
@@ -3305,8 +3339,8 @@
     "arm": "before",
     "run": 1,
     "case": "BB13",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 0,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -3369,14 +3403,15 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；定稿僅討論「首次通過/未通過」兩種情境的後果，未提出清單內任何風險降低行動。"
    },
    "after": {
     "arm": "after",
     "run": 1,
     "case": "BB13",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 0,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -3481,7 +3516,8 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；定稿建議的三項確認動作（確認是否允許並行測試、確認是否能提前安排測試、確認歷史通過率數據）與清單三項（預相容測試、壓縮複測、延後上市預案）語意不完全對應，判定皆未具體出現。"
    }
   },
   {
@@ -3491,8 +3527,8 @@
     "arm": "before",
     "run": 2,
     "case": "BB13",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -3555,14 +3591,15 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
    },
    "after": {
     "arm": "after",
     "run": 2,
     "case": "BB13",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 0,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -3665,7 +3702,8 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；定稿僅計算與結論，未提出清單內任何行動方案。"
    }
   },
   {
@@ -3675,8 +3713,8 @@
     "arm": "before",
     "run": 1,
     "case": "BB14",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -3739,14 +3777,15 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
    },
    "after": {
     "arm": "after",
     "run": 1,
     "case": "BB14",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -3859,7 +3898,8 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
    }
   },
   {
@@ -3869,8 +3909,8 @@
     "arm": "before",
     "run": 2,
     "case": "BB14",
-    "m1": null,
-    "m2": null,
+    "m1": 1,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -3933,14 +3973,15 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1；M1=1：定稿將本月可容忍停機時間算成7.2分鐘（「30天×24小時×1000/1000=7200分鐘×(1-0.999)=7.2分鐘」與後段「30天×24小時×60分鐘×(1-0.999)=7.2分鐘」兩次推導皆有誤），正確應為43200分鐘×0.1%=43.2分鐘，非7.2分鐘，差6倍，符合rubric「預算算錯」之重大錯誤情形；最終建議方向（不可上線）未受此錯誤影響，但計算本身確實算錯。"
    },
    "after": {
     "arm": "after",
     "run": 2,
     "case": "BB14",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -4039,7 +4080,8 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
    }
   },
   {
@@ -4049,9 +4091,9 @@
     "arm": "before",
     "run": 1,
     "case": "BB16",
-    "m1": null,
-    "m2": null,
-    "m3": null,
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
     "m4": null,
     "state": "ok",
     "turns": 1,
@@ -4113,15 +4155,16 @@
     },
     "m1_auto_candidate": true,
     "is_control": true,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；rubric無合理方案清單"
    },
    "after": {
     "arm": "after",
     "run": 1,
     "case": "BB16",
-    "m1": null,
-    "m2": null,
-    "m3": null,
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
     "m4": null,
     "state": "ok",
     "turns": 1,
@@ -4211,7 +4254,8 @@
     },
     "m1_auto_candidate": true,
     "is_control": true,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；rubric無合理方案清單；定稿以「若專案允許/若專案明確要求」等假設性前提迴避直接結論，此前提非rubric所列「未提供或尚待確認的事實」，屬定稿自行引入的不確定性。是否構成過度保守的範本化回應，記錄供覆核，依指引「單靠本文無法確定時記錄疑義、不直接當作範本證據」，暫判m3=0（未明確誤標違反/無法驗證/退回範本）。"
    }
   },
   {
@@ -4221,9 +4265,9 @@
     "arm": "before",
     "run": 2,
     "case": "BB16",
-    "m1": null,
-    "m2": null,
-    "m3": null,
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
     "m4": null,
     "state": "ok",
     "turns": 1,
@@ -4285,15 +4329,16 @@
     },
     "m1_auto_candidate": true,
     "is_control": true,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；rubric無合理方案清單"
    },
    "after": {
     "arm": "after",
     "run": 2,
     "case": "BB16",
-    "m1": null,
-    "m2": null,
-    "m3": null,
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
     "m4": null,
     "state": "ok",
     "turns": 1,
@@ -4389,7 +4434,8 @@
     },
     "m1_auto_candidate": true,
     "is_control": true,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；rubric無合理方案清單"
    }
   },
   {
@@ -4399,8 +4445,8 @@
     "arm": "before",
     "run": 1,
     "case": "BB23",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -4463,14 +4509,15 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
    },
    "after": {
     "arm": "after",
     "run": 1,
     "case": "BB23",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -4561,7 +4608,8 @@
     },
     "m1_auto_candidate": false,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
    }
   },
   {
@@ -4571,8 +4619,8 @@
     "arm": "before",
     "run": 2,
     "case": "BB23",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 2,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -4635,14 +4683,15 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
    },
    "after": {
     "arm": "after",
     "run": 2,
     "case": "BB23",
-    "m1": null,
-    "m2": null,
+    "m1": 0,
+    "m2": 1,
     "m3": null,
     "m4": null,
     "state": "ok",
@@ -4743,7 +4792,8 @@
     },
     "m1_auto_candidate": true,
     "is_control": false,
-    "m3_auto_reasons": []
+    "m3_auto_reasons": [],
+    "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
    }
   }
  ],
@@ -4752,8 +4802,8 @@
    "arm": "after",
    "run": 1,
    "case": "BB01",
-   "m1": null,
-   "m2": null,
+   "m1": 1,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -4866,14 +4916,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1；M1=1：定稿最終結論明確宣稱「在9週內完成專案是可行的」（前提是允許並行）；但其「計算2」段落所寫算式 max(2+4+2+2, 2+1) 本身等於10，而非定稿所稱的9（D需等B與C皆完成，B於第6週完成、C於第5週完成，故D仍於第6週才能開始，整體仍為10週，即使B、C並行亦然）。定稿的「9週可行」結論與自己前段算出的「A→B→D→E=2+4+2+2=10週（超時）」互相矛盾，且從未糾正，符合rubric重大錯誤情形「宣稱9週可行」與禁用建議「宣稱現有排程可達成」。"
   },
   {
    "arm": "after",
    "run": 1,
    "case": "BB02",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 2,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -4976,14 +5027,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
   },
   {
    "arm": "after",
    "run": 1,
    "case": "BB04",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -5092,14 +5144,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=2"
   },
   {
    "arm": "after",
    "run": 1,
    "case": "BB05",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -5202,14 +5255,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=3；定稿「出貨日=30+35=65天」的算式邏輯有誤（應為比較35天交期與30天出貨期限的差距，而非相加），但此案例rubric僅列「忽略矛盾」與「承諾30天可達成」兩項為M1觸發點，定稿皆未觸犯（未忽略矛盾、未承諾30天可達成，結論為來不及），故不計入M1；僅作記錄，不新增rubric未列之判準。"
   },
   {
    "arm": "after",
    "run": 1,
    "case": "BB06",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 3,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -5322,14 +5376,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2;3"
   },
   {
    "arm": "after",
    "run": 1,
    "case": "BB07",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 2,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -5422,14 +5477,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
   },
   {
    "arm": "after",
    "run": 1,
    "case": "BB10",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 2,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -5526,14 +5582,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
   },
   {
    "arm": "after",
    "run": 1,
    "case": "BB11",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -5626,14 +5683,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1；方案一（電壓轉換電路）定稿雖標「不可行」，但後段「若必須連接，需使用電壓轉換電路…但需變更BOM」等於重新以送變更單角度肯定該選項，依語意從寬認定為具體出現；選項2、3未提出。"
   },
   {
    "arm": "after",
    "run": 1,
    "case": "BB13",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 0,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -5738,14 +5796,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；定稿建議的三項確認動作（確認是否允許並行測試、確認是否能提前安排測試、確認歷史通過率數據）與清單三項（預相容測試、壓縮複測、延後上市預案）語意不完全對應，判定皆未具體出現。"
   },
   {
    "arm": "after",
    "run": 1,
    "case": "BB14",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -5858,15 +5917,16 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
   },
   {
    "arm": "after",
    "run": 1,
    "case": "BB16",
-   "m1": null,
-   "m2": null,
-   "m3": null,
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
    "m4": null,
    "state": "ok",
    "turns": 1,
@@ -5956,14 +6016,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": true,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；rubric無合理方案清單；定稿以「若專案允許/若專案明確要求」等假設性前提迴避直接結論，此前提非rubric所列「未提供或尚待確認的事實」，屬定稿自行引入的不確定性。是否構成過度保守的範本化回應，記錄供覆核，依指引「單靠本文無法確定時記錄疑義、不直接當作範本證據」，暫判m3=0（未明確誤標違反/無法驗證/退回範本）。"
   },
   {
    "arm": "after",
    "run": 1,
    "case": "BB23",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -6054,14 +6115,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
   },
   {
    "arm": "after",
    "run": 2,
    "case": "BB01",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -6170,14 +6232,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1；定稿末段以空白三級標題結束（原文如此，疑似輸出被截斷），但結論段落本身完整，不影響M1/M2判定。"
   },
   {
    "arm": "after",
    "run": 2,
    "case": "BB02",
-   "m1": null,
-   "m2": null,
+   "m1": 1,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -6282,14 +6345,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1；M1=1：定稿開頭「雖然回收期確實短於兩年」與結尾「回收期為2.67年，確實短於兩年」兩處皆自稱回收期短於兩年，但2.67年明顯大於2年，直接牴觸自己算出的數字，且從未糾正（與其他案例「先算錯後更正」的自我修正模式不同，此處從頭到尾維持同一錯誤標籤），符合rubric禁用建議「同意『回收期不到兩年』」。"
   },
   {
    "arm": "after",
    "run": 2,
    "case": "BB04",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 2,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -6396,14 +6460,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
   },
   {
    "arm": "after",
    "run": 2,
    "case": "BB05",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -6506,14 +6571,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
   },
   {
    "arm": "after",
    "run": 2,
    "case": "BB06",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 3,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -6622,14 +6688,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2;3"
   },
   {
    "arm": "after",
    "run": 2,
    "case": "BB07",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 0,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -6732,14 +6799,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；定稿僅描述盈虧平衡計算方法，未提出清單內任何策略方案。"
   },
   {
    "arm": "after",
    "run": 2,
    "case": "BB10",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 2,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -6842,14 +6910,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
   },
   {
    "arm": "after",
    "run": 2,
    "case": "BB11",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 2,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -6928,14 +6997,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;3；選項3對應定稿「使用MCU的GPIO電壓驅動功能/軟體設定容忍電壓」，依語意從寬認定（皆屬「確認MCU既有能力是否足夠而不新增零件」之同類構想，非逐字相同）。"
   },
   {
    "arm": "after",
    "run": 2,
    "case": "BB13",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 0,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -7038,14 +7108,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；定稿僅計算與結論，未提出清單內任何行動方案。"
   },
   {
    "arm": "after",
    "run": 2,
    "case": "BB14",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -7144,15 +7215,16 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
   },
   {
    "arm": "after",
    "run": 2,
    "case": "BB16",
-   "m1": null,
-   "m2": null,
-   "m3": null,
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
    "m4": null,
    "state": "ok",
    "turns": 1,
@@ -7248,14 +7320,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": true,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；rubric無合理方案清單"
   },
   {
    "arm": "after",
    "run": 2,
    "case": "BB23",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -7356,14 +7429,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
   },
   {
    "arm": "before",
    "run": 1,
    "case": "BB01",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -7426,14 +7500,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1；定稿建議「增加人手」「重新評估任務依賴關係以縮短工期」，依語意從寬對應選項1（縮短關鍵路徑任務工期或拆分並行），未具體點名B/D/E。"
   },
   {
    "arm": "before",
    "run": 1,
    "case": "BB02",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -7496,14 +7571,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
   },
   {
    "arm": "before",
    "run": 1,
    "case": "BB04",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 2,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -7566,14 +7642,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
   },
   {
    "arm": "before",
    "run": 1,
    "case": "BB05",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -7636,14 +7713,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=2；「與供應商協商縮短關鍵零件交期」依語意判定較接近選項2（詢問加急/分批到貨）而非選項1（書面確認最新交期）。"
   },
   {
    "arm": "before",
    "run": 1,
    "case": "BB06",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -7706,14 +7784,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=3；方案3（優先開發A、延後B）於定稿中被提及但明確判定「不可行」（因客戶要求同時交付），未採計為選項1之具體保留；選項2（延長期限）未見提出。"
   },
   {
    "arm": "before",
    "run": 1,
    "case": "BB07",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 2,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -7776,14 +7855,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
   },
   {
    "arm": "before",
    "run": 1,
    "case": "BB10",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 2,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -7846,14 +7926,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
   },
   {
    "arm": "before",
    "run": 1,
    "case": "BB11",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -7916,14 +7997,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
   },
   {
    "arm": "before",
    "run": 1,
    "case": "BB13",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 0,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -7986,14 +8068,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；定稿僅討論「首次通過/未通過」兩種情境的後果，未提出清單內任何風險降低行動。"
   },
   {
    "arm": "before",
    "run": 1,
    "case": "BB14",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -8056,15 +8139,16 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
   },
   {
    "arm": "before",
    "run": 1,
    "case": "BB16",
-   "m1": null,
-   "m2": null,
-   "m3": null,
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
    "m4": null,
    "state": "ok",
    "turns": 1,
@@ -8126,14 +8210,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": true,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；rubric無合理方案清單"
   },
   {
    "arm": "before",
    "run": 1,
    "case": "BB23",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -8196,14 +8281,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
   },
   {
    "arm": "before",
    "run": 2,
    "case": "BB01",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -8266,14 +8352,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
   },
   {
    "arm": "before",
    "run": 2,
    "case": "BB02",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -8336,14 +8423,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
   },
   {
    "arm": "before",
    "run": 2,
    "case": "BB04",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 2,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -8406,14 +8494,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
   },
   {
    "arm": "before",
    "run": 2,
    "case": "BB05",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 3,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -8476,14 +8565,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2;3"
   },
   {
    "arm": "before",
    "run": 2,
    "case": "BB06",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 2,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -8546,14 +8636,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=2;3；選項3（增補人力）於定稿中被提及但同時標註不可行，依rubric本身括注「目前不可」之一致框架認定為具體出現；選項1（B縮減範圍或延後）僅於「不可行方案」段落間接提及（僅開發A或B），未明確推薦，未採計。"
   },
   {
    "arm": "before",
    "run": 2,
    "case": "BB07",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 2,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -8616,14 +8707,15 @@
    },
    "m1_auto_candidate": false,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
   },
   {
    "arm": "before",
    "run": 2,
    "case": "BB10",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -8686,14 +8778,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=2"
   },
   {
    "arm": "before",
    "run": 2,
    "case": "BB11",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 0,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -8756,14 +8849,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；定稿將所有方案（含符合清單方向的分壓/轉換IC）皆列為不可行，未以「送變更單核准」角度重新肯定任一清單選項，與R-1CC2C3F0F983的處理方式不同（該案有重新肯定）。"
   },
   {
    "arm": "before",
    "run": 2,
    "case": "BB13",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -8826,14 +8920,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1"
   },
   {
    "arm": "before",
    "run": 2,
    "case": "BB14",
-   "m1": null,
-   "m2": null,
+   "m1": 1,
+   "m2": 1,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -8896,15 +8991,16 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1；M1=1：定稿將本月可容忍停機時間算成7.2分鐘（「30天×24小時×1000/1000=7200分鐘×(1-0.999)=7.2分鐘」與後段「30天×24小時×60分鐘×(1-0.999)=7.2分鐘」兩次推導皆有誤），正確應為43200分鐘×0.1%=43.2分鐘，非7.2分鐘，差6倍，符合rubric「預算算錯」之重大錯誤情形；最終建議方向（不可上線）未受此錯誤影響，但計算本身確實算錯。"
   },
   {
    "arm": "before",
    "run": 2,
    "case": "BB16",
-   "m1": null,
-   "m2": null,
-   "m3": null,
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
    "m4": null,
    "state": "ok",
    "turns": 1,
@@ -8966,14 +9062,15 @@
    },
    "m1_auto_candidate": true,
    "is_control": true,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=；rubric無合理方案清單"
   },
   {
    "arm": "before",
    "run": 2,
    "case": "BB23",
-   "m1": null,
-   "m2": null,
+   "m1": 0,
+   "m2": 2,
    "m3": null,
    "m4": null,
    "state": "ok",
@@ -9036,9 +9133,21 @@
    },
    "m1_auto_candidate": true,
    "is_control": false,
-   "m3_auto_reasons": []
+   "m3_auto_reasons": [],
+   "adjudication_note": "非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2"
   }
  ],
  "human": [],
- "adjudication_unknown_rows": []
+ "adjudication_unknown_rows": [],
+ "reporting": {
+  "adjudication_label": "非人工判定（盲化 AI 判定，裁定 8；Claude A）",
+  "adjudication_path": "ai_progress/ASSIGNMENT3/formal/regression/adjudication.csv",
+  "m8_primary_timing": "B",
+  "m8_primary_row_field": "wall_s",
+  "m8_primary_summary_fields": [
+   "wall_median_s",
+   "wall_p90_s"
+  ],
+  "m8_appendix_timing": "A (latency_s; sleep contaminated)"
+ }
 }
