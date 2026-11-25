@@ -215,3 +215,54 @@ def test_default_execute_case_runs_real_run_cases_without_model(tmp_path):
     assert rec['llm_enabled'] is False and len(rec['turns']) == 1
     assert 'advice_verify' in rec['turns'][0]  # added by the bootstrap (None without a model)
     assert rec['a3_bootstrap']['advice_verify_captured_turns'] == 1
+
+
+# --------------------------------------------------------------------------- package 23: environment failures
+def _diag_execute(status_for):
+    def execute(*, app_root, case_id, case_path, flag, llm, timeout_s, work_dir):
+        turns = [{'user': 'x', 'reply': 'y', 'advice_verify': None,
+                  'llm_calls': [{'prompt': 'p', 'response': None, 'diag': {'status': status_for(case_id)}}]}]
+        out = Path(work_dir) / f'{case_id}.result.json'
+        out.write_text(json.dumps({'id': case_id, 'turns': turns}), encoding='utf-8')
+        return out, '', 0, 0.2
+    return execute
+
+
+def _run_llm(tmp_path, cases, execute):
+    return run_a3.run_arm(arm='after', ref_hash='a' * 40, flag='on', llm=True, runs=1, cases=cases,
+                          out=tmp_path / 'out', app_root=tmp_path, model='m', ollama_url='http://x', timeout_s=10,
+                          execute_case=execute, log=lambda m: None)
+
+
+def test_unreachable_model_is_an_environment_failure_kept_aside_and_rerun(tmp_path):
+    cases = [(c, _write_case(tmp_path, c)) for c in ('G01', 'G02')]
+    counts = _run_llm(tmp_path, cases, _diag_execute(lambda c: 'connection_error' if c == 'G01' else 'http_error'))
+    run_dir = tmp_path / 'out' / 'after' / 'run1'
+    assert counts == {'ran': 1, 'skipped': 0, 'failed': 1}       # an HTTP error is model-side data, not an env failure
+    assert not (run_dir / 'G01.result.json').exists() and list(run_dir.glob('G01.env_failed.*.json'))
+    m = json.loads((run_dir / 'manifest.json').read_text())
+    assert m['cases']['G01']['status'] == 'failed' and 'environment failure' in m['cases']['G01']['error']
+    calls = []
+
+    def ok(**k):
+        calls.append(k['case_id'])
+        return _diag_execute(lambda c: 'success')(**k)
+    counts = _run_llm(tmp_path, cases, ok)
+    assert calls == ['G01'] and counts == {'ran': 1, 'skipped': 1, 'failed': 0}
+
+
+def test_result_with_connection_error_is_incomplete_only_in_llm_mode(tmp_path):
+    p = tmp_path / 'G01.result.json'
+    p.write_text(json.dumps({'id': 'G01', 'a3_runner': {'tool': run_a3.TOOL_MARK}, 'turns': [
+        {'reply': 'y', 'llm_calls': [{'diag': {'status': 'connection_error'}}]}]}), encoding='utf-8')
+    assert run_a3.result_is_complete(p, 1) and not run_a3.result_is_complete(p, 1, llm=True)
+
+
+def test_main_refuses_to_start_when_model_server_is_down(tmp_path, monkeypatch):
+    _write_case(tmp_path, 'G01')
+    monkeypatch.setenv('OLLAMA_URL', 'http://127.0.0.1:9')
+    monkeypatch.setattr(run_a3, 'ollama_reachable', lambda url, timeout=5: False)
+    monkeypatch.setattr(run_a3, 'run_arm', lambda **k: (_ for _ in ()).throw(AssertionError('must not run')))
+    with pytest.raises(SystemExit, match='無法連線'):
+        run_a3.main(['--arm', 'after', '--ref', 'HEAD', '--flag', 'on', '--cases', str(tmp_path),
+                     '--runs', '1', '--out', str(tmp_path / 'o'), '--llm'])

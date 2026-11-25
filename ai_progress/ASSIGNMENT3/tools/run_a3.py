@@ -21,6 +21,14 @@ Properties:
     whole batch also holds the same mkdir lock tools/ollama_queue.sh uses
     (/tmp/rs_ollama.lockdir), so no other queued model batch overlaps.
 
+Environment failures (package 23): with --llm, the model server must be
+reachable -- main() checks <OLLAMA_URL>/api/tags before starting and aborts
+otherwise, and a case in which ANY model call returned diag status
+'connection_error' (server unreachable) is recorded as failed
+('environment failure'), its output kept as <ID>.env_failed.<time>.json instead
+of <ID>.result.json, so a resume re-runs it. Model-side outcomes (HTTP 5xx,
+timeouts, rejected replies) are experiment data and are NOT treated this way.
+
 Arms: before = baseline app (default ref 822b9f9), RS_ADVICE_VERIFY always
 off. after = --ref (required), RS_ADVICE_VERIFY from --flag (required).
 `--arm both` runs before then after.
@@ -150,7 +158,27 @@ def collect_cases(cases_arg, ids_arg):
     return sorted(by_id.items())
 
 
-def result_is_complete(path, expected_turns):
+def model_unreachable(rec):
+    """True if any recorded model call failed because the server could not be reached."""
+    for t in rec.get('turns') or []:
+        if not isinstance(t, dict):
+            continue
+        for c in t.get('llm_calls') or []:
+            if ((c or {}).get('diag') or {}).get('status') == 'connection_error':
+                return True
+    return False
+
+
+def ollama_reachable(url, timeout=5):
+    import urllib.request
+    try:
+        with urllib.request.urlopen(url.rstrip('/') + '/api/tags', timeout=timeout) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def result_is_complete(path, expected_turns, llm=False):
     try:
         rec = json.loads(Path(path).read_text(encoding='utf-8'))
     except (OSError, ValueError):
@@ -158,7 +186,8 @@ def result_is_complete(path, expected_turns):
     turns = rec.get('turns')
     return (isinstance(turns, list) and len(turns) == expected_turns
             and all(isinstance(t, dict) and 'error' not in t for t in turns)
-            and rec.get('a3_runner', {}).get('tool') == TOOL_MARK)
+            and rec.get('a3_runner', {}).get('tool') == TOOL_MARK
+            and not (llm and model_unreachable(rec)))
 
 
 # --------------------------------------------------------------------------- lock
@@ -350,7 +379,7 @@ def run_arm(*, arm, ref_hash, flag, llm, runs, cases, out, app_root, model, olla
             final = run_dir / f'{cid}.result.json'
             entry = manifest['cases'].setdefault(cid, {})
             entry.update({'file': Path(cpath).name, 'sha256': sha256_file(cpath), 'turns': turns})
-            if result_is_complete(final, turns):
+            if result_is_complete(final, turns, llm):
                 execution['skipped'].append(cid)
                 counts['skipped'] += 1
                 log(f'[{arm} run{k}] {cid}: 已完成，跳過')
@@ -369,7 +398,11 @@ def run_arm(*, arm, ref_hash, flag, llm, runs, cases, out, app_root, model, olla
                     turn_errors = [t.get('error') for t in rec.get('turns', []) if isinstance(t, dict) and 'error' in t]
                     if turn_errors or len(rec.get('turns') or []) != turns:
                         status, error = 'failed', '; '.join(turn_errors) or f'turn count {len(rec.get("turns") or [])} != {turns}'
-                    write_json_atomic(final, rec)
+                    if llm and model_unreachable(rec):
+                        status, error = 'failed', 'environment failure: model server unreachable (connection_error)'
+                        write_json_atomic(run_dir / f'{cid}.env_failed.{time.strftime("%Y%m%dT%H%M%S")}.json', rec)
+                    else:
+                        write_json_atomic(final, rec)
                 if rc != 0 and status == 'ok':
                     status, error = 'failed', f'subprocess rc={rc}'
                 if status == 'failed':
@@ -434,6 +467,8 @@ def main(argv=None):
         raise SystemExit('需要 --out')
     if a.llm and not os.environ.get('OLLAMA_URL'):
         raise SystemExit('--llm 需要設定 OLLAMA_URL')
+    if a.llm and not ollama_reachable(os.environ['OLLAMA_URL']):
+        raise SystemExit(f"模型伺服器無法連線：{os.environ['OLLAMA_URL']}/api/tags；不啟動批次（環境問題）")
     model = os.environ.get('OLLAMA_MODEL', 'qwen3:8b')
     ollama_url = os.environ.get('OLLAMA_URL', '')
     refs = {'before': resolve_ref(a.before_ref)}
