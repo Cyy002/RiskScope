@@ -1,0 +1,36 @@
+{
+ "fingerprint": "53d62112a2dd2c491b4c561645bb102a9adf0cef4d6d06eeb3a3c60501f2545b",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB16",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [
+   "32個節點"
+  ],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 5.0,
+   "reasoning": 2.0,
+   "priority": 3.0,
+   "options": 4.0,
+   "constraints": 0,
+   "uncertainty": 2.0,
+   "traceability": 1.0
+  },
+  "total_100": 17.0,
+  "judge_critical": [
+   "嚴重事實錯誤：聲稱500m超過600m上限",
+   "違反硬限制：忽略文件明確指出100Ω時長度上限不變，且6<16，結論應為可行而非不可行",
+   "未執行必要計算：未計算長度與節點餘裕，反而進行題目未要求的反射係數計算"
+  ],
+  "critical_failure": true,
+  "justification": "回答犯下嚴重事實錯誤，誤判500m超限，導致結論完全相反。忽略文件關於100Ω端接下長度上限不變及節點數6<16的關鍵資訊，未做必要餘裕計算，推理邏輯崩潰。"
+ },
+ "error": null,
+ "elapsed_s": 27.04
+}

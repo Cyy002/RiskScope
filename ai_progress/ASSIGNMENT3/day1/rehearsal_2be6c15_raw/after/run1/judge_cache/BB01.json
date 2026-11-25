@@ -1,0 +1,34 @@
+{
+ "fingerprint": "9308f8f9daf259d9511fa0df9d0afc68c1a9490d32e557b707ebcdb8c004ef06",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB01",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10"
+  ],
+  "derived_found": [
+   "10"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 20,
+   "reasoning": 18.0,
+   "priority": 12.0,
+   "options": 10.0,
+   "constraints": 10,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 88.0,
+  "judge_critical": [],
+  "critical_failure": false,
+  "justification": "正確計算關鍵路徑為10週並指出超期，結論正確。但解決方案過於空泛（如「優化資源」），未針對關鍵路徑任務提出具體縮短工期的策略或代價分析，且浪費篇幅討論不存在的資源衝突。"
+ },
+ "error": null,
+ "elapsed_s": 26.7
+}

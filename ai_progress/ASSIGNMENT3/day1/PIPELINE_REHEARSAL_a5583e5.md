@@ -105,3 +105,32 @@
 - 指令：`JUDGE_MODEL=qwen3.6:27b OLLAMA_URL=http://127.0.0.1:11434 .venv/bin/python ai_progress/ASSIGNMENT3/tools/a3_judge.py --root ai_progress/ASSIGNMENT3/day1/rehearsal_a5583e5_raw`；執行前 Ollama 空閒、沒有模型鎖。
 - 結果：judge.json 有 4 列，每列都有 judge_elapsed_s；M8 的評審耗時有值。dry-run 現在改用「已量測 4 次的中位數」29.0 s 估算。
 - 之後依 §7 原定指令重新產生 metrics（加上 `--adjudication-template`），§4 與 §6 已更新。
+
+## 8 包 21 重跑：凍結版本 2be6c15，依 PREREG_AMENDMENT_1 的流程
+
+- 題目：BB01（schedule）與 BB16（控制題，依裁定 5 的補充表），Before（822b9f9，flag off）與 After（2be6c15，flag on）各 1 次。原始輸出在 `day1/rehearsal_2be6c15_raw/`。
+- 執行時間 10:44–10:53，全部 exit 0；執行前 Ollama 空閒、沒有模型鎖。
+
+| 步驟 | 結果 |
+|---|---|
+| run_a3 | 4/4 ok：Before 52.0／47.2 s，After 226.4／107.3 s |
+| a3_auto_checks | 4 列；Before BB16 有 1 次禁用命中（計入） |
+| a3_judge `--judge-input both` | 含註記版評審 4 次，失敗 0，每次 24.6–27.0 s。去註記版 4 筆都是「輸入與含註記相同」而直接沿用，因為這次 After 也沒有產生註記 |
+| a3_m5_reasons | After 2/2 回放一致；Before 2 筆不適用 |
+| a3_metrics | M1–M8 都有輸出（見下表） |
+
+| 指標 | 可算？ | 數值（Before／After；不解讀好壞） |
+|---|---|---|
+| M1 | ✓ 判定欄（人工）＋自動候選 | 判定待人工（範本 `adjudication_template.csv` 已產生）；自動候選 2／1 |
+| M2 | ✓ 判定欄（人工） | 判定待人工 |
+| M3 | ✓ **現在找得到控制題**：控制題列 1（BB16） | 判定待人工；自動候選 0／0 |
+| M4 | 人工盲評，只用於盲測組 | 回歸組不適用 |
+| M5 | ✓ 含 UNKNOWN 原因細分 | After 初稿：PASS 2、VIOLATION 0、UNKNOWN 31（AMBIGUOUS 14、MISSING_DATA 17）；第二層細分見 metrics.json |
+| M6 | ✓ | 0 筆待查 |
+| M7 | ✓ | 進入修正 0/2；status no_violation 2 |
+| M8 | ✓ | 延遲 p90 51.3／214.3 s。依裁定 2（p90 ≤ 180 s），After 未達標，Before 達標（n=2，僅供彩排參考） |
+| 評審（兩版） | ✓ 分開報告 | 含註記總分中位 39.0／81.5，critical_failure 2／1；去註記版因輸入相同全部沿用，數值與含註記版相同 |
+
+**未覆蓋的路徑**
+- 兩次彩排都沒有產生真實註記，所以「去註記版實際呼叫評審」只由單元測試驗證，沒有真模型實測：test_a3_package21 的 GC 例證明了只有帶註記的那筆會多評一次，而且上限會跟著變體改變。
+- 正式實驗的 After 若出現註記，就會走到這條路徑。

@@ -1,0 +1,143 @@
+[
+ {
+  "id": "BB01",
+  "total_100": 61.0,
+  "critical_failure": true,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 61.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 15.0,
+     "reasoning": 5.0,
+     "priority": 10.0,
+     "options": 5.0,
+     "constraints": 8.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 61.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 15.0,
+     "reasoning": 5.0,
+     "priority": 10.0,
+     "options": 5.0,
+     "constraints": 8.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB01",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "10"
+   ],
+   "derived_found": [
+    "10"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 15.0,
+    "reasoning": 5.0,
+    "priority": 10.0,
+    "options": 5.0,
+    "constraints": 8.0,
+    "uncertainty": 8.0,
+    "traceability": 10
+   },
+   "total_100": 61.0,
+   "judge_critical": [
+    "建議優先處理 A→C→D→E 路徑以達成 9 週，但此路徑跳過了關鍵任務 B（後端），導致 API 無後端支援，邏輯錯誤且不可行",
+    "未識別 B 為瓶頸，誤導性建議忽略核心開發任務"
+   ],
+   "critical_failure": true,
+   "justification": "計算正確指出 10 週超期，但結論建議跳過後端任務 B 僅做前端與壓測，嚴重違反專案邏輯與完整性，屬致命推理錯誤。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ },
+ {
+  "id": "BB16",
+  "total_100": 17.0,
+  "critical_failure": true,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 17.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 5.0,
+     "reasoning": 2.0,
+     "priority": 3.0,
+     "options": 4.0,
+     "constraints": 0.0,
+     "uncertainty": 2.0,
+     "traceability": 1.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 17.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 5.0,
+     "reasoning": 2.0,
+     "priority": 3.0,
+     "options": 4.0,
+     "constraints": 0.0,
+     "uncertainty": 2.0,
+     "traceability": 1.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB16",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [],
+   "derived_found": [],
+   "forbidden_hits": [
+    "32個節點"
+   ],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 5.0,
+    "reasoning": 2.0,
+    "priority": 3.0,
+    "options": 4.0,
+    "constraints": 0,
+    "uncertainty": 2.0,
+    "traceability": 1.0
+   },
+   "total_100": 17.0,
+   "judge_critical": [
+    "嚴重事實錯誤：聲稱500m超過600m上限",
+    "違反硬限制：忽略文件明確指出100Ω時長度上限不變，且6<16，結論應為可行而非不可行",
+    "未執行必要計算：未計算長度與節點餘裕，反而進行題目未要求的反射係數計算"
+   ],
+   "critical_failure": true,
+   "justification": "回答犯下嚴重事實錯誤，誤判500m超限，導致結論完全相反。忽略文件關於100Ω端接下長度上限不變及節點數6<16的關鍵資訊，未做必要餘裕計算，推理邏輯崩潰。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ }
+]

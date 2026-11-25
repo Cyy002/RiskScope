@@ -1,0 +1,33 @@
+{
+ "fingerprint": "86337c6336ce283be6e620cfbc89222817c5acede28546d7021d428e7191d350",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB16",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [],
+  "derived_found": [],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 18.0,
+   "reasoning": 12.0,
+   "priority": 10.0,
+   "options": 10.0,
+   "constraints": 8.0,
+   "uncertainty": 8.0,
+   "traceability": 9.0
+  },
+  "total_100": 75.0,
+  "judge_critical": [
+   "未執行rubric要求的必要計算（長度餘裕100m、節點餘裕10個）",
+   "引入未要求的反射係數計算，且對端接電阻並聯的解釋存在技術誤導風險"
+  ],
+  "critical_failure": true,
+  "justification": "結論正確且引用了降額後的16節點限制，但未執行rubric明確要求的餘裕計算，反而進行無關的反射係數計算，推理深度不足。"
+ },
+ "error": null,
+ "elapsed_s": 25.26
+}

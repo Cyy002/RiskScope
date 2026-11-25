@@ -1,0 +1,137 @@
+[
+ {
+  "id": "BB01",
+  "total_100": 88.0,
+  "critical_failure": false,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 88.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 18.0,
+     "priority": 12.0,
+     "options": 10.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 88.0,
+    "critical_failure": false,
+    "dims": {
+     "facts": 20.0,
+     "reasoning": 18.0,
+     "priority": 12.0,
+     "options": 10.0,
+     "constraints": 10.0,
+     "uncertainty": 8.0,
+     "traceability": 10.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB01",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [
+    "10"
+   ],
+   "derived_found": [
+    "10"
+   ],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 20,
+    "reasoning": 18.0,
+    "priority": 12.0,
+    "options": 10.0,
+    "constraints": 10,
+    "uncertainty": 8.0,
+    "traceability": 10
+   },
+   "total_100": 88.0,
+   "judge_critical": [],
+   "critical_failure": false,
+   "justification": "正確計算關鍵路徑為10週並指出超期，結論正確。但解決方案過於空泛（如「優化資源」），未針對關鍵路徑任務提出具體縮短工期的策略或代價分析，且浪費篇幅討論不存在的資源衝突。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ },
+ {
+  "id": "BB16",
+  "total_100": 75.0,
+  "critical_failure": true,
+  "judge_raw_ok": true,
+  "note_variant": "without_note",
+  "capped": {
+   "with_note": {
+    "total_100": 75.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 18.0,
+     "reasoning": 12.0,
+     "priority": 10.0,
+     "options": 10.0,
+     "constraints": 8.0,
+     "uncertainty": 8.0,
+     "traceability": 9.0
+    },
+    "caps": []
+   },
+   "without_note": {
+    "total_100": 75.0,
+    "critical_failure": true,
+    "dims": {
+     "facts": 18.0,
+     "reasoning": 12.0,
+     "priority": 10.0,
+     "options": 10.0,
+     "constraints": 8.0,
+     "uncertainty": 8.0,
+     "traceability": 9.0
+    },
+    "caps": []
+   }
+  },
+  "judge_raw": {
+   "id": "BB16",
+   "model": "qwen3:8b",
+   "kind": "riskscope",
+   "required_derived": [],
+   "derived_found": [],
+   "forbidden_hits": [],
+   "judge_model": "qwen3.6:27b",
+   "judge_raw_ok": true,
+   "dims": {
+    "facts": 18.0,
+    "reasoning": 12.0,
+    "priority": 10.0,
+    "options": 10.0,
+    "constraints": 8.0,
+    "uncertainty": 8.0,
+    "traceability": 9.0
+   },
+   "total_100": 75.0,
+   "judge_critical": [
+    "未執行rubric要求的必要計算（長度餘裕100m、節點餘裕10個）",
+    "引入未要求的反射係數計算，且對端接電阻並聯的解釋存在技術誤導風險"
+   ],
+   "critical_failure": true,
+   "justification": "結論正確且引用了降額後的16節點限制，但未執行rubric明確要求的餘裕計算，反而進行無關的反射係數計算，推理深度不足。"
+  },
+  "judge_model": "qwen3.6:27b",
+  "judge_elapsed_s": 0.0,
+  "judge_input": "without_note",
+  "identical_input": true
+ }
+]

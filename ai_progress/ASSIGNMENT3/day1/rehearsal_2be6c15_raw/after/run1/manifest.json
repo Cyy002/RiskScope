@@ -1,0 +1,46 @@
+{
+ "arm": "after",
+ "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+ "flag": "on",
+ "llm": true,
+ "model": "qwen3:8b",
+ "ollama_url": "http://127.0.0.1:11434",
+ "tool": "run_a3",
+ "run": 1,
+ "python": "3.12.15",
+ "python_executable": "/Users/haochenglin/Documents/RiskScope_work/CrossDomainRiskAgent/.venv/bin/python",
+ "run_cases_py_sha256": "ebfcf8ff31b6ad286d338503e07b8d48116bfa917f7329d890e7e3bdcd1214a6",
+ "executions": [
+  {
+   "start": "2026-11-25T10:45:56+08:00",
+   "end": "2026-11-25T10:51:30+08:00",
+   "python": "3.12.15",
+   "ran": [
+    "BB01",
+    "BB16"
+   ],
+   "skipped": [],
+   "failed": []
+  }
+ ],
+ "cases": {
+  "BB01": {
+   "file": "BB01.json",
+   "sha256": "cd2ee617617bf2c9d9dc1d7e334a571d13e7bcf96fff6fb72825e976660b8b75",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 226.44,
+   "finished": "2026-11-25T10:49:42+08:00"
+  },
+  "BB16": {
+   "file": "BB16.json",
+   "sha256": "5e7293416e7088ba1b762e39656f010ce7bff1f0c83eb51b80042e679eecbba5",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 107.28,
+   "finished": "2026-11-25T10:51:30+08:00"
+  }
+ }
+}

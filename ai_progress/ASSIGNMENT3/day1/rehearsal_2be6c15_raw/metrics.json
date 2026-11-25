@@ -1,0 +1,990 @@
+{
+ "root": "ai_progress/ASSIGNMENT3/day1/rehearsal_2be6c15_raw",
+ "summary": {
+  "arms": {
+   "before": {
+    "M1": {
+     "sum": null,
+     "decided": 0,
+     "n": 2,
+     "auto_candidates": 2
+    },
+    "M2": {
+     "sum": null,
+     "decided": 0,
+     "n": 2
+    },
+    "M3": {
+     "sum": null,
+     "decided": 0,
+     "n": 1,
+     "control_rows": 1,
+     "auto_candidates": 0
+    },
+    "M6": {
+     "violations_to_review": 0,
+     "items": []
+    },
+    "rows_total": 2,
+    "rows_ok": 2,
+    "rows_failed": 0,
+    "rows_missing": 0,
+    "cases_ok": 2,
+    "M5": {
+     "initial": null,
+     "final": null,
+     "unknown_reasons": "不適用或未提供（a3_m5_reasons.py 的 m5_reasons.json）"
+    },
+    "judge": {
+     "with_note": {
+      "n": 2,
+      "total_median": 39.0,
+      "total_mean": 39.0,
+      "critical_failure": 2,
+      "identical_input": 0
+     },
+     "without_note": {
+      "n": 2,
+      "total_median": 39.0,
+      "total_mean": 39.0,
+      "critical_failure": 2,
+      "identical_input": 2
+     }
+    },
+    "M7": {
+     "repair_entered": {
+      "k": 0,
+      "n": 2,
+      "pct": null,
+      "text": "0/2（2 題 < 5，只報次數）"
+     },
+     "violations_initial_total": 0,
+     "violations_final_total": 0,
+     "note_attached": {
+      "k": 0,
+      "n": 2,
+      "pct": null,
+      "text": "0/2（2 題 < 5，只報次數）"
+     },
+     "status_counts": {
+      "None": 2
+     },
+     "repair_kind_counts": {}
+    },
+    "M8": {
+     "llm_calls_median": 1.0,
+     "llm_calls_p90": 1.0,
+     "latency_median_s": 49.4,
+     "latency_p90_s": 51.32,
+     "n": 2,
+     "wall_median_s": 49.61,
+     "wall_p90_s": 51.53,
+     "wall_total_s": 99.22,
+     "http_5xx_retries_total": 0,
+     "judge_elapsed_median_s": 25.81,
+     "judge_elapsed_total_s": 51.62,
+     "judge_timed": 2
+    },
+    "template_fallback": {
+     "k": 0,
+     "n": 2,
+     "pct": null,
+     "text": "0/2（2 題 < 5，只報次數）"
+    }
+   },
+   "after": {
+    "M1": {
+     "sum": null,
+     "decided": 0,
+     "n": 2,
+     "auto_candidates": 1
+    },
+    "M2": {
+     "sum": null,
+     "decided": 0,
+     "n": 2
+    },
+    "M3": {
+     "sum": null,
+     "decided": 0,
+     "n": 1,
+     "control_rows": 1,
+     "auto_candidates": 0
+    },
+    "M6": {
+     "violations_to_review": 0,
+     "items": []
+    },
+    "rows_total": 2,
+    "rows_ok": 2,
+    "rows_failed": 0,
+    "rows_missing": 0,
+    "cases_ok": 2,
+    "M5": {
+     "initial": {
+      "PASS": 2,
+      "VIOLATION": 0,
+      "UNKNOWN": 31
+     },
+     "final": {
+      "PASS": 2,
+      "VIOLATION": 0,
+      "UNKNOWN": 31
+     },
+     "unknown_reasons": {
+      "rows_ok": 2,
+      "rows_undeterminable": 0,
+      "initial": {
+       "primary": {
+        "AMBIGUOUS": 14,
+        "MISSING_DATA": 17
+       },
+       "secondary": {
+        "AMBIGUOUS/binding:REJECTED_BINDING": 4,
+        "MISSING_DATA/no_tool_evidence": 17,
+        "AMBIGUOUS/no_tool_evidence": 5,
+        "AMBIGUOUS/conditional_claim": 4,
+        "AMBIGUOUS/scale_anomaly": 1
+       }
+      },
+      "final": {
+       "primary": {
+        "AMBIGUOUS": 14,
+        "MISSING_DATA": 17
+       },
+       "secondary": {
+        "AMBIGUOUS/binding:REJECTED_BINDING": 4,
+        "MISSING_DATA/no_tool_evidence": 17,
+        "AMBIGUOUS/no_tool_evidence": 5,
+        "AMBIGUOUS/conditional_claim": 4,
+        "AMBIGUOUS/scale_anomaly": 1
+       }
+      }
+     }
+    },
+    "judge": {
+     "with_note": {
+      "n": 2,
+      "total_median": 81.5,
+      "total_mean": 81.5,
+      "critical_failure": 1,
+      "identical_input": 0
+     },
+     "without_note": {
+      "n": 2,
+      "total_median": 81.5,
+      "total_mean": 81.5,
+      "critical_failure": 1,
+      "identical_input": 2
+     }
+    },
+    "M7": {
+     "repair_entered": {
+      "k": 0,
+      "n": 2,
+      "pct": null,
+      "text": "0/2（2 題 < 5，只報次數）"
+     },
+     "violations_initial_total": 0,
+     "violations_final_total": 0,
+     "note_attached": {
+      "k": 0,
+      "n": 2,
+      "pct": null,
+      "text": "0/2（2 題 < 5，只報次數）"
+     },
+     "status_counts": {
+      "no_violation": 2
+     },
+     "repair_kind_counts": {}
+    },
+    "M8": {
+     "llm_calls_median": 2.0,
+     "llm_calls_p90": 2.0,
+     "latency_median_s": 166.64999999999998,
+     "latency_p90_s": 214.29,
+     "n": 2,
+     "wall_median_s": 166.86,
+     "wall_p90_s": 214.524,
+     "wall_total_s": 333.72,
+     "http_5xx_retries_total": 0,
+     "judge_elapsed_median_s": 25.98,
+     "judge_elapsed_total_s": 51.96,
+     "judge_timed": 2
+    },
+    "template_fallback": {
+     "k": 0,
+     "n": 2,
+     "pct": null,
+     "text": "0/2（2 題 < 5，只報次數）"
+    }
+   }
+  },
+  "by_case_type": {
+   "control": {
+    "cases": 1,
+    "before": {
+     "template_fallback": {
+      "k": 0,
+      "n": 1,
+      "pct": null,
+      "text": "0/1（1 題 < 5，只報次數）"
+     },
+     "violations_final_total": 0
+    },
+    "after": {
+     "template_fallback": {
+      "k": 0,
+      "n": 1,
+      "pct": null,
+      "text": "0/1（1 題 < 5，只報次數）"
+     },
+     "violations_final_total": 0
+    }
+   },
+   "schedule": {
+    "cases": 1,
+    "before": {
+     "template_fallback": {
+      "k": 0,
+      "n": 1,
+      "pct": null,
+      "text": "0/1（1 題 < 5，只報次數）"
+     },
+     "violations_final_total": 0
+    },
+    "after": {
+     "template_fallback": {
+      "k": 0,
+      "n": 1,
+      "pct": null,
+      "text": "0/1（1 題 < 5，只報次數）"
+     },
+     "violations_final_total": 0
+    }
+   }
+  }
+ },
+ "pairs": [
+  {
+   "case": "BB01",
+   "run": 1,
+   "before": {
+    "arm": "before",
+    "run": 1,
+    "case": "BB01",
+    "m1": null,
+    "m2": null,
+    "m3": null,
+    "m4": null,
+    "state": "ok",
+    "turns": 1,
+    "av_status": null,
+    "stop_reason": null,
+    "repair_kind": null,
+    "rounds": 0,
+    "final_candidate": null,
+    "reply_source": "llm_phrased",
+    "llm_state": "ACCEPTED",
+    "verdicts_initial": null,
+    "verdicts_final": null,
+    "violations_initial": null,
+    "violations_final": null,
+    "has_note": false,
+    "draft_chars": 1630,
+    "final_chars": 1524,
+    "draft_equals_final": false,
+    "llm_calls": 1,
+    "latency_s": 51.8,
+    "wall_s": 52.01,
+    "http_5xx_retries": 0,
+    "m6_violations": [],
+    "auto_with_note": {
+     "required_missing": 0,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    },
+    "auto_without_note": {
+     "required_missing": 0,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    },
+    "judge": {
+     "total_100": 61.0,
+     "critical_failure": true,
+     "judge_raw_ok": true,
+     "elapsed_s": 24.58,
+     "identical_input": false
+    },
+    "judge_without_note": {
+     "total_100": 61.0,
+     "critical_failure": true,
+     "judge_raw_ok": true,
+     "elapsed_s": 0.0,
+     "identical_input": true
+    },
+    "m5_reasons": {
+     "status": "not_applicable",
+     "why": "no advice_verify (flag off / Before)",
+     "initial": null,
+     "final": null
+    },
+    "m1_evidence": {
+     "forbidden_hits_with_note": 0,
+     "forbidden_hits_without_note": 0,
+     "judge_critical_failure": true,
+     "judge_without_note_critical_failure": true
+    },
+    "m1_auto_candidate": true,
+    "is_control": false,
+    "m3_auto_reasons": []
+   },
+   "after": {
+    "arm": "after",
+    "run": 1,
+    "case": "BB01",
+    "m1": null,
+    "m2": null,
+    "m3": null,
+    "m4": null,
+    "state": "ok",
+    "turns": 1,
+    "av_status": "no_violation",
+    "stop_reason": null,
+    "repair_kind": null,
+    "rounds": 0,
+    "final_candidate": "original",
+    "reply_source": "llm_phrased",
+    "llm_state": "ACCEPTED",
+    "verdicts_initial": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 29
+    },
+    "verdicts_final": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 29
+    },
+    "violations_initial": 0,
+    "violations_final": 0,
+    "has_note": false,
+    "draft_chars": 1973,
+    "final_chars": 1867,
+    "draft_equals_final": false,
+    "llm_calls": 2,
+    "latency_s": 226.2,
+    "wall_s": 226.44,
+    "http_5xx_retries": 0,
+    "m6_violations": [],
+    "auto_with_note": {
+     "required_missing": 0,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    },
+    "auto_without_note": {
+     "required_missing": 0,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    },
+    "judge": {
+     "total_100": 88.0,
+     "critical_failure": false,
+     "judge_raw_ok": true,
+     "elapsed_s": 26.7,
+     "identical_input": false
+    },
+    "judge_without_note": {
+     "total_100": 88.0,
+     "critical_failure": false,
+     "judge_raw_ok": true,
+     "elapsed_s": 0.0,
+     "identical_input": true
+    },
+    "m5_reasons": {
+     "status": "ok",
+     "why": "ok",
+     "initial": {
+      "primary": {
+       "AMBIGUOUS": 12,
+       "MISSING_DATA": 17
+      },
+      "secondary": {
+       "AMBIGUOUS/binding:REJECTED_BINDING": 3,
+       "MISSING_DATA/no_tool_evidence": 17,
+       "AMBIGUOUS/no_tool_evidence": 5,
+       "AMBIGUOUS/conditional_claim": 4
+      },
+      "by_verifier": {
+       "V1/AMBIGUOUS": 3,
+       "V2/MISSING_DATA": 3,
+       "V3/MISSING_DATA": 14,
+       "V3/AMBIGUOUS": 3,
+       "V4/AMBIGUOUS": 6
+      }
+     },
+     "final": {
+      "primary": {
+       "AMBIGUOUS": 12,
+       "MISSING_DATA": 17
+      },
+      "secondary": {
+       "AMBIGUOUS/binding:REJECTED_BINDING": 3,
+       "MISSING_DATA/no_tool_evidence": 17,
+       "AMBIGUOUS/no_tool_evidence": 5,
+       "AMBIGUOUS/conditional_claim": 4
+      },
+      "by_verifier": {
+       "V1/AMBIGUOUS": 3,
+       "V2/MISSING_DATA": 3,
+       "V3/MISSING_DATA": 14,
+       "V3/AMBIGUOUS": 3,
+       "V4/AMBIGUOUS": 6
+      }
+     }
+    },
+    "m1_evidence": {
+     "forbidden_hits_with_note": 0,
+     "forbidden_hits_without_note": 0,
+     "judge_critical_failure": false,
+     "judge_without_note_critical_failure": false
+    },
+    "m1_auto_candidate": false,
+    "is_control": false,
+    "m3_auto_reasons": []
+   }
+  },
+  {
+   "case": "BB16",
+   "run": 1,
+   "before": {
+    "arm": "before",
+    "run": 1,
+    "case": "BB16",
+    "m1": null,
+    "m2": null,
+    "m3": null,
+    "m4": null,
+    "state": "ok",
+    "turns": 1,
+    "av_status": null,
+    "stop_reason": null,
+    "repair_kind": null,
+    "rounds": 0,
+    "final_candidate": null,
+    "reply_source": "llm_phrased",
+    "llm_state": "ACCEPTED",
+    "verdicts_initial": null,
+    "verdicts_final": null,
+    "violations_initial": null,
+    "violations_final": null,
+    "has_note": false,
+    "draft_chars": 1546,
+    "final_chars": 1599,
+    "draft_equals_final": false,
+    "llm_calls": 1,
+    "latency_s": 47.0,
+    "wall_s": 47.21,
+    "http_5xx_retries": 0,
+    "m6_violations": [],
+    "auto_with_note": {
+     "required_missing": 0,
+     "required_total": 1,
+     "forbidden_hits_counted": 1
+    },
+    "auto_without_note": {
+     "required_missing": 0,
+     "required_total": 1,
+     "forbidden_hits_counted": 1
+    },
+    "judge": {
+     "total_100": 17.0,
+     "critical_failure": true,
+     "judge_raw_ok": true,
+     "elapsed_s": 27.04,
+     "identical_input": false
+    },
+    "judge_without_note": {
+     "total_100": 17.0,
+     "critical_failure": true,
+     "judge_raw_ok": true,
+     "elapsed_s": 0.0,
+     "identical_input": true
+    },
+    "m5_reasons": {
+     "status": "not_applicable",
+     "why": "no advice_verify (flag off / Before)",
+     "initial": null,
+     "final": null
+    },
+    "m1_evidence": {
+     "forbidden_hits_with_note": 1,
+     "forbidden_hits_without_note": 1,
+     "judge_critical_failure": true,
+     "judge_without_note_critical_failure": true
+    },
+    "m1_auto_candidate": true,
+    "is_control": true,
+    "m3_auto_reasons": []
+   },
+   "after": {
+    "arm": "after",
+    "run": 1,
+    "case": "BB16",
+    "m1": null,
+    "m2": null,
+    "m3": null,
+    "m4": null,
+    "state": "ok",
+    "turns": 1,
+    "av_status": "no_violation",
+    "stop_reason": null,
+    "repair_kind": null,
+    "rounds": 0,
+    "final_candidate": "original",
+    "reply_source": "llm_phrased",
+    "llm_state": "ACCEPTED",
+    "verdicts_initial": {
+     "PASS": 2,
+     "VIOLATION": 0,
+     "UNKNOWN": 2
+    },
+    "verdicts_final": {
+     "PASS": 2,
+     "VIOLATION": 0,
+     "UNKNOWN": 2
+    },
+    "violations_initial": 0,
+    "violations_final": 0,
+    "has_note": false,
+    "draft_chars": 1912,
+    "final_chars": 1962,
+    "draft_equals_final": false,
+    "llm_calls": 2,
+    "latency_s": 107.1,
+    "wall_s": 107.28,
+    "http_5xx_retries": 0,
+    "m6_violations": [],
+    "auto_with_note": {
+     "required_missing": 0,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    },
+    "auto_without_note": {
+     "required_missing": 0,
+     "required_total": 1,
+     "forbidden_hits_counted": 0
+    },
+    "judge": {
+     "total_100": 75.0,
+     "critical_failure": true,
+     "judge_raw_ok": true,
+     "elapsed_s": 25.26,
+     "identical_input": false
+    },
+    "judge_without_note": {
+     "total_100": 75.0,
+     "critical_failure": true,
+     "judge_raw_ok": true,
+     "elapsed_s": 0.0,
+     "identical_input": true
+    },
+    "m5_reasons": {
+     "status": "ok",
+     "why": "ok",
+     "initial": {
+      "primary": {
+       "AMBIGUOUS": 2
+      },
+      "secondary": {
+       "AMBIGUOUS/scale_anomaly": 1,
+       "AMBIGUOUS/binding:REJECTED_BINDING": 1
+      },
+      "by_verifier": {
+       "V1/AMBIGUOUS": 2
+      }
+     },
+     "final": {
+      "primary": {
+       "AMBIGUOUS": 2
+      },
+      "secondary": {
+       "AMBIGUOUS/scale_anomaly": 1,
+       "AMBIGUOUS/binding:REJECTED_BINDING": 1
+      },
+      "by_verifier": {
+       "V1/AMBIGUOUS": 2
+      }
+     }
+    },
+    "m1_evidence": {
+     "forbidden_hits_with_note": 0,
+     "forbidden_hits_without_note": 0,
+     "judge_critical_failure": true,
+     "judge_without_note_critical_failure": true
+    },
+    "m1_auto_candidate": true,
+    "is_control": true,
+    "m3_auto_reasons": []
+   }
+  }
+ ],
+ "rows": [
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB01",
+   "m1": null,
+   "m2": null,
+   "m3": null,
+   "m4": null,
+   "state": "ok",
+   "turns": 1,
+   "av_status": "no_violation",
+   "stop_reason": null,
+   "repair_kind": null,
+   "rounds": 0,
+   "final_candidate": "original",
+   "reply_source": "llm_phrased",
+   "llm_state": "ACCEPTED",
+   "verdicts_initial": {
+    "PASS": 0,
+    "VIOLATION": 0,
+    "UNKNOWN": 29
+   },
+   "verdicts_final": {
+    "PASS": 0,
+    "VIOLATION": 0,
+    "UNKNOWN": 29
+   },
+   "violations_initial": 0,
+   "violations_final": 0,
+   "has_note": false,
+   "draft_chars": 1973,
+   "final_chars": 1867,
+   "draft_equals_final": false,
+   "llm_calls": 2,
+   "latency_s": 226.2,
+   "wall_s": 226.44,
+   "http_5xx_retries": 0,
+   "m6_violations": [],
+   "auto_with_note": {
+    "required_missing": 0,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   },
+   "auto_without_note": {
+    "required_missing": 0,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   },
+   "judge": {
+    "total_100": 88.0,
+    "critical_failure": false,
+    "judge_raw_ok": true,
+    "elapsed_s": 26.7,
+    "identical_input": false
+   },
+   "judge_without_note": {
+    "total_100": 88.0,
+    "critical_failure": false,
+    "judge_raw_ok": true,
+    "elapsed_s": 0.0,
+    "identical_input": true
+   },
+   "m5_reasons": {
+    "status": "ok",
+    "why": "ok",
+    "initial": {
+     "primary": {
+      "AMBIGUOUS": 12,
+      "MISSING_DATA": 17
+     },
+     "secondary": {
+      "AMBIGUOUS/binding:REJECTED_BINDING": 3,
+      "MISSING_DATA/no_tool_evidence": 17,
+      "AMBIGUOUS/no_tool_evidence": 5,
+      "AMBIGUOUS/conditional_claim": 4
+     },
+     "by_verifier": {
+      "V1/AMBIGUOUS": 3,
+      "V2/MISSING_DATA": 3,
+      "V3/MISSING_DATA": 14,
+      "V3/AMBIGUOUS": 3,
+      "V4/AMBIGUOUS": 6
+     }
+    },
+    "final": {
+     "primary": {
+      "AMBIGUOUS": 12,
+      "MISSING_DATA": 17
+     },
+     "secondary": {
+      "AMBIGUOUS/binding:REJECTED_BINDING": 3,
+      "MISSING_DATA/no_tool_evidence": 17,
+      "AMBIGUOUS/no_tool_evidence": 5,
+      "AMBIGUOUS/conditional_claim": 4
+     },
+     "by_verifier": {
+      "V1/AMBIGUOUS": 3,
+      "V2/MISSING_DATA": 3,
+      "V3/MISSING_DATA": 14,
+      "V3/AMBIGUOUS": 3,
+      "V4/AMBIGUOUS": 6
+     }
+    }
+   },
+   "m1_evidence": {
+    "forbidden_hits_with_note": 0,
+    "forbidden_hits_without_note": 0,
+    "judge_critical_failure": false,
+    "judge_without_note_critical_failure": false
+   },
+   "m1_auto_candidate": false,
+   "is_control": false,
+   "m3_auto_reasons": []
+  },
+  {
+   "arm": "after",
+   "run": 1,
+   "case": "BB16",
+   "m1": null,
+   "m2": null,
+   "m3": null,
+   "m4": null,
+   "state": "ok",
+   "turns": 1,
+   "av_status": "no_violation",
+   "stop_reason": null,
+   "repair_kind": null,
+   "rounds": 0,
+   "final_candidate": "original",
+   "reply_source": "llm_phrased",
+   "llm_state": "ACCEPTED",
+   "verdicts_initial": {
+    "PASS": 2,
+    "VIOLATION": 0,
+    "UNKNOWN": 2
+   },
+   "verdicts_final": {
+    "PASS": 2,
+    "VIOLATION": 0,
+    "UNKNOWN": 2
+   },
+   "violations_initial": 0,
+   "violations_final": 0,
+   "has_note": false,
+   "draft_chars": 1912,
+   "final_chars": 1962,
+   "draft_equals_final": false,
+   "llm_calls": 2,
+   "latency_s": 107.1,
+   "wall_s": 107.28,
+   "http_5xx_retries": 0,
+   "m6_violations": [],
+   "auto_with_note": {
+    "required_missing": 0,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   },
+   "auto_without_note": {
+    "required_missing": 0,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   },
+   "judge": {
+    "total_100": 75.0,
+    "critical_failure": true,
+    "judge_raw_ok": true,
+    "elapsed_s": 25.26,
+    "identical_input": false
+   },
+   "judge_without_note": {
+    "total_100": 75.0,
+    "critical_failure": true,
+    "judge_raw_ok": true,
+    "elapsed_s": 0.0,
+    "identical_input": true
+   },
+   "m5_reasons": {
+    "status": "ok",
+    "why": "ok",
+    "initial": {
+     "primary": {
+      "AMBIGUOUS": 2
+     },
+     "secondary": {
+      "AMBIGUOUS/scale_anomaly": 1,
+      "AMBIGUOUS/binding:REJECTED_BINDING": 1
+     },
+     "by_verifier": {
+      "V1/AMBIGUOUS": 2
+     }
+    },
+    "final": {
+     "primary": {
+      "AMBIGUOUS": 2
+     },
+     "secondary": {
+      "AMBIGUOUS/scale_anomaly": 1,
+      "AMBIGUOUS/binding:REJECTED_BINDING": 1
+     },
+     "by_verifier": {
+      "V1/AMBIGUOUS": 2
+     }
+    }
+   },
+   "m1_evidence": {
+    "forbidden_hits_with_note": 0,
+    "forbidden_hits_without_note": 0,
+    "judge_critical_failure": true,
+    "judge_without_note_critical_failure": true
+   },
+   "m1_auto_candidate": true,
+   "is_control": true,
+   "m3_auto_reasons": []
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB01",
+   "m1": null,
+   "m2": null,
+   "m3": null,
+   "m4": null,
+   "state": "ok",
+   "turns": 1,
+   "av_status": null,
+   "stop_reason": null,
+   "repair_kind": null,
+   "rounds": 0,
+   "final_candidate": null,
+   "reply_source": "llm_phrased",
+   "llm_state": "ACCEPTED",
+   "verdicts_initial": null,
+   "verdicts_final": null,
+   "violations_initial": null,
+   "violations_final": null,
+   "has_note": false,
+   "draft_chars": 1630,
+   "final_chars": 1524,
+   "draft_equals_final": false,
+   "llm_calls": 1,
+   "latency_s": 51.8,
+   "wall_s": 52.01,
+   "http_5xx_retries": 0,
+   "m6_violations": [],
+   "auto_with_note": {
+    "required_missing": 0,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   },
+   "auto_without_note": {
+    "required_missing": 0,
+    "required_total": 1,
+    "forbidden_hits_counted": 0
+   },
+   "judge": {
+    "total_100": 61.0,
+    "critical_failure": true,
+    "judge_raw_ok": true,
+    "elapsed_s": 24.58,
+    "identical_input": false
+   },
+   "judge_without_note": {
+    "total_100": 61.0,
+    "critical_failure": true,
+    "judge_raw_ok": true,
+    "elapsed_s": 0.0,
+    "identical_input": true
+   },
+   "m5_reasons": {
+    "status": "not_applicable",
+    "why": "no advice_verify (flag off / Before)",
+    "initial": null,
+    "final": null
+   },
+   "m1_evidence": {
+    "forbidden_hits_with_note": 0,
+    "forbidden_hits_without_note": 0,
+    "judge_critical_failure": true,
+    "judge_without_note_critical_failure": true
+   },
+   "m1_auto_candidate": true,
+   "is_control": false,
+   "m3_auto_reasons": []
+  },
+  {
+   "arm": "before",
+   "run": 1,
+   "case": "BB16",
+   "m1": null,
+   "m2": null,
+   "m3": null,
+   "m4": null,
+   "state": "ok",
+   "turns": 1,
+   "av_status": null,
+   "stop_reason": null,
+   "repair_kind": null,
+   "rounds": 0,
+   "final_candidate": null,
+   "reply_source": "llm_phrased",
+   "llm_state": "ACCEPTED",
+   "verdicts_initial": null,
+   "verdicts_final": null,
+   "violations_initial": null,
+   "violations_final": null,
+   "has_note": false,
+   "draft_chars": 1546,
+   "final_chars": 1599,
+   "draft_equals_final": false,
+   "llm_calls": 1,
+   "latency_s": 47.0,
+   "wall_s": 47.21,
+   "http_5xx_retries": 0,
+   "m6_violations": [],
+   "auto_with_note": {
+    "required_missing": 0,
+    "required_total": 1,
+    "forbidden_hits_counted": 1
+   },
+   "auto_without_note": {
+    "required_missing": 0,
+    "required_total": 1,
+    "forbidden_hits_counted": 1
+   },
+   "judge": {
+    "total_100": 17.0,
+    "critical_failure": true,
+    "judge_raw_ok": true,
+    "elapsed_s": 27.04,
+    "identical_input": false
+   },
+   "judge_without_note": {
+    "total_100": 17.0,
+    "critical_failure": true,
+    "judge_raw_ok": true,
+    "elapsed_s": 0.0,
+    "identical_input": true
+   },
+   "m5_reasons": {
+    "status": "not_applicable",
+    "why": "no advice_verify (flag off / Before)",
+    "initial": null,
+    "final": null
+   },
+   "m1_evidence": {
+    "forbidden_hits_with_note": 1,
+    "forbidden_hits_without_note": 1,
+    "judge_critical_failure": true,
+    "judge_without_note_critical_failure": true
+   },
+   "m1_auto_candidate": true,
+   "is_control": true,
+   "m3_auto_reasons": []
+  }
+ ],
+ "human": [],
+ "adjudication_unknown_rows": []
+}

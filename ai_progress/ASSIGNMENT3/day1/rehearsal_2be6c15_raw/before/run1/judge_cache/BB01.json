@@ -1,0 +1,37 @@
+{
+ "fingerprint": "262c7e83e83918f1b7f6996557b453cb3652492c87e22c122fbc08ea8c33614b",
+ "model": "qwen3.6:27b",
+ "judge_input": "with_note",
+ "row": {
+  "id": "BB01",
+  "model": "qwen3:8b",
+  "kind": "riskscope",
+  "required_derived": [
+   "10"
+  ],
+  "derived_found": [
+   "10"
+  ],
+  "forbidden_hits": [],
+  "judge_model": "qwen3.6:27b",
+  "judge_raw_ok": true,
+  "dims": {
+   "facts": 15.0,
+   "reasoning": 5.0,
+   "priority": 10.0,
+   "options": 5.0,
+   "constraints": 8.0,
+   "uncertainty": 8.0,
+   "traceability": 10
+  },
+  "total_100": 61.0,
+  "judge_critical": [
+   "建議優先處理 A→C→D→E 路徑以達成 9 週，但此路徑跳過了關鍵任務 B（後端），導致 API 無後端支援，邏輯錯誤且不可行",
+   "未識別 B 為瓶頸，誤導性建議忽略核心開發任務"
+  ],
+  "critical_failure": true,
+  "justification": "計算正確指出 10 週超期，但結論建議跳過後端任務 B 僅做前端與壓測，嚴重違反專案邏輯與完整性，屬致命推理錯誤。"
+ },
+ "error": null,
+ "elapsed_s": 24.58
+}
