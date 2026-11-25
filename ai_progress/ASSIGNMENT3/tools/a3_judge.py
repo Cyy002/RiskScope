@@ -41,6 +41,13 @@ selects which layer-1 caps feed the top-level score. The cache fingerprint of
 without_note differs from with_note, and each has its own cache file (judge_cache/<id>.json vs
 <id>.without_note.json), so the two never reuse or overwrite each other's rows.
 
+Both variants (package 21; PREREG_AMENDMENT_1 ruling 3): --judge-input both judges
+with_note first (-> judge.json, caps from the with_note layer-1 result) and then
+without_note (-> judge_without_note.json, caps from the without_note result).
+When no turn's reply contains a note the two inputs are identical: the
+without_note row reuses the with_note judge row (no second model call) and is
+marked identical_input=True with judge_elapsed_s=0.
+
 Serialization: --llm-lock (default on when not --dry-run) holds the same
 /tmp/rs_ollama.lockdir as run_a3.py / ollama_queue.sh for the whole batch;
 cases run strictly one at a time.
@@ -190,7 +197,39 @@ def measured_elapsed(items, judge_input='with_note'):
     return [e for e in (cached_elapsed(it, judge_input) for it in items) if isinstance(e, (int, float))]
 
 
-def judge_batch(items, *, model, note_variant='with_note', judge_input='with_note', judge_one=default_judge_one, log=print):
+def has_note(result_path):
+    rec = json.loads(Path(result_path).read_text(encoding='utf-8'))
+    return any(isinstance(t, dict) and ac.NOTE_HEADER in (t.get('reply') or '') for t in rec.get('turns') or [])
+
+
+def judge_both(items, *, model, judge_one=default_judge_one, log=print):
+    """with_note -> judge.json, then without_note -> judge_without_note.json (identical inputs reused)."""
+    c1 = judge_batch(items, model=model, note_variant='with_note', judge_input='with_note', judge_one=judge_one, log=log)
+    with_rows = {(str(it[2]), it[3]): None for it in items}
+    for run_dir in {str(it[2]) for it in items}:
+        for row in json.loads((Path(run_dir) / 'judge.json').read_text(encoding='utf-8')):
+            with_rows[(run_dir, row['id'])] = row
+    noted = [it for it in items if has_note(it[4])]
+    c2 = judge_batch(noted, model=model, note_variant='without_note', judge_input='without_note', judge_one=judge_one,
+                     log=log, out_name=None)
+    by_run = {}
+    for arm, k, run_dir, cid, result_path, case_path in items:
+        if has_note(result_path):
+            row = c2['rows'][(str(run_dir), cid)]
+        else:
+            base = with_rows[(str(run_dir), cid)]
+            row = {**base, 'judge_input': 'without_note', 'identical_input': True, 'judge_elapsed_s': 0.0,
+                   'note_variant': 'without_note', 'total_100': base['capped']['without_note']['total_100'],
+                   'critical_failure': base['capped']['without_note']['critical_failure']}
+        by_run.setdefault(run_dir, []).append(row)
+    for run_dir, rows in by_run.items():
+        (Path(run_dir) / 'judge_without_note.json').write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding='utf-8')
+    return {'with_note': c1, 'without_note': {k: v for k, v in c2.items() if k != 'rows'},
+            'without_note_reused': len(items) - len(noted)}
+
+
+def judge_batch(items, *, model, note_variant='with_note', judge_input='with_note', judge_one=default_judge_one, log=print,
+                out_name='judge.json'):
     """Judges every item (resume: a cached row with the same fingerprint is reused), then
     (re)writes judge.json per run dir. Returns counts."""
     env = {k: v for k, v in os.environ.items() if k != 'PYTHONPATH'}
@@ -226,9 +265,12 @@ def judge_batch(items, *, model, note_variant='with_note', judge_input='with_not
             'id': cid, 'total_100': primary['total_100'], 'critical_failure': primary['critical_failure'],
             'judge_raw_ok': bool(row and row.get('judge_raw_ok')), 'note_variant': note_variant,
             'capped': capped, 'judge_raw': row, 'judge_model': model, 'judge_elapsed_s': elapsed,
-            'judge_input': judge_input})
+            'judge_input': judge_input, 'identical_input': False})
+    if out_name is None:        # judge_both(): rows returned to the caller instead of written
+        counts['rows'] = {(str(rd), row['id']): row for rd, rows in by_run.items() for row in rows}
+        return counts
     for run_dir, rows in by_run.items():
-        (Path(run_dir) / 'judge.json').write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding='utf-8')
+        (Path(run_dir) / out_name).write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding='utf-8')
     return counts
 
 
@@ -239,19 +281,23 @@ def main(argv=None):
     ap.add_argument('--model', default=os.environ.get('JUDGE_MODEL', DEFAULT_JUDGE_MODEL))
     ap.add_argument('--note-variant', choices=('with_note', 'without_note'), default='with_note',
                     help='judge.json 頂層分數採用哪一種第 1 層結果（兩種都會寫出；待使用者裁定）')
-    ap.add_argument('--judge-input', choices=('with_note', 'without_note'), default='with_note',
+    ap.add_argument('--judge-input', choices=('with_note', 'without_note', 'both'), default='with_note',
                     help='評審模型看到的回覆是否保留【系統驗證註記】（待使用者裁定；預設保留＝使用者所見）')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--est-seconds', type=float, default=DEFAULT_EST_SECONDS)
     ap.add_argument('--no-lock', action='store_true', help='不取模型鎖（只建議在測試時使用）')
     a = ap.parse_args(argv)
     items = plan(a.root, a.cases)
-    pending = [it for it in items if cached_row(it, a.model, a.judge_input) is None]
+    if a.judge_input == 'both':
+        pending = ([it for it in items if cached_row(it, a.model, 'with_note') is None]
+                   + [it for it in items if has_note(it[4]) and cached_row(it, a.model, 'without_note') is None])
+    else:
+        pending = [it for it in items if cached_row(it, a.model, a.judge_input) is None]
     if a.dry_run:
         print('arm\trun\tcase\tstatus')
         for it in items:
             print(f"{it[0]}\trun{it[1]}\t{it[3]}\t{'pending' if it in pending else 'cached'}")
-        measured = measured_elapsed(items, a.judge_input)
+        measured = measured_elapsed(items, 'with_note' if a.judge_input == 'both' else a.judge_input)
         per = statistics.median(measured) if measured else a.est_seconds
         basis = (f'已量測 {len(measured)} 次的中位數' if measured else '假設值，可用 --est-seconds 調整')
         print(f'# 評審模型：{a.model}；結果 {len(items)} 筆；需呼叫評審 {len(pending)} 次（其餘已有快取）')
@@ -261,9 +307,16 @@ def main(argv=None):
         raise SystemExit('需要設定 OLLAMA_URL')
 
     def run():
+        if a.judge_input == 'both':
+            return judge_both(items, model=a.model, log=lambda m: print(m, flush=True))
         return judge_batch(items, model=a.model, note_variant=a.note_variant, judge_input=a.judge_input,
                            log=lambda m: print(m, flush=True))
     counts = run() if a.no_lock else _locked(run)
+    if a.judge_input == 'both':
+        w, n = counts['with_note'], counts['without_note']
+        print(f"# 含註記：評審 {w['judged']}、快取 {w['cached']}、失敗 {w['failed']}；去註記：評審 {n['judged']}、快取 {n['cached']}、"
+              f"失敗 {n['failed']}、輸入相同沿用 {counts['without_note_reused']}")
+        return 1 if (w['failed'] or n['failed']) else 0
     print(f"# 評審 {counts['judged']}、快取 {counts['cached']}、失敗 {counts['failed']}")
     return 1 if counts['failed'] else 0
 

@@ -70,6 +70,15 @@ import run_a3  # noqa: E402
 FREE_FORM_MARKER = '你是資深的跨領域專案風險分析顧問'
 NOTE_HEADER = '【系統驗證註記】'
 MIN_CASES_FOR_PCT = 5
+#: PREREG_AMENDMENT_1 ruling 5: case_type supplement for the regression set (rubric.case_type wins).
+CASE_TYPES_SUPPLEMENT = TOOLS_DIR.parent / 'regression_case_types.json'
+
+
+def load_case_type_supplement(path=None):
+    p = Path(path) if path else CASE_TYPES_SUPPLEMENT
+    if not p.exists():
+        return {}
+    return dict(json.loads(p.read_text(encoding='utf-8')).get('case_types') or {})
 
 
 # --------------------------------------------------------------------------- small helpers
@@ -217,6 +226,39 @@ def load_adjudication(rows, path):
     return unknown
 
 
+def load_m5_reasons(rows, path):
+    """a3_m5_reasons.py output -> r['m5_reasons'] ({status, why, initial, final})."""
+    p = Path(path)
+    if not p.exists():
+        return False
+    index = {(r['arm'], r['run'], r['case']): r for r in rows}
+    for m in json.loads(p.read_text(encoding='utf-8')).get('rows', []):
+        r = index.get((m['arm'], m['run'], m['case']))
+        if r is not None:
+            r['m5_reasons'] = {k: m.get(k) for k in ('status', 'why', 'initial', 'final')}
+    return True
+
+
+def _m5_reason_summary(ok_rows):
+    applicable = [r for r in ok_rows if (r.get('m5_reasons') or {}).get('status') not in (None, 'not_applicable')]
+    if not applicable:
+        return '不適用或未提供（a3_m5_reasons.py 的 m5_reasons.json）'
+    out = {'rows_ok': 0, 'rows_undeterminable': 0}
+    for which in ('initial', 'final'):
+        out[which] = {'primary': {}, 'secondary': {}}
+    for r in applicable:
+        m = r['m5_reasons']
+        if m['status'] != 'ok':
+            out['rows_undeterminable'] += 1
+            continue
+        out['rows_ok'] += 1
+        for which in ('initial', 'final'):
+            for level in ('primary', 'secondary'):
+                for key, n in ((m.get(which) or {}).get(level) or {}).items():
+                    out[which][level][key] = out[which][level].get(key, 0) + n
+    return out
+
+
 def add_auto_evidence(rows, case_types):
     """M1 / M3 automatic evidence (never a decision)."""
     for r in rows:
@@ -224,12 +266,15 @@ def add_auto_evidence(rows, case_types):
             continue
         aw, an = r.get('auto_with_note') or {}, r.get('auto_without_note') or {}
         j = r.get('judge') or {}
+        jn = r.get('judge_without_note') or {}
         ev = {'forbidden_hits_with_note': aw.get('forbidden_hits_counted'),
               'forbidden_hits_without_note': an.get('forbidden_hits_counted'),
-              'judge_critical_failure': j.get('critical_failure')}
+              'judge_critical_failure': j.get('critical_failure'),
+              'judge_without_note_critical_failure': jn.get('critical_failure')}
         r['m1_evidence'] = ev
         r['m1_auto_candidate'] = bool((ev['forbidden_hits_with_note'] or 0) > 0
-                                      or (ev['forbidden_hits_without_note'] or 0) > 0 or ev['judge_critical_failure'])
+                                      or (ev['forbidden_hits_without_note'] or 0) > 0 or ev['judge_critical_failure']
+                                      or ev['judge_without_note_critical_failure'])
         r['is_control'] = case_types.get(r['case']) == 'control'
         reasons = []
         if r['is_control']:
@@ -276,14 +321,17 @@ def load_scoring_inputs(rows, root, auto_path=None, human_csv=None, human_key=No
                                         'required_total': len(v.get('required_numbers') or []),
                                         'forbidden_hits_counted': v.get('forbidden_hits_counted')}
     for (arm, k), d in scan_runs(root).items():
-        jf = d / 'judge.json'
-        if not jf.exists():
-            continue
-        for j in json.loads(jf.read_text(encoding='utf-8')):
-            r = index.get((arm, k, j.get('id')))
-            if r:
-                r['judge'] = {'total_100': j.get('total_100'), 'critical_failure': j.get('critical_failure'),
-                              'judge_raw_ok': j.get('judge_raw_ok'), 'elapsed_s': j.get('judge_elapsed_s')}
+        # PREREG_AMENDMENT_1 ruling 3: judge.json = with-note input, judge_without_note.json = note removed
+        for fname, key in (('judge.json', 'judge'), ('judge_without_note.json', 'judge_without_note')):
+            jf = d / fname
+            if not jf.exists():
+                continue
+            for j in json.loads(jf.read_text(encoding='utf-8')):
+                r = index.get((arm, k, j.get('id')))
+                if r:
+                    r[key] = {'total_100': j.get('total_100'), 'critical_failure': j.get('critical_failure'),
+                              'judge_raw_ok': j.get('judge_raw_ok'), 'elapsed_s': j.get('judge_elapsed_s'),
+                              'identical_input': bool(j.get('identical_input'))}
     human = []
     if human_csv and human_key:
         key = json.loads(Path(human_key).read_text(encoding='utf-8'))
@@ -314,7 +362,15 @@ def summarize(rows, case_types=None):
         lat = [r['latency_s'] for r in ok]
         calls = [r['llm_calls'] for r in ok]
         wall = [r['wall_s'] for r in ok if r.get('wall_s') is not None]
-        jel = [r['judge']['elapsed_s'] for r in ok if (r.get('judge') or {}).get('elapsed_s') is not None]
+        jel = [r[key]['elapsed_s'] for r in ok for key in ('judge', 'judge_without_note')
+               if (r.get(key) or {}).get('elapsed_s') is not None and not r[key].get('identical_input')]
+
+        def judge_summary(key):
+            js = [r[key] for r in ok if (r.get(key) or {}).get('judge_raw_ok')]
+            tot = [j['total_100'] for j in js if j.get('total_100') is not None]
+            return {'n': len(js), 'total_median': quantile(tot, 0.5), 'total_mean': round(sum(tot) / len(tot), 1) if tot else None,
+                    'critical_failure': sum(1 for j in js if j.get('critical_failure')),
+                    'identical_input': sum(1 for j in js if j.get('identical_input'))}
         control = [r for r in ok if r.get('is_control')]
         m6 = [dict(v, case=r['case'], run=r['run']) for r in ok for v in r.get('m6_violations') or []]
         m5i = _sum_counts(r['verdicts_initial'] for r in ok)
@@ -334,7 +390,8 @@ def summarize(rows, case_types=None):
             'rows_failed': sum(1 for r in ar if r['state'] == 'failed'),
             'rows_missing': sum(1 for r in ar if r['state'] == 'missing'),
             'cases_ok': n_cases,
-            'M5': {'initial': m5i, 'final': m5f, 'unknown_reasons': '不可得（advice_verify meta 未記錄 reason_code 計數）'},
+            'M5': {'initial': m5i, 'final': m5f, 'unknown_reasons': _m5_reason_summary(ok)},
+            'judge': {'with_note': judge_summary('judge'), 'without_note': judge_summary('judge_without_note')},
             'M7': {'repair_entered': ratio(len(repaired), len(ok), n_cases),
                    'violations_initial_total': sum(r['violations_initial'] or 0 for r in ok),
                    'violations_final_total': sum(r['violations_final'] or 0 for r in ok),
@@ -387,6 +444,13 @@ def _fmt(v):
     return str(v)
 
 
+def _judge_text(j):
+    if not j['n']:
+        return '—'
+    return (f"{j['n']} 筆，總分中位 {_fmt(j['total_median'])}／平均 {_fmt(j['total_mean'])}，critical_failure {j['critical_failure']}"
+            + (f"（其中 {j['identical_input']} 筆輸入與含註記相同，沿用）" if j['identical_input'] else ''))
+
+
 def to_markdown(result):
     L = ['# A3 指標（a3_metrics）', '', f'- 根目錄：`{result["root"]}`',
          f'- 百分比一律附分子／分母；題數 < {MIN_CASES_FOR_PCT} 的子集只報次數。',
@@ -400,6 +464,7 @@ def to_markdown(result):
               f"- M2：保留的合理方案合計 {_fmt(m2['sum'])}（已判定 {m2['decided']}/{m2['n']}）",
               f"- M3：控制題過度拒絕 {_fmt(m3['sum'])}（控制題列 {m3['control_rows']}，已判定 {m3['decided']}）；自動候選 {m3['auto_candidates']}",
               f"- M6：待逐筆檢查的 VIOLATION {s['M6']['violations_to_review']} 筆",
+              f"- 第 2 層評審（含註記）：{_judge_text(s['judge']['with_note'])}；（去註記）：{_judge_text(s['judge']['without_note'])}",
               f"- M5（round 0）：{s['M5']['initial']}；（定稿）：{s['M5']['final']}；UNKNOWN 細分：{s['M5']['unknown_reasons']}",
               f"- M7：進入修正 {s['M7']['repair_entered']['text']}；VIOLATION 初稿 {s['M7']['violations_initial_total']} → 定稿 {s['M7']['violations_final_total']}；"
               f"附註記 {s['M7']['note_attached']['text']}；status {s['M7']['status_counts']}；"
@@ -441,16 +506,29 @@ def to_markdown(result):
     return '\n'.join(L) + '\n'
 
 
-def compute(root, cases_arg=None, auto=None, human_csv=None, human_key=None, adjudication=None):
-    rows, ids, _runs, _m = collect_rows(root)
-    case_types = {}
+def resolve_case_types(ids, cases_arg=None, supplement=None):
+    """{case_id: case_type}: rubric.case_type first, else the regression supplement
+    (PREREG_AMENDMENT_1 ruling 5), else None."""
+    sup = supplement if supplement is not None else load_case_type_supplement()
+    case_types = {cid: None for cid in ids}
     if ids:
         try:
             for cid, p in run_a3.collect_cases(cases_arg, ','.join(ids)):
                 case_types[cid] = (run_a3.load_case(p).get('rubric') or {}).get('case_type')
         except SystemExit:
-            case_types = {}
+            pass
+    for cid in ids:
+        if not case_types.get(cid) and sup.get(cid):
+            case_types[cid] = sup[cid]
+    return case_types
+
+
+def compute(root, cases_arg=None, auto=None, human_csv=None, human_key=None, adjudication=None,
+            case_type_supplement=None, m5_path=None):
+    rows, ids, _runs, _m = collect_rows(root)
+    case_types = resolve_case_types(ids, cases_arg, case_type_supplement)
     human = load_scoring_inputs(rows, root, auto, human_csv, human_key)
+    load_m5_reasons(rows, m5_path or Path(root) / 'm5_reasons.json')
     add_auto_evidence(rows, case_types)
     unknown = load_adjudication(rows, adjudication) if adjudication else []
     return {'root': str(root), 'summary': summarize(rows, case_types), 'pairs': pairing_table(rows),
@@ -464,12 +542,15 @@ def main(argv=None):
     ap.add_argument('--auto', help='a3_auto_checks.py 的 JSON 輸出')
     ap.add_argument('--human', help='人工盲評 CSV：group,label,m4_score,m1_note,m2_note')
     ap.add_argument('--human-key', help='對照表 JSON：{group: {case, run, before_label}}')
+    ap.add_argument('--m5', help='a3_m5_reasons.py 的輸出（預設 <root>/m5_reasons.json）')
+    ap.add_argument('--case-types', help='case_type 補充表（預設 ai_progress/ASSIGNMENT3/regression_case_types.json）')
     ap.add_argument('--adjudication', help='人工判定 CSV：arm,run,case,m1,m2,m3,note')
     ap.add_argument('--adjudication-template', help='寫出人工判定 CSV 範本（判定欄留空，附自動證據）')
     ap.add_argument('--out-json', required=True)
     ap.add_argument('--out-md')
     a = ap.parse_args(argv)
-    result = compute(a.root, a.cases, a.auto, a.human, a.human_key, a.adjudication)
+    result = compute(a.root, a.cases, a.auto, a.human, a.human_key, a.adjudication,
+                     load_case_type_supplement(a.case_types) if a.case_types else None, a.m5)
     if a.adjudication_template:
         write_adjudication_template(result['rows'], a.adjudication_template)
     if result['adjudication_unknown_rows']:

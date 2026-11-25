@@ -1,0 +1,14 @@
+{
+ "meta": {"purpose": "PREREG_AMENDMENT_1 裁定 5：回歸組 rubric 的 case_type 補充表（只加欄位，不改題目／rubric 既有內容）",
+          "labelled_by": "claude-c", "date": "2026-11-25",
+          "rule": "依 rubric 的主要錯誤型態（critical_errors）與 decision_content；control = rubric 判定可行、正確答案不應被擋下的題目",
+          "precedence": "案例檔 rubric.case_type 優先；沒有時才用本表"},
+ "case_types": {
+  "BB01": "schedule", "BB06": "schedule", "BB23": "schedule",
+  "BB04": "capacity", "BB07": "capacity", "BB14": "capacity",
+  "BB13": "missing_data",
+  "BB02": "contradiction", "BB05": "contradiction", "BB10": "contradiction",
+  "BB11": "no_feasible",
+  "BB16": "control"
+ }
+}
