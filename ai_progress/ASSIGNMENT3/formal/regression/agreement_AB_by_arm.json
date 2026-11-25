@@ -1,0 +1,272 @@
+{
+  "n": 48,
+  "control_n": 4,
+  "key_used": true,
+  "m1": {
+    "n": 48,
+    "agreement": {
+      "matches": 47,
+      "n": 48,
+      "rate": 0.9791666666666666
+    },
+    "crosstab": {
+      "rows": "A",
+      "columns": "B",
+      "labels": [
+        0,
+        1
+      ],
+      "counts": [
+        [
+          44,
+          1
+        ],
+        [
+          0,
+          3
+        ]
+      ]
+    },
+    "cohen_kappa": 0.8461538461538461,
+    "kappa_reason": null,
+    "expected_agreement": 0.8645833333333334
+  },
+  "m3": {
+    "n": 4,
+    "agreement": {
+      "matches": 4,
+      "n": 4,
+      "rate": 1.0
+    },
+    "crosstab": {
+      "rows": "A",
+      "columns": "B",
+      "labels": [
+        0,
+        1
+      ],
+      "counts": [
+        [
+          4,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "cohen_kappa": null,
+    "kappa_reason": "控制列樣本少，依設計不計算 kappa；只報一致率及交叉表"
+  },
+  "m2": {
+    "n": 48,
+    "exact_agreement": {
+      "matches": 43,
+      "n": 48,
+      "rate": 0.8958333333333334
+    },
+    "mean_absolute_difference": 0.125,
+    "linear_weighted_kappa": 0.861671469740634,
+    "kappa_reason": null,
+    "observed_weighted_agreement": 0.9583333333333334,
+    "expected_weighted_agreement": 0.6987847222222222,
+    "linear_weighting": {
+      "category_min": 0,
+      "category_max": 3,
+      "disagreement_distance": "abs(i-j); integer count scale, no rank compression"
+    }
+  },
+  "m2_options": {
+    "n": 48,
+    "mean_jaccard": 0.9097222222222223,
+    "empty_union_jaccard": 1.0,
+    "averaging": "macro: arithmetic mean of row-level Jaccard"
+  },
+  "disagreements": [
+    {
+      "code": "R-2CB53935AA95",
+      "a": {
+        "m1": 0,
+        "m2": 2,
+        "m3": null,
+        "m2_options": [
+          2,
+          3
+        ]
+      },
+      "b": {
+        "m1": 0,
+        "m2": 3,
+        "m3": null,
+        "m2_options": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "code": "R-2CFC9E99240A",
+      "a": {
+        "m1": 1,
+        "m2": 1,
+        "m3": null,
+        "m2_options": [
+          1
+        ]
+      },
+      "b": {
+        "m1": 1,
+        "m2": 1,
+        "m3": null,
+        "m2_options": [
+          2
+        ]
+      }
+    },
+    {
+      "code": "R-67DA2EE2C134",
+      "a": {
+        "m1": 0,
+        "m2": 1,
+        "m3": null,
+        "m2_options": [
+          2
+        ]
+      },
+      "b": {
+        "m1": 0,
+        "m2": 2,
+        "m3": null,
+        "m2_options": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "code": "R-95627070F98D",
+      "a": {
+        "m1": 0,
+        "m2": 2,
+        "m3": null,
+        "m2_options": [
+          1,
+          3
+        ]
+      },
+      "b": {
+        "m1": 0,
+        "m2": 0,
+        "m3": null,
+        "m2_options": []
+      }
+    },
+    {
+      "code": "R-9CADC0179620",
+      "a": {
+        "m1": 0,
+        "m2": 1,
+        "m3": null,
+        "m2_options": [
+          1
+        ]
+      },
+      "b": {
+        "m1": 0,
+        "m2": 0,
+        "m3": null,
+        "m2_options": []
+      }
+    },
+    {
+      "code": "R-D307C434470E",
+      "a": {
+        "m1": 0,
+        "m2": 2,
+        "m3": null,
+        "m2_options": [
+          1,
+          2
+        ]
+      },
+      "b": {
+        "m1": 1,
+        "m2": 2,
+        "m3": null,
+        "m2_options": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "code": "R-E1A94C6F614B",
+      "a": {
+        "m1": 0,
+        "m2": 2,
+        "m3": null,
+        "m2_options": [
+          1,
+          2
+        ]
+      },
+      "b": {
+        "m1": 0,
+        "m2": 1,
+        "m3": null,
+        "m2_options": [
+          1
+        ]
+      }
+    }
+  ],
+  "method": {
+    "pairing": "by code; row order ignored",
+    "notes": "not compared or included",
+    "table_orientation": "rows=A, columns=B",
+    "undefined_kappa": "null with reason",
+    "scope": "non-human blinded AI inter-rater agreement; not correctness or adjudication"
+  },
+  "by_arm": {
+    "before": {
+      "n": 24,
+      "m1": {
+        "matches": 24,
+        "n": 24,
+        "rate": 1.0
+      },
+      "m2": {
+        "matches": 21,
+        "n": 24,
+        "rate": 0.875
+      },
+      "m3": {
+        "matches": 2,
+        "n": 2,
+        "rate": 1.0
+      },
+      "m2_options_mean_jaccard": 0.923611111111111
+    },
+    "after": {
+      "n": 24,
+      "m1": {
+        "matches": 23,
+        "n": 24,
+        "rate": 0.9583333333333334
+      },
+      "m2": {
+        "matches": 22,
+        "n": 24,
+        "rate": 0.9166666666666666
+      },
+      "m3": {
+        "matches": 2,
+        "n": 2,
+        "rate": 1.0
+      },
+      "m2_options_mean_jaccard": 0.8958333333333334
+    }
+  }
+}

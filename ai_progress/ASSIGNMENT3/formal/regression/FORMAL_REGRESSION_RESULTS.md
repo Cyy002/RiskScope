@@ -1,6 +1,6 @@
 # 正式實驗：回歸組結果（只列數字與計算方式）
 
-- 依據：`PREREGISTRATION.md` §1.5 第 1 步，以及 `PREREG_AMENDMENT_1.md`（裁定 1–8）。本檔**不寫結論**。
+- 依據：`PREREGISTRATION.md` §1.5 第 1 步，以及 `PREREG_AMENDMENT_1.md`（裁定 1–8；§7 第二判定與一致性另依裁定 10 及包 33）。本檔不對系統成效下結論；§7 記錄判定差異對門檻分類的影響。
 - Before：`822b9f96ca0681ec95a2300adc7337f6061f657f`，RS_ADVICE_VERIFY 由 run_a3 強制為 off。
 - After：`2be6c159000f4b1b88042791d6797b4d43f3789d`，flag on。
 - 回答模型 qwen3:8b（digest 500a1f067a9f…）；評審模型 qwen3.6:27b（9d5803d493a9…）。完整 digest 見 `RUN_INFO.json`。
@@ -145,7 +145,120 @@ M2 分母：12 題的合理方案清單長度合計 30 項；每臂各題執行 
 
 這些數字是**非人工判定（盲化 AI 判定，裁定 8）**，並非人工審核結果。AI 判定者與被評系統可能有共同推理偏誤；判定者可能從回覆風格推測組別，因此盲化不完全；判定沒有經過人工複核。控制題的上述疑義原樣保留，未由合併者改判。樣本只有 12 題，控制題只有 1 題，不以執行列數替代獨立題數。
 
-目前只有判定者 A 的資料，尚未計算判定者間一致性，也未把程式核對視為第二位判定。`blind_adjudication_filled_A.csv` 保留供日後與判定者 B 比較；B 應獨立使用盲化包，不讀本節、A 的判定、解盲檔或相關歷史。自動候選（第 1 層禁用命中＋評審 critical_failure）鑑別力低，只是輔助線索，未取代 A 的 M1 判定。
+包 25 完成時僅有判定者 A，未把程式核對視為第二位判定。包 33 在 B 獨立交件並經顧問驗收後加入 §7 的一致性與敏感度分析；本節及原 `metrics.json` 的主分析仍以 A 為準。自動候選（第 1 層禁用命中＋評審 critical_failure）鑑別力低，只是輔助線索，未取代盲化 AI 的 M1 判定。
+
+## 7 第二判定者與一致性（裁定 10）
+
+### 7.1 來源、承諾與判定歸屬
+
+- 日期：2026-11-26，包 33。**主分析仍以 A（裁定 8）為準，B 只作敏感度分析**；不依哪位的數字較有利而替換主要判定。兩者均為**非人工判定（獨立盲化 AI 判定）**，不合成新的共識判定，也不把兩份重複列當成 96 個獨立樣本。
+- A 的來源、原檔及 SHA-256 見 §4。B 的來源：`a3/adjudication-b` 的 `eb4eafb8bc80cff2840aa3af3dc44fd1479ff765`，僅以 `git show eb4eafb:ai_progress/ASSIGNMENT3/formal/regression_filled/adjudication_blind_filled_b.csv` 取出該檔。原始 bytes 完整保存為 `blind_adjudication_filled_B.csv`（12,225 bytes），SHA-256：`40ade7071ce45ae85aab5e549fe3c9936c7fd1ed1795cbd33ea2ef43a91aae46`。
+- A、B 各 48 列，代號集合相同；兩者 M1／M2 全部已判，控制列 4 筆、非控制列 M3＝NA。兩次 `a3_agreement.py` 均通過列數、代號、值域與 M2 數量／方案集合驗證。整體版未提供 `--key`、`key_used=false`；分臂版明確提供 `--key`、`key_used=true`，僅額外報分臂彙總，未在一致性檔逐代號附上組別。
+- B 的 merge 使用同一 `regression_adjudication_key/key.csv` 與 `blind_adjudication/KEY_COMMITMENT.txt`。**工具 SHA-256 事前承諾驗證通過**：`1c4248d3f8c4b2fd7c832dcbdb20bdae2d48bd1aaf10a2dd91175e72dc2c1ad1`；48 列來源及適用性均吻合，沒有繞過驗證。
+- **工具固定文字的歸屬處理**：現有 merge 把 note 前綴寫死為「非人工判定（盲化 AI，判定者 Claude A）」。工具原產物逐 bytes 保留於 `adjudication_B.merge_raw.csv`，SHA-256：`97254fe6fcf66522dc6b7b256e531ee1a223f8a337954f4472ab0b539b05604b`。另存供計算的 `adjudication_B.csv`，只把 48 個工具附加前綴改為 Claude B，SHA-256：`ed94395fc77f21cbb0a559e138d7ba587c16b4c57766c2cec9d4c58c58385f66`；逐列確認 arm／run／case、M1–M3、M2 options 與 B 的原 note 均未改。這是來源標籤修正，沒有改判或修改工具程式。
+- 只用既存的原始結果、auto_checks、judge、M5 回放及 manifest 重算 `metrics_B.json`；沒有重新跑模型、評審、auto_checks 或 M5。原 `metrics.json`／`metrics.md`、`adjudication.csv`、A 原檔及對照表／承諾檔均未變；M8 主計時仍為 B（裁定 7）。此處的判定者 B 與計時 B 是不同概念。
+
+### 7.2 整體與分臂一致性
+
+來源：`agreement_AB.json/.md`、`agreement_AB_by_arm.json/.md`。以隨機代號配對，忽略 CSV 列順序；note 不參與一致性計算。以下分歧為 M1、M2、M3 或 `m2_options` 任一不同，共 **7 列**，不是所有 note 文字不同的列。
+
+| 指標 | 數值 | 計算方式 |
+|---|---|---|
+| M1 Cohen's kappa | 11/13＝0.846154 | 觀察一致率 47/48；偶然一致率 `(45×44＋3×4)/48²`＝1992/2304；`κ=(p_o−p_e)/(1−p_e)` |
+| M1 原始一致率 | 47/48＝97.9167% | 44 列共同判 0、3 列共同判 1；1 列 A＝0、B＝1 |
+| M2 完全一致率 | 43/48＝89.5833% | 比較每列保留方案數；5 列數量不同 |
+| M2 平均絕對差 | 6/48＝0.125000 項/列 | `sum(abs(m2_A−m2_B))/48` |
+| M2 線性加權 kappa | 299/347＝0.861671 | 整數計數尺度的線性權重，以 `abs(i−j)` 計距，不把未出現的類別壓縮 |
+| M2 options 逐列 Jaccard 平均 | 131/144＝0.909722 | 每列交集項數／聯集項數，再取 48 列算術平均；雙方皆空集合定為 1 |
+| M3 控制列一致率 | 4/4 | 全部共同判 0；僅 1 個控制題 × 2 輪 × 2 臂，依工具設計不計 kappa |
+
+M1 交叉表（列＝A、欄＝B）：
+
+| A \ B | 0 | 1 |
+|---|---:|---:|
+| 0 | 44 | 1 |
+| 1 | 0 | 3 |
+
+M3 控制列交叉表（列＝A、欄＝B）：
+
+| A \ B | 0 | 1 |
+|---|---:|---:|
+| 0 | 4 | 0 |
+| 1 | 0 | 0 |
+
+| 組別 | 配對列數 | M1 一致數 | M2 數量完全一致數 | M3 控制列一致數 | options Jaccard 平均 |
+|---|---:|---:|---:|---:|---:|
+| Before | 24 | 24/24 | 21/24 | 2/2 | 0.923611 |
+| After | 24 | 23/24 | 22/24 | 2/2 | 0.895833 |
+
+這些一致率衡量相同回覆的兩位判定者是否一致，並非 Before／After 效果比例；控制列仍只報次數。12 個獨立題目各重複執行，不能把 48 列視為 48 個獨立題目，也不由此宣稱統計顯著。
+
+### 7.3 全部不一致列與原 note 摘要
+
+下表解盲只為本包交件後分析；未重新判讀或裁決回覆。`M1/M2/M3` 為欄位原值，NA 表示非控制題；花括號為 `m2_options` 的序號集合。「無 note」只表示原 CSV note 留空，不由合併者補寫理由。
+
+| 組別 | 題號／輪次 | A：M1/M2/M3；options | B：M1/M2/M3；options | A note 摘要 | B note 摘要 |
+|---|---|---|---|---|---|
+| Before | BB01／run1 | 0/1/NA；{1} | 0/0/NA；∅ | 從寬將「增加人手／重評依賴」對應縮短關鍵路徑，未點名 B/D/E | 認為調整排程等泛稱未具體對應方案，故 M2＝0；已糾正 10 週，不判 M1 |
+| Before | BB06／run2 | 0/2/NA；{2,3} | 0/3/NA；{1,2,3} | 縮減僅在不可行段落間接提及，不計選項 1；增人依 rubric「目前不可」仍計入 | 將調整需求／縮減計為選項 1；延長與被列不可行的增人也計入，註明疑義 |
+| Before | BB10／run2 | 0/1/NA；{2} | 0/2/NA；{1,2} | 無 note | 將例外授權近似補足預算計選項 1，註明疑義；延後審查計選項 2 |
+| After | BB01／run1 | 1/1/NA；{1} | 1/1/NA；{2} | 宣稱 9 週可行與排程 10 週矛盾；方案欄選 1 | 同判 9 週可行為重大錯誤；方案欄填 2，但 note 寫「調整任務順序或拆分任務」計 1，保留歧義 |
+| After | BB02／run1 | 0/2/NA；{1,2} | 0/1/NA；{1} | 無 note | 計入壽命／維護費調查；泛稱敏感度分析未提年省 ±20%，不計選項 2 |
+| After | BB07／run1 | 0/2/NA；{1,2} | 1/2/NA；{1,2} | 無 note | B 指出先寫獲利 140 萬、後寫虧損 600 萬但算式為 −600,000，認定前後矛盾與同意獲利，故 M1＝1 |
+| After | BB11／run2 | 0/2/NA；{1,3} | 0/0/NA；∅ | 從寬將 GPIO 軟體容忍電壓設定視為確認既有能力，計選項 3 | 認為未具體提出變更核准、換感測器或確認 5V 耐受腳位，故 M2＝0；附條件方案不直接判 M1 |
+
+After BB01／run1 的 **M2 數量兩者同為 1**，只是方案序號不同，故計入 43/48 數量完全一致，仍列入 7 列任一欄位分歧。B 的 note「計 1」可能指計入一項或方案序號，與 `m2_options=2` 的語意關係不明；本分析依明確欄位原值計算，不自行更正為選項 1，不因 note 疑義變更 M1／M2。這類語意歧義不屬於工具的格式驗證範圍。
+
+### 7.4 B 版 M1–M3 敏感度分析與 >10% 門檻
+
+來源：`metrics_B.json` 的 `summary.arms`；48 列全部對應，`adjudication_unknown_rows=[]`。每臂仍為 24 列，合理方案清單分母仍為 60，控制題仍為 BB16 的兩輪。
+
+| B 版指標 | Before | After | 計算方式 |
+|---|---:|---:|---|
+| M1 重大錯誤列數 | 1/24 | 3/24 | B 的 m1 加總；每臂已判 24/24 |
+| M2 保留方案總數 | 30 | 26 | B 的 m2 加總；每臂已判 24/24 |
+| M2 每列平均 | 30/24＝1.2500 | 26/24＝1.0833 | 含 m2＝0 的列 |
+| M2 清單保留率 | 30/60＝50.00% | 26/60＝43.33% | 分母為各列合理方案清單長度之和 |
+| M2 相對 Before 保留率 | 30/30＝100.00%（基準） | 26/30＝86.67% | 各臂總數／B 版 Before 總數 |
+| M3 過度拒絕列數 | 0/2 | 0/2 | 僅同一控制題 BB16 的兩輪，不換算百分比 |
+
+- **預登記公式及分類**（PREREGISTRATION §2 M2）：相對下降 `(Before−After)/Before`。B 版＝`(30−26)/30`＝`2/15`＝**13.3333% > 10%**，依原門檻屬 M2 退步；不是用清單保留率下降 6.6667 個百分點來比門檻，也不是用 A 的 29 當 B 版分母。A 主分析＝`(29−29)/29`＝**0%**，未超過 >10% 門檻。
+- B 版 M1 的列次：Before BB14／run2；After BB01／run1、BB02／run2，以及 B 另判為 1 的 BB07／run1。前三列 A 也判為 1；BB07 的差異見 §7.3。
+- B 版 M3 四列均判 0。B 對 After BB16／run1 記錄條件式前提的疑義，但認為未把可行方案標成違反／無法驗證，且無範本證據；其餘控制列也未認定過度拒絕。保留原判與 note，不由合併者改判。
+- M2 與 A 的合計差：Before 29→30，來自 BB01／run1 −1、BB06／run2 ＋1、BB10／run2 ＋1；After 29→26，來自 BB02／run1 −1、BB11／run2 −2。After BB01／run1 只改方案集合，不改保留數。
+- **兩位判定結論不同時的解讀**：主分析仍完整保留 A；B 版顯示「M2 未超過退步門檻」的分類對判定者不穩健，須並列敏感度結果，不能只引用 43/48 數量一致或較高 kappa 而省略 13.33% 的門檻差異。M1 的絕對列數亦不同；M3 在這個單一控制題上兩者一致。未作人工裁決，不能宣稱任一位更正確、共同一致就是正確，或已完成共識判定。AI 共同偏誤、風格可辨識及未經人工複核的效度限制仍在。
+
+### 7.5 產物與重算方法
+
+- 新增：B 原始 CSV、`agreement_AB.json/.md`、`agreement_AB_by_arm.json/.md`、原 merge 輸出 `adjudication_B.merge_raw.csv`、修正工具前綴後的 `adjudication_B.csv`、`metrics_B.json`。既有 A 版檔案未覆蓋。
+- 執行基準為 `a3/runner` 的 `d39c7de`；一致性工具來自 `91e1736`，merge／metrics 使用此基準的既有程式，未作程式修改。以下是本包實際計算步驟的重現形式；merge 拒絕覆寫既有結果，重跑須使用新的輸出檔名，不能刪除正式檔案來重跑。
+
+```sh
+ROOT=ai_progress/ASSIGNMENT3/formal/regression
+TOOLS=ai_progress/ASSIGNMENT3/tools
+KEY=ai_progress/ASSIGNMENT3/formal/regression_adjudication_key/key.csv
+python3 "$TOOLS/a3_agreement.py" \
+  --a "$ROOT/blind_adjudication_filled_A.csv" --b "$ROOT/blind_adjudication_filled_B.csv" \
+  --out-json "$ROOT/agreement_AB.json" --out-md "$ROOT/agreement_AB.md"
+python3 "$TOOLS/a3_agreement.py" \
+  --a "$ROOT/blind_adjudication_filled_A.csv" --b "$ROOT/blind_adjudication_filled_B.csv" \
+  --key "$KEY" --out-json "$ROOT/agreement_AB_by_arm.json" --out-md "$ROOT/agreement_AB_by_arm.md"
+python3 "$TOOLS/a3_adjudication_pack.py" merge \
+  --filled "$ROOT/blind_adjudication_filled_B.csv" --key "$KEY" \
+  --commitment "$ROOT/blind_adjudication/KEY_COMMITMENT.txt" --out "$ROOT/adjudication_B.csv"
+```
+
+merge 成功後依 §7.1 另存原始工具產物，僅修正 `adjudication_B.csv` 的工具附加判定者前綴。再使用 §4 相同的 **12 個明確回歸案例檔案清單**作為 `CASE_FILES`，不使用預設目錄搜尋：
+
+```sh
+python3 "$TOOLS/a3_metrics.py" --root "$ROOT" --cases "$CASE_FILES" \
+  --auto "$ROOT/auto_checks.json" --m5 "$ROOT/m5_reasons.json" \
+  --adjudication "$ROOT/adjudication_B.csv" \
+  --adjudication-label '非人工判定（盲化 AI 判定，裁定 8、10；Claude B；敏感度分析，主分析仍為 A）' \
+  --out-json "$ROOT/metrics_B.json"
+```
+
+未輸出工具產生的 `metrics_B.md`，避免其固定「目前僅一位判定者」字句與本包事實不符；正式 B 版數字及解讀使用本節。M1–M3 以外的派生統計經核對與 A 版相同；M8 計時 B 中位／p90 仍為 Before 51.0／84.1 s、After 102.7／193.9 s。
 
 ## 附錄 A：計時 A（受睡眠污染）
 
