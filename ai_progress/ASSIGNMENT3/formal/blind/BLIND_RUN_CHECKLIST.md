@@ -1,8 +1,8 @@
 # 盲測集正式執行流程檢查清單（包 31）
 
-日期：2026-11-26。依據：PREREGISTRATION、PREREG_AMENDMENT_1 裁定 1–10，以及包 31／32 指令；包 32 更新註記政策與角色引用。程式／工具核對基準仍為 `a3/runner` 的 `863408c`，本次未修改工具。所有方框均待負責人實際完成後勾選；本清單不表示前置已通過或實驗已啟動。
+日期：2026-11-26。依據：PREREGISTRATION、PREREG_AMENDMENT_1 裁定 1–10，以及包 31／32／34 指令；包 32 更新註記政策與角色引用，包 34 為 merge 新增必填判定者標籤。原工具核對基準為 `a3/runner` 的 `863408c`，merge 標籤行為依包 34 更新，其餘未變。所有方框均待負責人實際完成後勾選；本清單不表示前置已通過或實驗已啟動。
 
-編寫本清單只讀預登錄、README 與工具程式，未開啟盲測資料夾內任何既有檔案，未讀盲測題目或 B 判定分支，未執行實驗工具、模型、評審或測試。下列指令是**未執行的未來操作範本**，只供取得授權的 Claude C 使用。
+包 31 編寫本清單時只讀預登錄、README 與工具程式；包 34 僅更新 merge 標籤參數、跑合成工具測試，並在 repo 外暫存重合併已完成的回歸 A／B 判定。兩包均未讀正式盲測內容，未跑模型或評審。下列盲測指令仍是**未執行的未來操作範本**，只供取得授權的 Claude C 使用。
 
 ## 0. 分工、隔離與階段關卡
 
@@ -21,11 +21,11 @@
 
 ### 0.2 工具目前有回歸限定，不能宣稱直接支援盲測
 
-以下是讀碼查得的**階段停止條件**，本包沒有實作修改。建議先以合成資料完成工具準備，再進入解密階段；任何後續工具維護須另案安排，限 runner／工具／文件，不得修改凍結 `app/`、提示詞或 V1–V5。
+以下是讀碼查得的**階段停止條件**。包 34 僅處理 merge 判定者標籤，未實作其餘工具修改。建議先以合成資料完成其餘準備，再進入解密階段；後續工具維護須另案安排，限 runner／工具／文件，不得修改凍結 `app/`、提示詞或 V1–V5。
 
 | 關卡／負責人 | 目前實作與證據 | 放行條件 |
 |---|---|---|
-| M1–M3 建包／合併前：C、顧問 | `tools/ADJUDICATION_GUIDE_TEMPLATE.md:3,8` 寫死「Claude A」「回歸保護資料」；`a3_adjudication_pack.py:249` 的 merge note 也寫死 Claude A | 指引及輸出歸屬須正確記錄裁定 10 的本次盲測與 Claude A／Claude B，尤其 B 的結果不能誤標為 A；完成合成測試並記錄工具 commit。交付另須通過第 0.1 節可見範圍關卡 |
+| M1–M3 建包／合併前：C、顧問 | `tools/ADJUDICATION_GUIDE_TEMPLATE.md:3,8` 仍寫死「Claude A」「回歸保護資料」；merge 的固定 A 前綴已於包 34 改為必填 `--rater-label` | 指引仍須正確記錄本次盲測與 Claude A／Claude B；合併時分別明確傳入 `Claude A`／`Claude B`，不得沿用錯誤標籤。指南調整及其合成測試仍是未通過關卡；merge 標籤參數化不等於全部盲測工具已可用。交付另須通過第 0.1 節可見範圍關卡 |
 | 一致性計算前：C | `a3_agreement.py:33,66–69` 固定 `EXPECTED_ROWS=48`；現有 CLI 無列數選項 | 有經合成測試、正式支援 **84 列**的工具版本。不得裁成 48 列、漏列、改執行期常數或繞過驗證 |
 | M4 交付前：C、使用者／顧問 | **裁定 9 已定 M4 採 strip**；`a3_blind_pack.py` 預設仍為 `keep` | 明確傳 `--note strip`，確認交付包已移除【系統驗證註記】；報告揭露 M4 去註記與實際使用者含註記版本的差異限制。judge 仍依裁定 3 評兩版 |
 | 圖表產生前：C | `report_figures/make_figures.py` 固定 regression 檔案、48 列、24 對／12 題；`--source-ref`、`--output-dir` 不會切換為盲測 | 另有經核對的盲測統計繪圖入口／版本，讀已 commit 的盲測統計並保留 CSV 來源；不能把回歸圖改標題當盲測圖 |
@@ -46,7 +46,7 @@
 ### 2.1 C 在任何模型工作之前核對
 
 - [ ] Before：`822b9f96ca0681ec95a2300adc7337f6061f657f`，**flag off**；After：`2be6c159000f4b1b88042791d6797b4d43f3789d`，**flag on**。本機 tag `a3-freeze-2be6c15^{commit}` 應解析為該 After hash；tag 由使用者本人建立／保管。
-- [ ] 確認凍結測試紀錄為 0 失敗、所有跳過有說明；不在本包跑測試。確認 `git log 2be6c15..HEAD -- app/` 沒有凍結後修改；若有，停止混用，不能讓事後程式取代正式 After。
+- [ ] 確認凍結測試紀錄為 0 失敗、所有跳過有說明；本清單不重跑凍結 app 測試，包 34 僅跑合成工具測試。確認 `git log 2be6c15..HEAD -- app/` 沒有凍結後修改；若有，停止混用，不能讓事後程式取代正式 After。
 - [ ] **14 題 × 3 輪 × 2 臂 = 84 次執行／84 列**；每臂 42 列、配對 42 對。每個 run 是一次重複，不把對話 turn 當額外題目；盲測不得套用回歸的 2 輪縮減。
 - [ ] 回答模型 `qwen3:8b`、評審模型 `qwen3.6:27b`；記錄 Ollama 版本、模型完整 digest、Python／runner commit、UTC 或含時區開始時間。與既有正式設定不符時先停，不自換模型。
 - [ ] C 確認 Ollama 可連線、模型已存在、沒有其他模型工作；協調其他代理停止模型工作。runner 與 judge 使用同一 `/tmp/rs_ollama.lockdir` 協定，不並行，不使用 `--no-lock`，不強拆仍有效的鎖。
@@ -132,12 +132,13 @@ JUDGE_MODEL=qwen3.6:27b OLLAMA_URL=http://127.0.0.1:11434 \
 - [ ] 建包留下 `KEY_COMMITMENT.txt` 的 key.csv **SHA-256 事前承諾**，固定完整包檔雜湊；`key.csv`、`BUILD_AUDIT.json` 由 C 私下保管，不放交付附件，不印映射或 diff 到聊天。若對照外洩，保留事件紀錄並停用該包；由顧問決定重新盲化安排，不能沿用已破盲代碼。
 - [ ] **J1／J2**各自收到相同、已固定的判定包與空表，獨立依 rubric 填 `code,m1,m2,m3,m2_options,note`。M1 為 0／1，M2 為合理方案具體出現數，`m2_options` 用分號分隔方案序號且數目吻合；控制列 M3 為 0／1，非控制列為 NA。重大錯誤／過度拒絕附依據。兩人都交回並鎖定前不看對方結果、對照表、分支歷史或原始來源。
 - [ ] **C**逐份原樣保存 J1、J2 filled CSV 及其 hash／交付時間，不覆寫、不替判定者補值；不能把一位的答案提供另一位「參考」。
-- [ ] **C**對兩份分別 merge；下例 J1，J2 換填其 filled 與不同輸出名。工具 SHA-256、代號／來源唯一性、值域、M3 適用性、M2 數量／序號任一驗證失敗都停止，**不得繞過 commitment**。現版歸屬硬寫 A 的限制必須先處理。
+- [ ] **C**對兩份分別 merge；下例 J1＝Claude A。J2＝Claude B 須同時換填 filled、不同輸出名及 `--rater-label 'Claude B'`。包 34 起標籤必填且不得為空白，沒有預設判定者；工具 SHA-256、代號／來源唯一性、值域、M3 適用性、M2 數量／序號任一驗證失敗都停止，**不得繞過 commitment**。
 
 ```sh
 "$PY" "$TOOLS/a3_adjudication_pack.py" merge \
   --filled "$FILLED_J1" --key "$ADJ_PRIVATE_KEY/key.csv" \
   --commitment "$ADJ_PRIVATE_PACK/KEY_COMMITMENT.txt" \
+  --rater-label 'Claude A' \
   --out "$ADJ_MERGED_J1"
 ```
 
@@ -193,8 +194,8 @@ JUDGE_MODEL=qwen3.6:27b OLLAMA_URL=http://127.0.0.1:11434 \
 - `PREREG_AMENDMENT_1.md`：裁定 1 凍結、2 門檻、3 judge 雙版、4 M5 回放、5 回歸 case_type 補充表、6 critical_failure 輔助地位、7 計時 B、8 盲化 AI 與效度限制；裁定 **9 定 M4 strip**、**10 定使用者保管／C repo 外解密執行／A、B 獨立盲判／使用者 M4 評分**。裁定 1–8 的既有文字最後修改 commit 為 `ab08b6a`；9、10 由包 32 追加。第 0.1 節可見範圍關卡是對同一裁定內要求衝突的實作提醒，不是額外裁定。
 - `tools/README.md:8–37,40–66`：runner／評分／M4 的已文件化參數；較舊 README 未涵蓋之新增參數以同版本 argparse 為準，不臆造選項。
 - `tools/run_a3.py:161–190,317–419,424–496`：環境失敗、monotonic、manifest、跳過／續跑與 CLI；`a3_auto_checks.py:321–332`、`a3_judge.py:277–326`、`a3_m5_reasons.py:86–174`、`a3_metrics.py:556–576`：後處理參數與失敗語意。
-- `tools/a3_blind_pack.py:3–24,46–89,143–182`：M4 抽選、repo 外輸出、兩種 key 與 CLI；`tools/a3_adjudication_pack.py:150–285` 及 `formal/regression_adjudication_key/README.md:15–27`：建包、承諾驗證與 merge。
-- `tools/a3_agreement.py:33,66–69,283–310`、`tools/ADJUDICATION_GUIDE_TEMPLATE.md:3,8`、`a3_adjudication_pack.py:249`、`a3_metrics.py:515–519`：本清單揭露的回歸限定／固定文字。
+- `tools/a3_blind_pack.py:3–24,46–89,143–182`：M4 抽選、repo 外輸出、兩種 key 與 CLI；`tools/a3_adjudication_pack.py` 的 `build`／`merge`／`main` 及 `formal/regression_adjudication_key/README.md:15–27`：建包、承諾驗證與 merge。後者是歷史回歸指令，包 34 起執行 merge 須另加必填 `--rater-label`；現行用法見 `tools/README.md`。
+- `tools/a3_agreement.py:33,66–69,283–310`、`tools/ADJUDICATION_GUIDE_TEMPLATE.md:3,8`、`a3_metrics.py:515–519`：仍待處理的回歸限定／固定文字；merge 的固定判定者前綴則由包 34 的 `--rater-label` 取代。
 - `formal/regression/resume_regression.sh`、`postprocess_regression.sh`：只參考已發生的恢復流程，不直接複製其固定題數／路徑／等待迴圈；`report_figures/README.md:5–27,48–63` 及 `make_figures.py`：既有圖表的固定來源與可重現格式。
 
 本清單只提供流程，未對任何盲測前置、資料內容或執行結果作完成宣告。

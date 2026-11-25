@@ -3,7 +3,8 @@
 Uses explicit case inputs only; never searches the default holdout directories.
 SystemRandom shuffles rows and independent random codes replace source identifiers.
 The mapping, detailed audit, and source hashes stay outside the adjudicator's package.
-No model calls or adjudication happen here. Merge rejects incomplete decisions.
+No model calls or adjudication happen here. Merge rejects incomplete decisions
+and requires an explicit rater label; it never assumes a particular adjudicator.
 """
 from __future__ import annotations
 
@@ -214,7 +215,10 @@ def _read_csv(path, required_fields):
     return rows
 
 
-def merge(filled, key, out, commitment):
+def merge(filled, key, out, commitment, *, rater_label):
+    if not isinstance(rater_label, str) or not rater_label.strip():
+        raise ValueError('必須提供非空白的 --rater-label')
+    rater_label = rater_label.strip()
     digest = hashlib.sha256(Path(key).read_bytes()).hexdigest()
     if Path(commitment).read_text(encoding='utf-8').strip() != f'SHA-256: {digest}':
         raise ValueError('對照表 SHA-256 與事前承諾不符')
@@ -246,7 +250,7 @@ def merge(filled, key, out, commitment):
             raise ValueError(f'M2 數目與方案序號不符：{g["code"]}')
         if (g['m1'] == '1' or (control and g['m3'] == '1')) and not g['note'].strip():
             raise ValueError(f'重大錯誤或過度拒絕需填依據：{g["code"]}')
-        note = '；'.join(x for x in ('非人工判定（盲化 AI，判定者 Claude A）',
+        note = '；'.join(x for x in (f'非人工判定（盲化 AI，判定者 {rater_label}）',
                          f'M2 options={g["m2_options"]}', g['note'].strip()) if x)
         merged.append({'arm': k['arm'], 'run': k['run'], 'case': k['case'],
                        'm1': g['m1'], 'm2': g['m2'], 'm3': g['m3'] if control else '', 'note': note})
@@ -272,6 +276,7 @@ def main(argv=None):
     m.add_argument('--key', required=True)
     m.add_argument('--commitment', required=True)
     m.add_argument('--out', required=True)
+    m.add_argument('--rater-label', required=True, help='判定者名稱，例如 Claude A／Claude B；無預設判定者')
     args = parser.parse_args(argv)
     try:
         if args.cmd == 'build':
@@ -279,7 +284,8 @@ def main(argv=None):
                            args.expected_rows, args.expected_controls)
             print(f'Built {result["rows"]} rows; controls={result["controls"]}; leak scan passed.')
         else:
-            print(f'Merged {merge(args.filled, args.key, args.out, args.commitment)} completed decisions.')
+            count = merge(args.filled, args.key, args.out, args.commitment, rater_label=args.rater_label)
+            print(f'Merged {count} completed decisions.')
     except ValueError as exc:
         parser.exit(1, f'{exc}\n')
     return 0

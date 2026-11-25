@@ -65,3 +65,22 @@ JUDGE_MODEL=qwen3.6:27b OLLAMA_URL=http://127.0.0.1:11434 .venv/bin/python ai_pr
 .venv/bin/python ai_progress/ASSIGNMENT3/tools/a3_metrics.py --root runs/blind --cases <dir> --auto auto.json \
   --human ~/Developer/claude-c/a3_blind_review/scores.csv --human-key ~/Developer/claude-c/a3_blind_review/key_for_metrics.json --out-json m.json --out-md m.md
 ```
+
+## M1–M3 合併的判定者標籤（package 34）
+
+`a3_adjudication_pack.py merge` 必須明確提供 `--rater-label`，沒有預設判定者；漏給參數會以退出碼 2 停止，空白標籤會以退出碼 1 停止，均不產生輸出。函式 `merge(..., rater_label=...)` 也要求明確提供標籤。輸出 note 前綴為 `非人工判定（盲化 AI，判定者 <標籤>）`，其餘判定值、原 note 與驗證規則不變。
+
+```sh
+python3 ai_progress/ASSIGNMENT3/tools/a3_adjudication_pack.py merge \
+  --filled <filled.csv> --key <key.csv> --commitment <KEY_COMMITMENT.txt> \
+  --rater-label 'Claude A' --out <adjudication_A.csv>
+```
+
+B 的檔案須改傳 `--rater-label 'Claude B'` 並使用不同輸出檔名。標籤只是來源歸屬，不會授權資料存取或改變判定；既有的 SHA-256 承諾、代號／來源唯一性、列數完整性、值域、M3 適用性、M2 數量／序號及拒絕覆寫檢查均保留。舊文件中的歷史 merge 指令在使用本版工具時也須補此參數；既存正式結果不需覆寫或重算。
+
+合成測試：`python3 -m pytest -q ai_progress/ASSIGNMENT3/tools/test_a3_adjudication_pack.py`；全部工具測試：`python3 -m pytest -q ai_progress/ASSIGNMENT3/tools`。這些測試不呼叫模型，不讀正式盲測集。
+
+包 34 驗證（2026-11-26，Python 3.12.15）：全部工具測試 **173 passed**，包含 6 個新增標籤測試實例。用既有 A、B filled 與同一 key／commitment 在 repo 外暫存目錄重新 merge，承諾驗證均通過；輸出分別與正式 `adjudication.csv`、`adjudication_B.csv` **逐位元組相同**，無前綴差異，未覆蓋任何正式回歸檔案。
+
+- A 輸出 SHA-256：`011676e710673cb95997502cd2a66dc9de67024626356d8c914e2b630f58cb42`。
+- B 輸出 SHA-256：`ed94395fc77f21cbb0a559e138d7ba587c16b4c57766c2cec9d4c58c58385f66`。

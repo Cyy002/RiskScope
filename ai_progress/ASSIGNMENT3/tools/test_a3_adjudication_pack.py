@@ -178,7 +178,7 @@ def test_merge_roundtrip_and_metrics_compatible(tmp_path):
     root, cases, pack, key, _ = make_pack(tmp_path)
     filled = save_filled(tmp_path, completed(pack))
     out = tmp_path / 'adj.csv'
-    assert ap.merge(filled, key / 'key.csv', out, pack / 'KEY_COMMITMENT.txt') == 4
+    assert ap.merge(filled, key / 'key.csv', out, pack / 'KEY_COMMITMENT.txt', rater_label='Claude A') == 4
     metrics = am.compute(str(root), str(cases), adjudication=str(out))
     for arm in ('before', 'after'):
         summary = metrics['summary']['arms'][arm]
@@ -186,7 +186,63 @@ def test_merge_roundtrip_and_metrics_compatible(tmp_path):
         assert summary['M2']['sum'] == 2 and summary['M3']['decided'] == 1
     assert all('非人工判定' in r['note'] for r in csv_rows(out))
     with pytest.raises(ValueError, match='覆寫'):
-        ap.merge(filled, key / 'key.csv', out, pack / 'KEY_COMMITMENT.txt')
+        ap.merge(filled, key / 'key.csv', out, pack / 'KEY_COMMITMENT.txt', rater_label='Claude A')
+
+
+@pytest.mark.parametrize('label', ['Claude A', 'Claude B'])
+def test_merge_cli_uses_explicit_rater_label_and_preserves_decisions(tmp_path, label):
+    _, _, pack, key, _ = make_pack(tmp_path)
+    rows = completed(pack)
+    rows[0]['note'] = '原始判定依據；保留逗號, 與引號「測試」'
+    filled = save_filled(tmp_path, rows)
+    out = tmp_path / 'adj.csv'
+    assert ap.main(['merge', '--filled', str(filled), '--key', str(key / 'key.csv'),
+                    '--commitment', str(pack / 'KEY_COMMITMENT.txt'), '--out', str(out),
+                    '--rater-label', label]) == 0
+    keys = {r['code']: r for r in csv_rows(key / 'key.csv')}
+    merged = csv_rows(out)
+    assert len(merged) == len(rows) == 4
+    for row, result in zip(rows, merged):
+        source = keys[row['code']]
+        assert {f: result[f] for f in ('arm', 'run', 'case')} == {
+            f: source[f] for f in ('arm', 'run', 'case')}
+        assert result['m1'] == row['m1'] and result['m2'] == row['m2']
+        assert result['m3'] == (row['m3'] if source['is_control'] == '1' else '')
+        expected = '；'.join(x for x in (f'非人工判定（盲化 AI，判定者 {label}）',
+                                       f'M2 options={row["m2_options"]}', row['note']) if x)
+        assert result['note'] == expected
+
+
+def test_merge_cli_requires_rater_label_before_reading_inputs(tmp_path, capsys):
+    out = tmp_path / 'adj.csv'
+    with pytest.raises(SystemExit) as exc:
+        ap.main(['merge', '--filled', str(tmp_path / 'missing.csv'),
+                 '--key', str(tmp_path / 'missing_key.csv'),
+                 '--commitment', str(tmp_path / 'missing_commitment.txt'), '--out', str(out)])
+    assert exc.value.code == 2
+    assert '--rater-label' in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_merge_api_has_no_default_rater(tmp_path):
+    out = tmp_path / 'adj.csv'
+    with pytest.raises(TypeError, match='rater_label'):
+        ap.merge(tmp_path / 'missing.csv', tmp_path / 'missing_key.csv', out,
+                 tmp_path / 'missing_commitment.txt')
+    assert not out.exists()
+
+
+@pytest.mark.parametrize('label', ['', ' \t '])
+def test_merge_cli_rejects_blank_rater_label_without_output(tmp_path, capsys, label):
+    out = tmp_path / 'adj.csv'
+    with pytest.raises(SystemExit) as exc:
+        ap.main(['merge', '--filled', str(tmp_path / 'missing.csv'),
+                 '--key', str(tmp_path / 'missing_key.csv'),
+                 '--commitment', str(tmp_path / 'missing_commitment.txt'), '--out', str(out),
+                 '--rater-label', label])
+    assert exc.value.code == 1
+    assert '非空白' in capsys.readouterr().err
+    assert not out.exists()
 
 
 @pytest.mark.parametrize('field,value', [('m1', ''), ('m1', '9'), ('m2', ''), ('m2', '-1'),
@@ -198,7 +254,7 @@ def test_merge_rejects_missing_or_invalid_decisions(tmp_path, field, value):
     filled = save_filled(tmp_path, rows)
     out = tmp_path / 'adj.csv'
     with pytest.raises(ValueError):
-        ap.merge(filled, key / 'key.csv', out, pack / 'KEY_COMMITMENT.txt')
+        ap.merge(filled, key / 'key.csv', out, pack / 'KEY_COMMITMENT.txt', rater_label='Claude A')
     assert not out.exists()
 
 
@@ -208,7 +264,8 @@ def test_merge_checks_control_applicability(tmp_path, control, value):
     rows = completed(pack)
     next(r for r in rows if (r['m3'] != 'NA') == control)['m3'] = value
     with pytest.raises(ValueError, match='M3'):
-        ap.merge(save_filled(tmp_path, rows), key / 'key.csv', tmp_path / 'adj.csv', pack / 'KEY_COMMITMENT.txt')
+        ap.merge(save_filled(tmp_path, rows), key / 'key.csv', tmp_path / 'adj.csv',
+                 pack / 'KEY_COMMITMENT.txt', rater_label='Claude A')
 
 
 @pytest.mark.parametrize('fault', ['missing', 'unknown', 'duplicate'])
@@ -222,7 +279,8 @@ def test_merge_requires_complete_unique_codes(tmp_path, fault):
     else:
         rows[-1]['code'] = rows[0]['code']
     with pytest.raises(ValueError, match='不一致'):
-        ap.merge(save_filled(tmp_path, rows), key / 'key.csv', tmp_path / 'adj.csv', pack / 'KEY_COMMITMENT.txt')
+        ap.merge(save_filled(tmp_path, rows), key / 'key.csv', tmp_path / 'adj.csv',
+                 pack / 'KEY_COMMITMENT.txt', rater_label='Claude A')
 
 
 @pytest.mark.parametrize('fault', ['hash', 'duplicate_code', 'duplicate_source'])
@@ -242,4 +300,5 @@ def test_merge_rejects_changed_or_ambiguous_key(tmp_path, fault):
         digest = hashlib.sha256(key_path.read_bytes()).hexdigest()
         (pack / 'KEY_COMMITMENT.txt').write_text(f'SHA-256: {digest}\n')
     with pytest.raises(ValueError, match='SHA-256' if fault == 'hash' else '重複'):
-        ap.merge(save_filled(tmp_path, completed(pack)), key_path, tmp_path / 'adj.csv', pack / 'KEY_COMMITMENT.txt')
+        ap.merge(save_filled(tmp_path, completed(pack)), key_path, tmp_path / 'adj.csv',
+                 pack / 'KEY_COMMITMENT.txt', rater_label='Claude A')
