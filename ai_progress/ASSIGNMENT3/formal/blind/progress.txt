@@ -3,3 +3,8 @@
 2026-11-27T01:30:10+0800 run_a3 exit=0 (84 ok lines; expected 84)
 2026-11-27T01:30:10+0800 DONE
 2026-11-27T02:57:19+0800 completion gate (package 39): 84/84 ok, all manifests ref/flag/model/case-sha OK, turns complete, no connection_error, env_failed 0; post-run blind hashes 14/14 vs a6ff2f5
+2026-11-27T02:57:31+0800 [post] start (pid 83770): auto_checks -> judge both (qwen3.6:27b) -> m5_reasons
+2026-11-27T02:57:31+0800 [post] auto_checks exit=0
+2026-11-27T03:40:31+0800 [post] judge exit=0
+2026-11-27T03:40:46+0800 [post] m5_reasons exit=0
+2026-11-27T03:40:46+0800 [post] POST DONE (metrics / adjudication pack are the next package)
