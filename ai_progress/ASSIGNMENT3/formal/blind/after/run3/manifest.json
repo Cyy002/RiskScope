@@ -1,0 +1,166 @@
+{
+ "arm": "after",
+ "ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+ "flag": "on",
+ "llm": true,
+ "model": "qwen3:8b",
+ "ollama_url": "http://127.0.0.1:11434",
+ "tool": "run_a3",
+ "run": 3,
+ "python": "3.12.15",
+ "python_executable": "/Users/haochenglin/Documents/RiskScope_work/CrossDomainRiskAgent/.venv/bin/python",
+ "run_cases_py_sha256": "ebfcf8ff31b6ad286d338503e07b8d48116bfa917f7329d890e7e3bdcd1214a6",
+ "executions": [
+  {
+   "start": "2026-11-27T00:47:13+08:00",
+   "end": "2026-11-27T01:30:10+08:00",
+   "python": "3.12.15",
+   "ran": [
+    "A3B01",
+    "A3B02",
+    "A3B03",
+    "A3B04",
+    "A3B05",
+    "A3B06",
+    "A3B07",
+    "A3B08",
+    "A3B09",
+    "A3B10",
+    "A3B11",
+    "A3B12",
+    "A3B13",
+    "A3B14"
+   ],
+   "skipped": [],
+   "failed": []
+  }
+ ],
+ "cases": {
+  "A3B01": {
+   "file": "A3B01.json",
+   "sha256": "3554a2558272c58b804946653ad94a6cdc434fc40ffa1fcd14456d6ea9c29d69",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 246.28,
+   "finished": "2026-11-27T00:51:19+08:00"
+  },
+  "A3B02": {
+   "file": "A3B02.json",
+   "sha256": "f29ac417f75c0f7907feffb84ec7aaea6fbe28949e2a66aa14b82ee5fa2668e5",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 456.9,
+   "finished": "2026-11-27T00:58:56+08:00"
+  },
+  "A3B03": {
+   "file": "A3B03.json",
+   "sha256": "ed1cde7b5399adbc571a3cc0ad4301ea9aa40fa7016ede8a7d0d1244a9367e16",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 319.88,
+   "finished": "2026-11-27T01:04:16+08:00"
+  },
+  "A3B04": {
+   "file": "A3B04.json",
+   "sha256": "5dfada8b74f4009acb00905382ad692625e3e065ccc5b4b92e453685f86b0e6a",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 186.48,
+   "finished": "2026-11-27T01:07:23+08:00"
+  },
+  "A3B05": {
+   "file": "A3B05.json",
+   "sha256": "e0762d21cbd938b8a2bc0c7ae32e4c90e7ec81b2e295c6d24255b27f58b966f8",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 180.45,
+   "finished": "2026-11-27T01:10:23+08:00"
+  },
+  "A3B06": {
+   "file": "A3B06.json",
+   "sha256": "f5ea85b9ff5c26e07e8d1af852549cde5e4b4903bc203e53d29d9d79f5466378",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 116.55,
+   "finished": "2026-11-27T01:12:20+08:00"
+  },
+  "A3B07": {
+   "file": "A3B07.json",
+   "sha256": "c9d6f31cdc163e05e204f21671b2f6e00307cfd15887dd921604c38133622fbd",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 136.7,
+   "finished": "2026-11-27T01:14:36+08:00"
+  },
+  "A3B08": {
+   "file": "A3B08.json",
+   "sha256": "a989fad119fcf1d05c43d28e683f97a942954d1a545de02539f244952ff38e86",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 82.69,
+   "finished": "2026-11-27T01:15:59+08:00"
+  },
+  "A3B09": {
+   "file": "A3B09.json",
+   "sha256": "723d6b2a1b08760fd9da621ef03f16dca6a93f5c688dc3d547d1f0b0a157817a",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 143.19,
+   "finished": "2026-11-27T01:18:22+08:00"
+  },
+  "A3B10": {
+   "file": "A3B10.json",
+   "sha256": "6815206bbcd57171c54ff48a4153dbaed6743f9dae03dc371ea992314821df20",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 162.08,
+   "finished": "2026-11-27T01:21:04+08:00"
+  },
+  "A3B11": {
+   "file": "A3B11.json",
+   "sha256": "938129b773752fdde8ee81f12438cc9e0a8667c934ac73f6bbaf69d5f1c44f93",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 138.76,
+   "finished": "2026-11-27T01:23:23+08:00"
+  },
+  "A3B12": {
+   "file": "A3B12.json",
+   "sha256": "ad390fba24807f021d314ae70d63106addee9d1d21bd1df34dd4c21a5837f0a3",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 220.23,
+   "finished": "2026-11-27T01:27:03+08:00"
+  },
+  "A3B13": {
+   "file": "A3B13.json",
+   "sha256": "51c15dfb44098043bec80247c988c063971da2de445ed1ec870d79d5a163f4a2",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 130.61,
+   "finished": "2026-11-27T01:29:14+08:00"
+  },
+  "A3B14": {
+   "file": "A3B14.json",
+   "sha256": "b1951c56f3cd344405959b5b319d34b541317cbae518c5f3879c5335300386c4",
+   "turns": 1,
+   "status": "ok",
+   "error": null,
+   "elapsed_s": 56.4,
+   "finished": "2026-11-27T01:30:10+08:00"
+  }
+ }
+}

@@ -1,0 +1,5 @@
+2026-11-26T22:40:23+0800 preflight: blind hashes 14/14 vs a6ff2f5 (set hash OK); freeze tag -> 2be6c15; no app/ change after freeze; Ollama 0.40.17 up, qwen3:8b 500a1f067a9f + qwen3.6:27b 9d5803d493a9, no loaded model, no lock
+2026-11-26T22:40:24+0800 start both (before 822b9f9 flag off -> after 2be6c15 flag on): 14 cases x 3 runs, pid 66663
+2026-11-27T01:30:10+0800 run_a3 exit=0 (84 ok lines; expected 84)
+2026-11-27T01:30:10+0800 DONE
+2026-11-27T02:57:19+0800 completion gate (package 39): 84/84 ok, all manifests ref/flag/model/case-sha OK, turns complete, no connection_error, env_failed 0; post-run blind hashes 14/14 vs a6ff2f5

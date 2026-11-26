@@ -1,0 +1,21 @@
+{
+ "package": 38,
+ "purpose": "formal blind run (BLIND_RUN_CHECKLIST §2; PREREGISTRATION §1.5 step 2 + PREREG_AMENDMENT_1)",
+ "started": "2026-11-26T22:40:23+08:00",
+ "before_ref": "822b9f96ca0681ec95a2300adc7337f6061f657f",
+ "after_ref": "2be6c159000f4b1b88042791d6797b4d43f3789d",
+ "freeze_tag": "a3-freeze-2be6c15 -> 2be6c159000f4b1b88042791d6797b4d43f3789d",
+ "runner_commit": "a6ff2f5ff910b39be88e4a209e03770965b553ca",
+ "answer_model": "qwen3:8b",
+ "judge_model": "qwen3.6:27b",
+ "model_digests": {
+  "qwen3.6:27b": "9d5803d493a991af27b9441c098aa56f2ed7bbd260877f075ec09b575c049bc3",
+  "qwen3:8b": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+ },
+ "ollama_version": "0.40.17",
+ "ollama_url": "http://127.0.0.1:11434",
+ "cases": "14 blind cases A3B01-A3B14, passed explicitly via --cases (files kept outside the repo)",
+ "blind_set_manifest": "a6ff2f5 BLIND_SET_MANIFEST.json; pre-run hash check 14/14 + set hash OK",
+ "runs": 3,
+ "python": "3.12.15"
+}
