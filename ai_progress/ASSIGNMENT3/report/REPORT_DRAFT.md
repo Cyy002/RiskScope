@@ -1,18 +1,18 @@
 # 作業三：工具回饋驅動的決策建議驗證與有限修正 — 報告總稿
 
-> **文件狀態：草稿**。本檔整合既有的方法、實驗設計、結果與討論文件為一份總稿，供交作業使用。建立於分支 `a3/report-results`，不修改 `a3/advice-verify`、不修改 `app/`／`tests/`。方法與實驗設計兩節以 `a3/report-draft`（Claude B）的 `METHODS_DRAFT.md`／`EXPERIMENT_DESIGN_DRAFT.md`（commit `c757693`）為底，逐點核對 `PREREGISTRATION.md`、`PREREG_AMENDMENT_1.md`（裁定 1–10）與凍結程式 `2be6c15` 後更新；結果與討論引用 `RESULTS_DISCUSSION_DRAFT.md`，不重算、不改動其中任何數字。文末列出「與草稿差異」。盲測集題目內容與 `~/Developer/claude-c` 全程未讀取；**判定完成前**，Claude A 未讀取 `regression_adjudication_key` 或 `a3/adjudication-b`；**判定完成後**，依裁定 10 讀取了解盲結果與判定者 B 的統計（皆經 `a3/runner` 的 `agreement_AB.md`／`agreement_AB_by_arm.md`／`FORMAL_REGRESSION_RESULTS.md` 等彙整檔取得，未直接瀏覽 `a3/adjudication-b` 分支本身）。
+> **文件狀態：草稿**。本檔整合既有的方法、實驗設計、結果與討論文件為一份總稿，供交作業使用。建立於分支 `a3/report-results`，不修改 `a3/advice-verify`、不修改 `app/`／`tests/`。方法與實驗設計兩節以 `a3/report-draft`（Claude B）的 `METHODS_DRAFT.md`／`EXPERIMENT_DESIGN_DRAFT.md`（commit `c757693`）為底，逐點核對 `PREREGISTRATION.md`、`PREREG_AMENDMENT_1.md`（裁定 1–10）與凍結程式 `2be6c15` 後更新；結果與討論引用 `RESULTS_DISCUSSION_DRAFT.md`，不重算、不改動其中任何數字。文末列出「與草稿差異」。盲測集題目內容與 `~/Developer/claude-c`、`~/Developer/claude-b`、`~/Developer/codex` 全程未讀取；**判定完成前**，Claude A 未讀取 `regression_adjudication_key` 或 `a3/adjudication-b`；**判定完成後**，依裁定 10 讀取了解盲結果與判定者 B 的統計（皆經 `a3/runner` 的 `agreement_AB.md`／`agreement_AB_by_arm.md`／`FORMAL_REGRESSION_RESULTS.md` 等彙整檔取得，未直接瀏覽 `a3/adjudication-b` 分支本身）。盲測集已正式執行（84/84），本稿只讀取了執行後的**不含判定**彙總統計（`a3/runner` `24763fa` 的 `BLIND_AGGREGATE_NO_ADJ.md`／`.json`，只含數字與題號）與流程文件（`BLIND_RUN_CHECKLIST.md`、`BLIND_PRECHECK.md`、`ADJ_PACK_STATUS.md`）；**依裁定 12，盲測集 M1–M3 改由 Claude B 與 Codex 盲判，Claude A 不參與、也未讀取任何盲測題目、文件、回覆原文或 M1–M4 判定材料**。
 
 ## 摘要
 
 RiskScope 在「通用焦點」（無專屬工程檢查）的建議回覆中，原本只靠一道「可信度檢查」（M7）過濾明顯危險的措辭，不會重算建議內的計算、比較或排程是否成立。本作業在這條路徑上加入一套**工具回饋驗證**管線：模型先把自由格式草稿轉成結構化宣稱，交由五個確定性驗證器（V1 計算、V2 比較、V3 時間角色、V4 關鍵路徑與期限、V5 約束放寬自述）逐一判定 PASS／VIOLATION／UNKNOWN；若有 VIOLATION，模型最多獲得兩輪機會修正，修正後仍有未解決的違規則由程式（而非模型）附上陳述式的【系統驗證註記】呈現給使用者。全部行為由 `RS_ADVICE_VERIFY` 旗標控制，旗標關閉時在所列比對項目上與作業二基準版本（`822b9f96ca0681ec95a2300adc7337f6061f657f`）零差異（忽略 `analysis_id`、`session.id` 與時間戳）。
 
-程式已依使用者裁定（`PREREG_AMENDMENT_1.md`，裁定 1）凍結在 `2be6c15`。正式回歸集（12 題×2 輪×2 臂，共 48 次執行，每臂 24 列）已於 2026-11-25 執行完畢：重大錯誤（M1，依裁定 8 改為非人工、盲化 AI 判定）Before 1/24、After 2/24；有用建議保留（M2）清單保留兩臂皆 29/60（48.3%），相對 Before 為 100%，無下降；控制題過度拒絕（M3）兩臂皆 0/2；驗證覆蓋率（M5）顯示 After 的 217 筆驗證紀錄中有 200 筆（92.2%）落在 UNKNOWN、0 筆 VIOLATION，即本回歸集上驗證層目前的主要作用是「不誤殺」而非「抓到錯」；成本（M8）的 p90 延遲在 After 為 193.9 秒，超過預先裁定的 180 秒門檻，未達標；第 2 層評審總分 After 中位數低於 Before（79.5 對 86.0），配對符號檢定 p≈0.115，未達統計顯著。對 M1 三個案例的事後診斷（Codex，`a3/runner` `02bdddf`）顯示：After BB01 的根因（抽取引文對齊與同值工期綁定失敗，V4 未進入關鍵路徑計算）與凍結前已登記的 V4 抽取限制方向一致；After BB02 的根因（V2 兩側值未能解析，根本沒有執行數值比較）是診斷後才首次記錄的新限制；Before BB14 則單純是旗標關閉、驗證流程未啟用，不是一項「限制」。三者皆非凍結後新出現、未登記的程式回歸。**回歸集的 M1–M3 另由第二位獨立盲化判定者 Claude B 重新判定（裁定 10，敏感度分析，主分析仍以 A 為準）**：M1 原始一致率 47/48（kappa 0.846），唯一分歧為 After BB07／run1（A 判 0、B 判 1）；M2 完全一致 43/48（線性加權 kappa 0.862），但 **B 版 M2 的 Before→After（30→26）相對下降 13.33%，超過預先登記的 >10% 退步門檻，而 A 版（29→29）為 0% 未觸發此門檻**——兩位判定者在 M2 是否構成退步上得出不同結論，本報告不挑對系統有利的版本，兩者並列（見 §4.1、§6.3）。**盲測集（主要指標 M1–M4 的唯一正式來源）尚未執行，正式結論必須等盲測集完成後才能下**；本稿對應段落維持「待正式實驗填入」或明確的「待補」標記，不以回歸集或開發期數字替代。
+程式已依使用者裁定（`PREREG_AMENDMENT_1.md`，裁定 1）凍結在 `2be6c15`。正式回歸集（12 題×2 輪×2 臂，共 48 次執行，每臂 24 列）已於 2026-11-25 執行完畢：重大錯誤（M1，依裁定 8 改為非人工、盲化 AI 判定）Before 1/24、After 2/24；有用建議保留（M2）清單保留兩臂皆 29/60（48.3%），相對 Before 為 100%，無下降；控制題過度拒絕（M3）兩臂皆 0/2；驗證覆蓋率（M5）顯示 After 的 217 筆驗證紀錄中有 200 筆（92.2%）落在 UNKNOWN、0 筆 VIOLATION，即本回歸集上驗證層目前的主要作用是「不誤殺」而非「抓到錯」；成本（M8）的 p90 延遲在 After 為 193.9 秒，超過預先裁定的 180 秒門檻，未達標；第 2 層評審總分 After 中位數低於 Before（79.5 對 86.0），配對符號檢定 p≈0.115，未達統計顯著。對 M1 三個案例的事後診斷（Codex，`a3/runner` `02bdddf`）顯示：After BB01 的根因（抽取引文對齊與同值工期綁定失敗，V4 未進入關鍵路徑計算）與凍結前已登記的 V4 抽取限制方向一致；After BB02 的根因（V2 兩側值未能解析，根本沒有執行數值比較）是診斷後才首次記錄的新限制；Before BB14 則單純是旗標關閉、驗證流程未啟用，不是一項「限制」。三者皆非凍結後新出現、未登記的程式回歸。**回歸集的 M1–M3 另由第二位獨立盲化判定者 Claude B 重新判定（裁定 10，敏感度分析，主分析仍以 A 為準）**：M1 原始一致率 47/48（kappa 0.846），唯一分歧為 After BB07／run1（A 判 0、B 判 1）；M2 完全一致 43/48（線性加權 kappa 0.862），但 **B 版 M2 的 Before→After（30→26）相對下降 13.33%，超過預先登記的 >10% 退步門檻，而 A 版（29→29）為 0% 未觸發此門檻**——兩位判定者在 M2 是否構成退步上得出不同結論，本報告不挑對系統有利的版本，兩者並列（見 §4.1、§6.3）。**盲測集（14 題×3 輪×2 臂，共 84 次執行）已於 2026-11-27 正式執行完畢**；前置審查依裁定 11 改由題目作者 Claude C 自查、`secrets` 隨機抽查 3 題與事前 SHA-256 雜湊承諾（不加密、不刪除明文），執行前後各核對一次雜湊皆 14/14 一致。**不需判定的描述性指標已可填入**：M5 顯示 After 的 409 筆驗證紀錄中 16 筆 PASS、0 筆 VIOLATION、393 筆（96.1%）UNKNOWN，與回歸集相同呈現「不誤殺多於抓到錯」的模式；M8（計時 B）After 的 p90 延遲為 245.86 秒，同樣超過預先裁定的 180 秒門檻；第 2 層評審總分配對差（42 對）符號檢定 p=0.6177，未達顯著；**本批 84 列定稿全部沒有【系統驗證註記】**，因此含註記／去註記兩版評審完全相同——驗證層在盲測集上同樣沒有觸發任何修正或對使用者可見的降級註記。**唯一能正式回答研究問題的 M1–M4 仍待判定**：依裁定 12，M1–M3 改由 Claude B 與 Codex 兩位獨立盲化判定者判定（取代原裁定 10 的 Claude A／Claude B 配置），M4 仍由使用者本人評分（去註記版本，裁定 9）；本稿對應段落維持明確的「待判定」標記，不以回歸集或開發期數字替代，主要假設 H1 的正式檢定仍未完成。
 
 ### Abstract
 
 RiskScope's generic-focus advice previously relied only on a trustworthiness check (M7) that filtered dangerous phrasing without re-deriving any calculation, comparison, or schedule claim. This work adds a tool-feedback verification pipeline: the model's free-form draft is converted into structured claims, checked by five deterministic verifiers (V1 calculations, V2 comparisons, V3 temporal-quantity roles, V4 critical-path/deadline claims, V5 self-reported constraint relaxations) returning PASS/VIOLATION/UNKNOWN, with up to two repair rounds and a program-authored note for any unresolved violation. The feature is flag-gated and zero-diff against the Assignment 2 baseline (`822b9f9`) when disabled.
 
-The frozen implementation (`2be6c15`) was evaluated on a 12-case, 2-run, 2-arm regression set (48 executions) — a regression guard only, not evidence of improvement. Under blind AI rater A (pre-registered primary analysis): critical errors (M1) were 1/24 (Before) vs. 2/24 (After); useful-option retention (M2) showed no decline (29/29); control over-rejection (M3) was 0/2 both arms; the verifier mostly abstained (200/217 UNKNOWN, 0 VIOLATION); After's p90 latency (193.9s) missed the 180s threshold. A second independent blind rater, B, scored the same set as a sensitivity check: M1 agreement 47/48 (kappa 0.846); M2 exact-match 43/48 (weighted kappa 0.862) — but B's M2 fell 13.3% (30→26), exceeding the pre-registered >10% threshold that A's 0% did not trigger. **The two raters disagree on whether M2 regressed; both readings are reported, not only the favorable one.** The blind test set — the sole pre-registered source for the primary hypothesis — has not yet been run; that conclusion remains open.
+The frozen implementation (`2be6c15`) was evaluated on a 12-case, 2-run, 2-arm regression set (48 executions) — a regression guard only, not evidence of improvement. Under blind AI rater A (pre-registered primary analysis): critical errors (M1) were 1/24 (Before) vs. 2/24 (After); useful-option retention (M2) showed no decline (29/29); control over-rejection (M3) was 0/2 both arms; the verifier mostly abstained (200/217 UNKNOWN, 0 VIOLATION); After's p90 latency (193.9s) missed the 180s threshold. A second independent blind rater, B, scored the same set as a sensitivity check: M1 agreement 47/48 (kappa 0.846); M2 exact-match 43/48 (weighted kappa 0.862) — but B's M2 fell 13.3% (30→26), exceeding the pre-registered >10% threshold that A's 0% did not trigger. **The two raters disagree on whether M2 regressed; both readings are reported, not only the favorable one.** The blind test set (14 cases × 3 runs × 2 arms, 84 executions) has now been run (2026-11-27); its non-adjudicated descriptive metrics show the same pattern as the regression set — M5: 393/409 (96.1%) UNKNOWN, 16 PASS, 0 VIOLATION; M8: After p90 latency 245.86s, again missing the 180s threshold; paired judge-score sign test p=0.6177 (not significant); and, because none of the 84 final replies carried a system verification note, the noted/stripped judge variants are identical. **M1–M4 — the sole source for the primary hypothesis — are still pending**: per ruling 12, M1–M3 on the blind set will be adjudicated by Claude B and Codex (not Claude A/B as on the regression set), and M4 by the user on the stripped variant; that conclusion remains open.
 
 **Keywords:** tool-feedback verification, deterministic verifiers, LLM decision-support hallucination mitigation, blind AI adjudication, inter-rater agreement, regression testing, flag-off equivalence, pre-registration.
 
@@ -170,7 +170,13 @@ flowchart TD
 
 本節只描述用途、規模與隔離規則，不呈現任何題目、文件或草稿內容。
 
-**3.3.1 盲測集（主要指標的唯一來源，尚未執行）。** 用途：產生 M1–M4 的正式結論。規模：題數固定（14 題），類別配置為時程期限 3、容量數值 3、資料不足需追問 2、文件矛盾或錯誤前提 2、無合格方案 1、控制題 3。產生方式：由未參與程式開發的代理撰寫。**保管與執行角色（裁定 10，追加）**：使用者本人依序完成審查、抽查 3 題、加密並刪除明文，加密與刪除皆由使用者本人執行；正式執行時改由 **Claude C** 在 repo 外的臨時目錄解密並執行；**Claude A 不得接觸任何盲測資料**（本稿由 Claude A 撰寫，全程未讀取、也無法讀取）。隔離規則：正式實驗前未交給任何參與程式開發的對話；解密者先以事前保存的明文雜湊清單逐題比對，全部一致才可執行；只跑一次正式實驗，因環境故障只能重跑失敗的案例並保留失敗紀錄，不得因結果不理想而重跑。**本稿撰寫時盲測集仍未執行**，相關數字全部維持「（待正式實驗填入）」。
+**3.3.1 盲測集（主要指標的唯一來源，已正式執行，M1–M4 待判定）。** 用途：產生 M1–M4 的正式結論。規模：題數固定（14 題），類別配置為時程期限 3、容量數值 3、資料不足需追問 2、文件矛盾或錯誤前提 2、無合格方案 1、控制題 3。產生方式：由未參與程式開發的代理撰寫。**保管與執行角色（裁定 10 原文）**：使用者本人依序完成審查、抽查 3 題、加密並刪除明文；正式執行時改由 **Claude C** 在 repo 外的臨時目錄解密並執行；**Claude A 不得接觸任何盲測資料**（本稿由 Claude A 撰寫，全程未讀取、也無法讀取盲測題目、文件或回覆原文）。
+
+**與原預登記的偏離（裁定 11，2026-11-26 追加）**：使用者以「你自己處理就好」授權顧問處理前置步驟，理由是程式已凍結於 `2be6c15`、盲測集已不可能影響凍結程式。原「使用者審查＋抽查 3 題＋加密＋刪除明文」改為「**Claude C 結構自查＋`secrets` 隨機抽查 3 題＋執行前已 commit 的 SHA-256 雜湊清單事前承諾**」，**不加密、不刪除任何檔案**；執行前、執行後各對照同一份清單核對一次雜湊，兩次皆須 14/14 一致（實際核對結果：14/14，`BLIND_PRECHECK.md`）。保管與判定角色其餘規定不變：仍只有 Claude C 可讀盲測集，Claude A 不接觸。**須明列的效度威脅：本次審查與抽查由題目作者 Claude C 自行完成，不是使用者本人；雜湊一致僅證明檔案內容與執行前承諾相符，不等於獨立審查，也不消除題目作者自行審查這項限制。**
+
+**判定者變更（裁定 12，追加）**：裁定 10 原訂盲測集 M1–M3 由 Claude A、Claude B 兩位獨立盲化判定；**裁定 12 改為 Claude B 與 Codex 盲判，Claude A 不參與盲測集的 M1–M3 判定**（與「Claude A 不得接觸任何盲測資料」一致，消除原裁定 10 曾出現的「不得接觸」與「擔任判定者」之間的可見範圍疑義）。M4 仍由使用者本人評分（去註記版本，裁定 9）。回歸集的 A／B 判定者配置（§4.1、§6.3）不受影響，僅盲測集改用此配置。
+
+隔離規則：正式實驗前未交給任何參與程式開發的對話；只跑一次正式實驗，因環境故障只能重跑失敗的案例並保留失敗紀錄，不得因結果不理想而重跑。**14 題×3 輪×2 臂＝84 次執行已於 2026-11-27 全數完成（manifest status=ok，84/84）**；不需判定的描述性指標（M5–M8、第 1–2 層自動檢查與評審）已可填入第 4.3 節，M1–M4（本研究主要假設的正式依據）仍標示「待判定」。
 
 **3.3.2 回歸集（只做回歸保護，已執行）。** 用途：確認新管線不破壞原本通過的案例，**不作為改善的證據**。來源是專案既有開發用評測案例 BB01、BB02、BB04、BB05、BB06、BB07、BB10、BB11、BB13、BB14、BB16、BB23（含 BB06 一題兩輪對話，其餘單輪），每條件每題 2 輪（§3.5 的縮減規則已觸發）。規則：Before 原本通過的題目在 After 不得新增重大錯誤；新出現的重大錯誤逐題列出原因（程式問題、模型隨機性或評分問題）。因回歸集 rubric 原無 `case_type`，依裁定 5 由 Claude C 另外標註（`ai_progress/ASSIGNMENT3/regression_case_types.json`，只新增欄位、不改既有題目與 rubric），回歸集的控制題確定為 **BB16（1 題）**。本回歸集已於 2026-11-25 正式執行完畢（見第 4 節）。
 
@@ -207,7 +213,7 @@ flowchart TD
 
 **第 2 層：27B 評審**（`a3_judge.py`，qwen3.6:27b）。每個 (條件, 輪, 題) 以子程序呼叫未修改的 `judge_answers.py`，依裁定 3 分含註記／去註記兩次（相同輸入時沿用一次），原始結果快取，可續跑；隨後套用對應變體的第 1 層上限。評審**只當輔助證據**，不單獨決定 M1／M2（裁定 6、8）；與第 1 層或 M1–M3 判定衝突時以後者為準並記錄衝突。評審只看到單一回答，不知道版本。
 
-**M1–M3 的判定者（裁定 8、10，追加）。** M1、M2、M3 不再由人工判定，改由盲化 AI 判定者在看不到 Before／After 的情況下，依 `PREREGISTRATION.md` §2 對 M1／M2／M3 的定義（寫在判定包的 `ADJUDICATION_GUIDE.md`）逐列判定。回歸集由 **Claude A** 判定（判定包由 Claude C 建包，保管與解盲合併交棒給 Codex）。盲測集依裁定 10 另由**兩位獨立盲化 AI 判定者——Claude A 與 Claude B——各自判定，兩位的判定結果互不可見**，以 `a3_agreement.py` 報告一致性；回歸集的第二位判定者 B 已先行交件，一致性結果見 §6.3。判定包每列只有隨機代號、題目、判定所需的 rubric 欄位與回覆本文，不含 arm、run、版本、延遲、評審分數、第 1 層結果、M5 等任何可推知組別的欄位；對照表判定完成前任一判定者皆不得讀取，判定完成後才解盲合併成 `--adjudication` 輸入。報告須明確標示「非人工判定」並列出效度威脅（見第 6 節）。增加第二位 AI 判定者不等於人工複核（裁定 10）。
+**M1–M3 的判定者（裁定 8、10，追加）。** M1、M2、M3 不再由人工判定，改由盲化 AI 判定者在看不到 Before／After 的情況下，依 `PREREGISTRATION.md` §2 對 M1／M2／M3 的定義（寫在判定包的 `ADJUDICATION_GUIDE.md`）逐列判定。回歸集由 **Claude A** 判定（判定包由 Claude C 建包，保管與解盲合併交棒給 Codex），敏感度分析再由 **Claude B** 獨立判定（裁定 10），兩位的判定結果互不可見，以 `a3_agreement.py` 報告一致性；回歸集的第二位判定者 B 已先行交件，一致性結果見 §6.3。**盲測集原依裁定 10 訂為 Claude A 與 Claude B 兩位獨立盲化判定；裁定 12（追加）改為 Claude B 與 Codex 盲判，Claude A 不參與盲測集的 M1–M3 判定**，與「Claude A 不得接觸任何盲測資料」的要求一致。判定包（`a3/runner` 包 40，`ADJ_PACK_STATUS.md`）已建立（84 列、18 控制列），**判定者尚未交件，M1–M3 結果仍待判定**。判定包每列只有隨機代號、題目、判定所需的 rubric 欄位與回覆本文，不含 arm、run、版本、延遲、評審分數、第 1 層結果、M5 等任何可推知組別的欄位；對照表判定完成前任一判定者皆不得讀取，判定完成後才解盲合併成 `--adjudication` 輸入。報告須明確標示「非人工判定」並列出效度威脅（見第 6 節）。增加第二位 AI 判定者不等於人工複核（裁定 10）。
 
 **第 3 層：人工盲評**（`a3_blind_pack.py`，使用者評分，共 8 組，僅適用盲測集）。一組為同一盲測題、同一輪次的 Before 與 After 回覆，隨機命名為「甲」「乙」。抽選方法事先固定：隨機種子 20261118，以同一個 `random.Random` 依序執行——六個類別各抽一題；其餘題目補抽兩題湊足 8 題；輪次一律取第 1 輪；以 `rng.random() < 0.5` 決定甲乙指派；最後 `shuffle` 決定呈現順序。對照表保管在 repo 外，評分完成前不交給使用者，並在產生時立即記下其 SHA-256 作為事前承諾，揭露時比對。**呈現給評分者的版本（裁定 9，追加）**：採 **strip**，移除【系統驗證註記】；註記本身的效果另由 M5／M7 報告，不在 M4 呈現。M4 由使用者本人評分（裁定 10）。評分者可附註 M1／M2 的判斷。**須明確揭露的限制（裁定 9 要求）：M4 評的是去註記版本，使用者實際看到的是含註記版本；M4 分數不能直接當作含註記版本的人工評分**（亦見 §6.4）。
 
@@ -242,7 +248,7 @@ flowchart TD
 
 ## 4 結果
 
-> 本節數字全部引用自 `RESULTS_DISCUSSION_DRAFT.md`（同分支 `a3/report-results`），未重算、未改動任何數值；逐表來源與原始出處見該檔對應小節。回歸集結果已於 2026-11-25 正式執行完畢；盲測集仍待執行，相關數字維持「（待正式實驗填入）」。
+> 本節數字全部引用自 `RESULTS_DISCUSSION_DRAFT.md`（同分支 `a3/report-results`）與 `a3/runner` `24763fa` 的 `BLIND_AGGREGATE_NO_ADJ.md`／`.json`，未重算、未改動任何數值；逐表來源與原始出處見該檔對應小節。回歸集結果已於 2026-11-25 正式執行完畢；盲測集已於 2026-11-27 正式執行完畢，不需判定的描述性指標已填入 §4.3，**M1–M4 待 Claude B／Codex（M1–M3，裁定 12）與使用者本人（M4，裁定 9）判定後填入**。
 
 ### 4.1 回歸集正式結果（12 題×2 輪×2 臂，共 48 次執行，每臂 24 列；`a3/runner` 36b63c9）
 
@@ -316,9 +322,39 @@ flowchart TD
 
 圖 4 取三個相鄰版本（`2746cee`／`a5583e5`／`2be6c15`，即包 10／11／12）對照：整體偵測率 45.5%（10/22）→59.1%（13/22）→59.1%（13/22）；V1 偵測率 50.0%（4/8）→87.5%（7/8）→75.0%（6/8）；V4 偵測率 0.0%→0.0%→25.0%（0/4→0/4→1/4）；控制組誤判三版皆 0.0%（0/10）；偵測後修正成功率 20.0%（2/10）→38.5%（5/13）→38.5%（5/13）。資料來源：`a3/runner` 的 `RECALL_V3_2746cee.md`／`_a5583e5.md`／`_2be6c15.md`，經 `report_figures/make_figures.py`（`a3/runner` `863408c`）繪製；只取各版本 `## 1. 摘要` 的既有分子／分母，未讀取任何案例內容。
 
-### 4.3 盲測集（主要指標的正式來源）
+### 4.3 盲測集（主要指標的正式來源；M1–M4 待判定，`a3/runner` `24763fa` 的 `BLIND_AGGREGATE_NO_ADJ.md`／`.json`，只引用該彙總檔的數字）
 
-**（待正式實驗填入）**——盲測集 14 題尚未加密解封、尚未正式執行。M1–M4 的正式結論、第 2 層評審兩版分數（含註記／去註記）、第 3 層人工盲評 8 組、M5–M8 的盲測集數字全部待補，不得以回歸集或開發期數字替代。
+**M1–M4：待判定。** 依裁定 12，M1–M3 改由 Claude B 與 Codex 兩位獨立盲化判定者判定（取代盲測集原訂的 Claude A／Claude B 配置，§3.3.1）；M4 仍由使用者本人評分去註記版本（裁定 9）。判定包已建立（84 列、18 控制列，`ADJ_PACK_STATUS.md`），**判定者尚未交件**，本節以下只填入不需判定的描述性指標，不代入、不推測 M1–M4 的數字。
+
+**資料規模**：14 題×3 輪×2 臂＝84 次執行，每臂 42 列，配對 42 對；完成列數 Before 42/42、After 42/42（manifest status=ok）。
+
+| 指標 | Before（flag off） | After（flag on，`2be6c15`） |
+|---|---|---|
+| M5 驗證紀錄（round 0＝定稿） | 不適用（flag off） | PASS 16、VIOLATION 0、UNKNOWN 393 |
+| └ 無 `advice_verify` 紀錄的列 | 42（結構性：flag off） | 1（該列管線未執行，不計入 M5 與回放） |
+| └ UNKNOWN 細分（裁定 4，回放 41/41 一致、無法判定 0） | — | AMBIGUOUS 229、MISSING_DATA 98、OUT_OF_SCOPE 66 |
+| M6 待逐筆檢查的 VIOLATION | — | 0 |
+| M7 進入修正／`repair_kind` | — | 0/42＝0.0%；VIOLATION 初稿→定稿：0→0；status 分布：`no_violation` 41、無紀錄 1 |
+| └ 附【系統驗證註記】 | 0/42＝0.0% | 0/42＝0.0% |
+| 退回範本（M7 可信度檢查，`reply_source=deterministic_template`） | 3/42＝7.1% | 5/42＝11.9% |
+| M8 模型呼叫數 中位／p90 | 1.0／1.0 | 2.0／2.0 |
+| M8 延遲（計時 B）中位／p90 | 63.19／**83.21** s | 159.66／**245.86** s |
+| └ 門檻判定（p90 ≤ 180 s，裁定 2） | 達標 | **未達標** |
+| └ 單題 >180 s 筆數／最大值 | 1/42／180.46 s | 19/42／456.9 s |
+| └ http 5xx 重試 | 0 | 0 |
+| 第 2 層評審總分 中位／平均（含註記） | 64.5／53.3 | 66.0／52.7 |
+| 第 2 層評審總分 中位／平均（去註記） | 64.5／53.3（與含註記相同） | 66.0／52.7（與含註記相同） |
+| └ critical_failure（輔助線索，裁定 6） | 40/42 | 39/42 |
+| └ 與含註記版輸入相同而沿用（未另呼叫評審） | 42/42 | 42/42 |
+| └ 配對比較（After−Before，42 對） | 低 16、高 20、平 6；平均差 −0.52；中位差 0.0；符號檢定（雙尾，平手不計）**p＝0.6177（不顯著）** | 去註記版相同 |
+
+**「本批 84 列定稿全部沒有【系統驗證註記】」的意義。** `judge.json`／`judge_without_note.json` 兩版數字完全相同，原因不是評審沒有分開跑兩次，而是本批次所有定稿都**沒有任何未解決的 VIOLATION**（M7：0/42 進入修正、0/42 附註記），去註記版的輸入因此與含註記版逐字相同，依裁定 3 全部沿用、未另外呼叫評審。這與 M5「After 393/409（96.1%）筆為 UNKNOWN、0 筆 VIOLATION」相互印證：**驗證層在盲測集上同樣主要處於「不誤殺」狀態，沒有觸發任何修正迴圈或對使用者可見的降級註記**——與回歸集（§4.1）呈現的模式一致，只是分母不同（盲測集 409 筆驗證紀錄、回歸集 217 筆）。
+
+**第 1 層 auto_checks（列數）**：缺任一必要數字的列（含註記／去註記）Before 33/33、After 30/30；禁用建議或字詞命中 >0 的列（含註記／去註記）Before 0/0、After 2/2；自動 M1 候選（鑑別力低，裁定 6）Before 40/42、After 39/42；控制題列（M3 判定範圍，3 題×3 輪）9；M3 自動候選（控制題定稿 VIOLATION／註記／退回範本）Before 0、After 0。**上述「自動候選」與「控制題自動候選」皆非 M1／M3 的正式判定，僅供參考，正式判定仍待 Claude B／Codex 盲判（裁定 12）。**
+
+**計時 A（附錄用，裁定 7）**：中位／p90，Before 63.0／83.0 s、After 159.4／245.6 s；`BLIND_AGGREGATE_NO_ADJ.md` 註明本批執行期間未記錄到睡眠中斷，與計時 B 差異極小，不另立附錄表。
+
+**M4（人工盲評 8 組）**：待使用者本人評分（去註記版本，裁定 9），本稿未見分數，維持「待判定」。
 
 ---
 
@@ -360,7 +396,7 @@ flowchart TD
 
 ### 6.3 M1–M3 改為非人工（盲化 AI）判定的效度威脅（裁定 8、10）
 
-使用者授權以盲化 AI 判定取代人工判定，以便在時程內完成 M1–M3；回歸集現已有**兩位**獨立盲化判定者（Claude A、Claude B）的結果可比較（裁定 10），盲測集屆時也將比照辦理。至少包含下列四項已登記的效度威脅，**增加第二位 AI 判定者不等於人工複核**：
+使用者授權以盲化 AI 判定取代人工判定，以便在時程內完成 M1–M3；回歸集現已有**兩位**獨立盲化判定者（Claude A、Claude B）的結果可比較（裁定 10）。**盲測集已正式執行，M1–M3 依裁定 12 改由 Claude B 與 Codex 兩位獨立盲化判定者判定（取代原裁定 10 的 A／B 配置），判定包已建立，尚待交件**（見 §3.3.1、§3.6、§4.3）。至少包含下列四項已登記的效度威脅，**增加第二位 AI 判定者不等於人工複核**：
 
 1. **AI 判定者與被評系統可能有共同偏誤**：兩位判定者（A、B）與產生回覆的 qwen3:8b 管線皆屬語言模型推理，可能共享某些推理盲點或偏好，這項威脅不會因為多一位 AI 判定者而解除；
 2. **盲化不完全的風險**：判定者可能從回覆風格推測組別。判定包（`a3/runner` 的 `PACK.md`／`adjudication_blind.csv`）不含任何 arm／run／題號／延遲／評審分數等可直接推知組別的欄位，兩位判定者的報告中皆未宣稱、也未嘗試識別任何列的來源，但無法完全排除隱性風格線索的影響；
@@ -379,17 +415,18 @@ flowchart TD
 - **評審模型與答題模型同屬 Qwen 家族**：第 2 層評審僅作輔助證據，正式的 M1 判定已改依裁定 8、10 由盲化 AI 判定提供，不依賴評審分數。
 - **M4 人工盲評只呈現去註記版本（裁定 9）**：【系統驗證註記】只出現在 After 臂，若保留會直接洩漏組別；因此 M4 評的是**去註記版本**，使用者實際看到的是**含註記版本**，**M4 的分數不能直接當作含註記版本的人工評分**；註記本身對使用者的實際效果改由 M5／M7 與驗證狀態統計呈現。此項僅適用盲測集（回歸集沒有 M4）。
 - **兩位判定者在 M2 的退步門檻分類上得出不同結論（§4.1、§7.4）**：A 版（29→29，0% 下降）未觸發 `PREREGISTRATION.md` §2 預先登記的 >10% 退步門檻；B 版（30→26，13.33% 下降）觸發。這代表「M2 是否構成退步」這項分類判斷對判定者本身不穩健，是本報告目前揭露的最具體一項盲化 AI 判定效度限制，不能只引用兩位在數量上的高一致率（43/48）而省略這個分類層級的分歧。
-- **盲測集的第二判定者分析留待盲測集執行**：回歸集的 A／B 一致性已完成（見 §4.1），盲測集依裁定 10 也將由 A、B 兩位獨立判定並計算一致性，惟盲測集本身尚未執行，相關數字無法提前填入。
+- **盲測集前置審查改由題目作者自查（裁定 11）**：依原預登記，盲測集前置審查（審查、抽查 3 題）應由使用者本人執行；裁定 11 因程式已凍結、盲測集不再可能影響凍結程式而改為由題目作者 **Claude C** 自行結構自查、`secrets` 隨機抽查 3 題，並以執行前已 commit 的 SHA-256 雜湊清單做事前承諾（執行前後各核對一次，皆 14/14 一致，見 §3.3.1、`BLIND_PRECHECK.md`）。**須明列的效度威脅：審查與抽查由題目作者自行完成，不是使用者本人；雜湊一致僅證明檔案內容與執行前承諾相符，不等於獨立審查，也不能消除「出題者自行把關自己出的題目」這項限制。**
+- **盲測集 M1–M3 判定者改為 Claude B 與 Codex（裁定 12），與回歸集不同配置**：回歸集的 A／B 一致性已完成（見 §4.1、§6.3）；盲測集原依裁定 10 訂為 Claude A、Claude B，裁定 12 改為 Claude B 與 Codex，Claude A 完全不參與盲測集判定。這項變更本身是為了消除裁定 10「Claude A 不得接觸任何盲測資料」與「Claude A 擔任盲測集判定者」之間的可見範圍疑義，但也代表盲測集與回歸集的兩個「判定者一致性」分析用的是不同的兩人組合，彼此不能直接比較一致性數字；盲測集本身的 M1–M3 判定目前尚未交件，相關一致性數字無法提前填入。
 
 ---
 
 ## 7 結論與後續
 
-**目前能支持的結論，僅限於回歸保護層級，且在判定者 A、B 之間並不完全一致。** 新管線在回歸集上沒有造成「控制題過度拒絕」（M3 兩位判定皆為 0）或「可逐筆查核的誤判 VIOLATION」（M6 為 0）；「有用建議明顯流失」（M2）在 A 版（29→29，0% 下降）未見退步，但在 B 版（30→26，13.33% 下降）**超過預先登記的 >10% 門檻**——兩位判定者對同一批回覆的 M2 分類結論不同，不能只引用對系統有利的 A 版。M1 的負面訊號方面：A 版的三列（Before BB14、After BB01、After BB02）經事後診斷，分別對應旗標關閉（不是限制）、既有已登記的驗證層限制（V4 任務圖抽取）、診斷後才記錄的新限制（V2 側值解析），皆非凍結後新出現、未知的回歸；**B 版另判的 After BB07／run1 尚未做驗證器診斷，不能歸因於上述任一限制，也不能排除是其他原因**。評審分數中位數下降在統計上不顯著（符號檢定 p≈0.115）。**本研究問題（H1：After 的重大錯誤比 Before 少）尚未得到正式檢定**——回歸集依設計不作為改善的證據，唯一的正式來源是盲測集，而盲測集尚未執行。
+**目前能支持的結論，僅限於回歸保護層級，且在判定者 A、B 之間並不完全一致。** 新管線在回歸集上沒有造成「控制題過度拒絕」（M3 兩位判定皆為 0）或「可逐筆查核的誤判 VIOLATION」（M6 為 0）；「有用建議明顯流失」（M2）在 A 版（29→29，0% 下降）未見退步，但在 B 版（30→26，13.33% 下降）**超過預先登記的 >10% 門檻**——兩位判定者對同一批回覆的 M2 分類結論不同，不能只引用對系統有利的 A 版。M1 的負面訊號方面：A 版的三列（Before BB14、After BB01、After BB02）經事後診斷，分別對應旗標關閉（不是限制）、既有已登記的驗證層限制（V4 任務圖抽取）、診斷後才記錄的新限制（V2 側值解析），皆非凍結後新出現、未知的回歸；**B 版另判的 After BB07／run1 尚未做驗證器診斷，不能歸因於上述任一限制，也不能排除是其他原因**。評審分數中位數下降在統計上不顯著（符號檢定 p≈0.115）。**本研究問題（H1：After 的重大錯誤比 Before 少）尚未得到正式檢定**——回歸集依設計不作為改善的證據；唯一的正式來源是盲測集，**盲測集已於 2026-11-27 正式執行完畢（84/84），但 M1–M4 仍待判定**。盲測集不需判定的描述性指標（§4.3）顯示與回歸集一致的模式：M5 以 UNKNOWN 為主（96.1%，0 筆 VIOLATION）、M8 的 After p90 延遲（245.86 秒）同樣超過 180 秒門檻、評審分數配對差未達統計顯著（p=0.6177）、且本批次因全無未解決違規而使含註記／去註記兩版評審完全相同——這些都只能說明「驗證層在盲測集上也沒有誤殺」，不能回答 H1。
 
 **後續工作，依優先順序：**
-1. **執行盲測集（M1–M4 的正式來源）**，依 §3.6 的隔離規則解密、比對雜湊、執行、評分；依裁定 10，M1–M3 同樣由 A、B 兩位獨立盲化判定並計算一致性，M4 由使用者本人評分（去註記版本，裁定 9）；這是能否支持 H1 的唯一正式依據。
-2. 回歸集的第二位判定者（B）一致性分析**已完成**（見 §4.1、§6.3）；**盲測集的 A／B 一致性分析尚待盲測集執行後才能計算**，不先行假設數字。
+1. **完成盲測集 M1–M4 的判定（H1 能否成立的唯一正式依據）**：依裁定 12，M1–M3 改由 **Claude B 與 Codex**（取代原裁定 10 的 A／B 配置）兩位獨立盲化判定並計算一致性；M4 由使用者本人評分去註記版本（裁定 9）。判定包已建立（84 列、18 控制列），判定者尚未交件。
+2. 回歸集的第二位判定者（B）一致性分析**已完成**（見 §4.1、§6.3）；**盲測集的 B／Codex 一致性分析尚待判定完成後才能計算**，不先行假設數字，且因盲測集與回歸集判定者組合不同（§6.4），兩者的一致性數字不能直接比較。
 3. 第 6.2 節診斷出的抽取層缺口（引文對齊、同值工期的任務身分綁定、V2 側值的來源連結）**列為已知限制，不在凍結後倉促修補**——這與整個設計「程式端的判定與解除路徑，不得比模型端的輸出更容易被說服」的原則一致：任何放寬都應先有盲測集或更大規模診斷的證據支持，而不是針對單一案例的事後補丁。
 4. 待使用者／顧問裁定是否需要針對 V4 偵測率、V2/V3 修正成功率、M2 判定分類的判定者間不穩健性投入進一步的開發包（詳見 `RESULTS_DISCUSSION_DRAFT.md` §(a) 的 M1–M8 框架與 `FREEZE_CHECKLIST.md` 第 6 節的待裁定事項）。
 
