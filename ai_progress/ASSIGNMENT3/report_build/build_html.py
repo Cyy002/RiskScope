@@ -24,16 +24,17 @@ except ImportError:
     raise SystemExit('需要 Python-Markdown；請在自己的 venv 執行 pip install Markdown==3.9')
 
 
-DEFAULT_SOURCE_REF = 'f0bd36d2f26b447469015461812ac0f037436e94'
+DEFAULT_SOURCE_REF = 'e3afbe944db791baef4697eeefcfa986eadaa16c'
 REPO = Path(__file__).resolve().parents[3]
 REPORT_DIR = 'ai_progress/ASSIGNMENT3/report'
 SOURCES = ('REPORT_DRAFT.md', 'APPENDIX_REPRODUCIBILITY.md')
 PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
 FENCE = re.compile(r'^( {0,3})(`{3,}|~{3,})([^\n]*)$')
 PATH_TOKEN = re.compile(r'''[^\s`"'<>\[\]()|=]*[/\\][^\s`"'<>\[\]()|=]*''')
-KEY_NAME = re.compile(r'key\.csv', re.I)
+KEY_NAME = re.compile(r'key\.(?:csv|json)', re.I)
 OMITTED = '〔對照表路徑省略〕'
 BLIND_OMITTED = '〔盲測保管路徑省略〕'
+PRIVATE_OMITTED = '〔私人工作目錄省略〕'
 
 
 def git(*args):
@@ -52,8 +53,12 @@ def is_blind_path(value):
     return False
 
 
+def is_private_developer_path(value):
+    return bool(re.search(r'(?:~|/Users/[^/]+)/Developer(?:/|$)', value.replace('\\', '/')))
+
+
 def redact_paths(text):
-    counts = {'mapping_paths': 0, 'blind_paths': 0}
+    counts = {'mapping_paths': 0, 'blind_paths': 0, 'private_developer_paths': 0}
 
     def replace_path(match):
         value = match.group()
@@ -63,6 +68,9 @@ def redact_paths(text):
         if is_blind_path(value):
             counts['blind_paths'] += 1
             return BLIND_OMITTED
+        if is_private_developer_path(value):
+            counts['private_developer_paths'] += 1
+            return PRIVATE_OMITTED
         return value
 
     text = PATH_TOKEN.sub(replace_path, text)
@@ -350,7 +358,9 @@ def build(source_ref, output):
         raise ValueError('單檔預覽仍有外部或相對檔案連結')
     if audit.resources or '@import' in CSS or re.search(r'url\s*\(', CSS):
         raise ValueError('HTML 含外部資源或可執行嵌入')
-    if KEY_NAME.search(document) or any(is_blind_path(m.group()) for m in PATH_TOKEN.finditer(document)):
+    if (KEY_NAME.search(document) or '~/Developer' in document
+            or any(is_blind_path(m.group()) or is_private_developer_path(m.group())
+                   for m in PATH_TOKEN.finditer(document))):
         raise ValueError('HTML 仍含禁止的對照表檔名或盲測路徑')
     for img, path in zip(audit.images, extension.assets.references):
         prefix = 'data:image/png;base64,'
@@ -371,7 +381,7 @@ def build(source_ref, output):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source-ref', default=DEFAULT_SOURCE_REF,
-                        help='來源 Git ref；預設為 a3/report-results 的固定 f0bd36d 快照')
+                        help='來源 Git ref；預設為 a3/report-results 的固定 e3afbe9 快照')
     parser.add_argument('--output', type=Path, default=Path(__file__).with_name('REPORT_PREVIEW.html'))
     args = parser.parse_args(argv)
     try:
