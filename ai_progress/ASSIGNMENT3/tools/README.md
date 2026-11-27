@@ -84,3 +84,8 @@ B 的檔案須改傳 `--rater-label 'Claude B'` 並使用不同輸出檔名。�
 
 - A 輸出 SHA-256：`011676e710673cb95997502cd2a66dc9de67024626356d8c914e2b630f58cb42`。
 - B 輸出 SHA-256：`ed94395fc77f21cbb0a559e138d7ba587c16b4c57766c2cec9d4c58c58385f66`。
+
+
+## 盲測集雙判定者解盲分析（包 44）
+
+`run_blind_adjudication_analysis.py` 由對照表持有人在兩份獨立判定交件後執行，所有路徑明列；預設兩份並列，`--primary codex|b` 才指定主分析。84 列／18 控制列，merge 兩次驗證 SHA-256 承諾；metrics 與整體／分臂 agreement 的公開輸出只含數字及分歧識別碼，不含 note 或來源文字。完整指令、輸出與合成測試見 [RUN_BLIND_ADJUDICATION_ANALYSIS.md](RUN_BLIND_ADJUDICATION_ANALYSIS.md)。`a3_agreement --expected-rows` 可指定 84，獨立使用的預設仍為 48。
