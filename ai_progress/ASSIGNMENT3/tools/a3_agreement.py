@@ -1,5 +1,5 @@
 """Agreement for two blinded filled CSVs; no models, default data paths, or imports
-from the experiment runner. Both inputs must contain the specified number of unique matching codes (default 48).
+from the experiment runner. Both inputs must contain 48 unique matching codes.
 
 Usage (only after both independent ratings have been delivered):
   python ai_progress/ASSIGNMENT3/tools/a3_agreement.py --a <filled-a.csv> \
@@ -13,7 +13,7 @@ MAD, and linear weighted kappa over the count scale 0..max(observed count).
 Disagreement weights are abs(i-j); dividing all weights by the scale maximum
 cancels in kappa, so no dense matrix or compression of missing categories is
 needed. Pe=1 gives null with a reason, even when raw agreement is 100%.
-M2-option Jaccard is the macro mean across all paired rows; empty/empty = 1.
+M2-option Jaccard is the macro mean across all 48 rows; empty/empty = 1.
 Rationale notes are validated as a column but never copied into reports.
 
 Formula reference (no runtime dependency):
@@ -63,12 +63,10 @@ def _nonnegative_integer(value, label):
     return int(value)
 
 
-def load_filled(path, expected_rows=EXPECTED_ROWS):
+def load_filled(path):
     rows = _read_csv(path, FILLED_FIELDS, FILLED_FIELDS)
-    if type(expected_rows) is not int or expected_rows < 1:
-        raise AgreementError('expected_rows 必須為正整數')
-    if len(rows) != expected_rows:
-        raise AgreementError(f'判定檔必須為 {expected_rows} 列，實際 {len(rows)}：{path}')
+    if len(rows) != EXPECTED_ROWS:
+        raise AgreementError(f'判定檔必須為 {EXPECTED_ROWS} 列，實際 {len(rows)}：{path}')
     out = {}
     for row in rows:
         code = row['code']
@@ -188,8 +186,8 @@ def _raw_agreements(a, b, codes):
                                               for c in codes) / len(codes)) if codes else None}
 
 
-def analyze(a_path, b_path, key_path=None, expected_rows=EXPECTED_ROWS):
-    a, b = load_filled(a_path, expected_rows), load_filled(b_path, expected_rows)
+def analyze(a_path, b_path, key_path=None):
+    a, b = load_filled(a_path), load_filled(b_path)
     if set(a) != set(b):
         raise AgreementError('兩份判定檔的代號集合不同')
     codes = sorted(a)
@@ -285,9 +283,8 @@ def to_markdown(result):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--a', required=True, help='評分者 A 的 filled CSV')
-    parser.add_argument('--b', required=True, help='評分者 B 的 filled CSV')
-    parser.add_argument('--expected-rows', type=int, default=EXPECTED_ROWS, help='預期配對列數，預設 48；盲測集指定 84')
+    parser.add_argument('--a', required=True, help='評分者 A 的 filled CSV（48 列）')
+    parser.add_argument('--b', required=True, help='評分者 B 的 filled CSV（48 列）')
     parser.add_argument('--key', help='可選；只有明確提供才讀取並按 arm 彙總')
     parser.add_argument('--out-json', required=True)
     parser.add_argument('--out-md', required=True)
@@ -297,7 +294,7 @@ def main(argv=None):
         inputs = {Path(p).resolve() for p in (args.a, args.b, args.key) if p is not None}
         if outputs[0] == outputs[1] or any(p in inputs for p in outputs):
             raise AgreementError('輸出路徑不可互相重複，也不可覆寫輸入 CSV 或對照表')
-        result = analyze(args.a, args.b, args.key, args.expected_rows)
+        result = analyze(args.a, args.b, args.key)
         # Validation and rendering finish before opening any output file.
         serialized = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + '\n'
         markdown = to_markdown(result)
