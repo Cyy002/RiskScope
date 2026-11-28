@@ -1674,37 +1674,69 @@ def _advice_verify_evidence_text(record):
     return '；'.join(parts) or '（無可呈現的工具數值）'
 
 
+def _advice_verify_user_readable_summary(record):
+    """Package 8 fix (consultant item 4): renders ONE VIOLATION record in
+    plain, user-readable Traditional Chinese for the FINAL 【系統驗證註記】
+    block -- reuses the SAME `human_summary` evidence field already built
+    for the repair prompt (see app/advice_verify.py's
+    verify_v1_calculations()/verify_v2_comparisons()/verify_v3_time_
+    roles()/verify_v4_critical_path(), package 6), never the claim string
+    (which embeds the model's own freely-chosen option id), a verifier
+    name/code, or a binding/tool status word. Verifier/option_id/binding
+    status remain available ONLY in result_json's diagnostic fields (see
+    _advice_verify_violation_detail())."""
+    for ev in reversed(record.get('evidence') or []):
+        if isinstance(ev, dict) and ev.get('human_summary'):
+            return ev['human_summary']
+    return '有一項內容經系統重新檢查後與正確答案不一致，請自行核實後再採用。'
+
+
+def _advice_verify_evidence_text(record):
+    """Package 2/3: the OLD technical rendering of one VIOLATION record's
+    evidence ("重算值=X，宣稱值=Y"/"工具狀態=..."). Package 8 fix
+    (consultant item 4): no longer used by _advice_verify_note() (the
+    final, user-facing note is now _advice_verify_user_readable_summary()
+    instead) -- kept only for reasoning.build_repair_prompt() (name: old,
+    the v1 repair-prompt builder, itself unused by chat.py since package
+    6's build_repair_prompt_v2; both are append-only history, never
+    deleted) and any caller that still explicitly wants the raw tool
+    numbers. Deliberately avoids any CLAIM-type wording (approval/safety/
+    verification/availability/ranking/nameplate-change) that would trip
+    _reply_is_trustworthy()'s hard-rejection checks -- only labelled
+    numbers and tool status strings, built from `evidence` dicts that
+    app/advice_verify.py's verifiers already produced, never free text."""
+    parts = []
+    for ev in record.get('evidence') or []:
+        if not isinstance(ev, dict):
+            continue
+        if 'recomputed_value' in ev or 'claimed_value' in ev:
+            parts.append(f"重算值={ev.get('recomputed_value')}{ev.get('recomputed_unit') or ''}，"
+                         f"宣稱值={ev.get('claimed_value')}{ev.get('claimed_unit') or ''}")
+        elif ev.get('tool') == 'binding.critical_path':
+            parts.append(f"重算總工期={ev.get('adjusted_total_canonical', ev.get('baseline_total_canonical'))}，"
+                         f"期限={ev.get('deadline_canonical')}")
+        elif ev.get('tool') == 'binding.verify_calculation':
+            parts.append(f"工具狀態={ev.get('status')}")
+    return '；'.join(parts) or '（無可呈現的工具數值）'
+
+
 def _advice_verify_note(violations):
     """Builds the 【系統驗證註記】 block entirely from `violations` (a list of
     app/advice_verify.py VIOLATION records) -- never from the model. Per
     the task's "不回退原則": whenever the advice-verify pipeline ends with
     at least one confirmed VIOLATION still standing (status 'downgraded'/
     'budget_exceeded'), this text must survive even if M7 later rejects the
-    candidate it was attached to (see chat_turn()'s `advice_note_to_preserve`)."""
-    lines = ['【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：']
+    candidate it was attached to (see chat_turn()'s `advice_note_to_preserve`).
+
+    Package 8 fix (consultant item 4): rendered entirely in plain,
+    user-readable Chinese (_advice_verify_user_readable_summary()) --
+    verifier codes, binding status, claim strings embedding an option id,
+    and any English term are NEVER shown here anymore; REJECTED_BINDING/
+    VIOLATION/binding-style wording must not appear in this block."""
+    lines = ['【系統驗證註記】系統重新檢查後發現以下內容與正確答案不一致，請以系統重新檢查的結果為準：']
     for v in violations:
-        lines.append(f"- 宣稱內容：{v.get('claim')}｜驗證器：{v.get('verifier')}｜工具重算結果：{_advice_verify_evidence_text(v)}")
+        lines.append(f"- {_advice_verify_user_readable_summary(v)}")
     return '\n'.join(lines)
-
-
-def _advice_verify_schedule_cost_scale(raw_value, unit):
-    """_reply_is_trustworthy()'s schedule/cost check (_SCHEDULE_COST_SUFFIX_
-    RE/_parse_schedule_number) trusts a number in the RAW scale it is
-    literally written with (e.g. the "25" in "25萬元") -- but app/binding.py's
-    verify_calculation() always collapses a money/amount_wan-dimension input
-    down to its elementary ("元") value regardless of declared unit (see
-    app/advice_verify.py's verify_v1_calculations()'s own comment on this).
-    Converts back to that written-unit scale for exactly that case; every
-    other dimension's evidence value is already in its own declared unit's
-    scale and is returned unchanged. Returns None on anything unparseable."""
-    try:
-        dec = Decimal(str(raw_value))
-    except InvalidOperation:
-        return None
-    entry = ledger._UNITS.get(unit) if unit else None
-    if entry and entry[0] in ('money', 'amount_wan') and entry[1]:
-        return dec / entry[1]
-    return dec
 
 
 def _advice_verify_trusted_values(verify_result):
@@ -1714,7 +1746,14 @@ def _advice_verify_trusted_values(verify_result):
     path total (PASS or VIOLATION -- the total itself is still a real
     recomputation either way). Union'd into chat_turn()'s
     `extra_trusted_schedule` so _reply_is_trustworthy() (M7) does not reject
-    a number this pipeline has already verified."""
+    a number this pipeline has already verified.
+
+    Package 3 fix: `ev['recomputed_value']` is now ALREADY in the same
+    display scale as `ev['recomputed_unit']` (e.g. 25 for "萬元", never
+    binding.py's internal elementary 250000 -- see app/advice_verify.py's
+    verify_v1_calculations()/_binding_recompute_scale(), the package 3 fix
+    for Codex review R1). Parsed directly; no further unit-factor
+    conversion here -- doing so again would double-apply it."""
     trusted = set()
     if not verify_result:
         return trusted
@@ -1724,9 +1763,10 @@ def _advice_verify_trusted_values(verify_result):
                 if not isinstance(ev, dict):
                     continue
                 if 'recomputed_value' in ev:
-                    v = _advice_verify_schedule_cost_scale(ev.get('recomputed_value'), ev.get('recomputed_unit'))
-                    if v is not None:
-                        trusted.add(v)
+                    try:
+                        trusted.add(Decimal(str(ev['recomputed_value'])))
+                    except InvalidOperation:
+                        pass
                 elif ev.get('tool') == 'binding.verify_calculation' and ev.get('value') is not None:
                     # No `result`/`result_unit` was claimed (base_evidence
                     # only) -- this evidence shape carries no declared unit
@@ -1786,11 +1826,14 @@ _ADVICE_DIAG_RAW_CHARS = 2000
 
 def _advice_verify_diag_fields(outcome, include_raw):
     """Package 2b: the diagnostic part of the 'advice_verify' meta.
-    `extraction_failure` (failure_kind json_parse/schema/llm_error, first
-    10 validation_errors, detail) and `dropped_items` (first 10) go to both
-    result_json and the HTTP response; the raw extraction output head
-    (first 2000 chars) is persisted ONLY in result_json (include_raw=True),
-    never returned to the client."""
+    `extraction_failure` (failure_kind json_parse/schema/llm_error/
+    verifier_exception, first 10 validation_errors, detail) and
+    `dropped_items` (first 10) go to both result_json and the HTTP
+    response; the raw extraction output head (first 2000 chars) is
+    persisted ONLY in result_json (include_raw=True), never returned to
+    the client. Package 7 adds `unresolved_violations` (R4: the claims
+    still unresolved at the end, first 10), `stop_reason` for
+    budget_exceeded/pipeline_error, and `exception` (R5)."""
     fields = {}
     failure = outcome.get('extraction_failure')
     if failure:
@@ -1800,9 +1843,260 @@ def _advice_verify_diag_fields(outcome, include_raw):
         fields['dropped_items'] = list(outcome['dropped_items'])
     if outcome.get('normalized_fields'):
         fields['normalized_fields'] = list(outcome['normalized_fields'])
-    if outcome.get('stop_reason') and outcome.get('status') == 'budget_exceeded':
+    if outcome.get('stop_reason') and outcome.get('status') in ('budget_exceeded', 'pipeline_error'):
         fields['stop_reason'] = outcome['stop_reason']
+    if outcome.get('unresolved_violations'):
+        fields['unresolved_violations'] = list(outcome['unresolved_violations'])[:_ADVICE_DIAG_MAX_ITEMS]
+    if outcome.get('exception'):
+        fields['exception'] = outcome['exception']
+    if outcome.get('repair_internal_leak_rounds'):
+        fields['repair_internal_leak_rounds'] = list(outcome['repair_internal_leak_rounds'])
+    if outcome.get('http_5xx_retries'):
+        fields['http_5xx_retries'] = outcome['http_5xx_retries']
+    if outcome.get('http_5xx_events'):
+        fields['http_5xx_events'] = list(outcome['http_5xx_events'])[:_ADVICE_DIAG_MAX_ITEMS]
+    if outcome.get('repair_kind'):
+        fields['repair_kind'] = outcome['repair_kind']
+    if outcome.get('resolved_by_text_check'):
+        fields['resolved_by_text_check'] = list(outcome['resolved_by_text_check'])
     return fields
+
+
+#: Package 7 (R5): longest raw extraction reply that is parsed at all.
+_ADVICE_MAX_RAW_CHARS = 200000
+
+#: Package 6 fix (consultant item 4): deterministic, content-based
+#: detection that a repair round's new draft leaked internal pipeline
+#: vocabulary (binding status strings, verifier names, the claim
+#: template's "方案 <id> 的計算/聲稱" wording, raw evidence-field labels)
+#: into user-facing text -- independent of whatever the repair prompt
+#: itself asked the model to avoid, since a model can simply ignore an
+#: instruction. Checked regardless of which repair-prompt version is
+#: used.
+_ADVICE_VERIFY_LEAKED_TERM_RE = re.compile(
+    r'REJECTED_BINDING|UNVERIFIED_ASSUMED_INPUT|ARITHMETIC_FAILED|INPUTS_BOUND_AND_ARITHMETIC_CHECKED|'
+    r'ambiguous binding|binding\.verify_calculation|binding\.critical_path|工具狀態|工具重算|驗證器|'
+    # Package 10 fix (review-b r2 B8): require the EXACT trailing
+    # template continuation verify_v1_calculations()'s own claim f-string
+    # always produces (a fullwidth opening quote right after "的計算") --
+    # the bare `方案\s*\S+\s*的計算` pattern also matched ordinary
+    # sentences like "方案A的計算顯示..."/"方案一成本的計算如下", rejecting a
+    # perfectly normal repair round for no real leak.
+    r'方案\s*\S+\s*的計算「|方案\s*\S+\s*聲稱|方案\s*\S+\s*的比較聲稱|重算值\s*=|宣稱值\s*=|'
+    r'\bVIOLATION\b|\bUNKNOWN\(',
+    re.IGNORECASE)
+
+
+def _advice_verify_contains_internal_terms(text):
+    """True iff `text` contains any of the internal-vocabulary patterns
+    `_ADVICE_VERIFY_LEAKED_TERM_RE` lists -- used to reject a repair
+    round's new draft as a repair FAILURE (not adopted as a candidate)
+    even when its own re-verification happened to clear every violation,
+    per the task's "該輪視為修正失敗（不採用該稿）"."""
+    return bool(text) and bool(_ADVICE_VERIFY_LEAKED_TERM_RE.search(text))
+
+
+def _advice_verify_violation_key(record):
+    """Package 7 (R4), package 6 fix (consultant item 3): the stable
+    identity of one claim across rounds. Prefers the record's own
+    `match_key` (verifier-specific, content-based -- see
+    app/advice_verify.py's `_v1_match_key()`/`_v4_task_set_key()` and the
+    inline match_key literals in verify_v2_comparisons()/
+    verify_v3_time_roles(): normalized formula+input values for V1,
+    left/op/right for V2, value+unit+role for V3, task-set+claim-type for
+    V4) so a model renaming an option id or a calc's human-readable
+    `name` between repair rounds never breaks the match. Falls back to the
+    OLD option_id+claim key only when a record has no match_key (should
+    not happen for V1-V4 after package 6; kept for forward-compatibility
+    with any future verifier that does not set one)."""
+    match_key = record.get('match_key')
+    if match_key is not None:
+        return (str(record.get('verifier')), match_key)
+    return (str(record.get('verifier')), str(record.get('option_id')), str(record.get('claim')))
+
+
+def _advice_verify_v1_arithmetic_resolved(record):
+    """Package 6 fix (consultant item 1/2): the generic "all matching
+    records are PASS" rule never resolves a V1 claim whose inputs could
+    never be grounded against the ledger (binding ambiguity/rejection
+    keeps the verdict at UNKNOWN(AMBIGUOUS) or UNKNOWN(MISSING_DATA)
+    forever, even after a genuinely correct repair -- the real RC1 bug:
+    the repaired draft correctly recomputed 18+7+2=27, but binding still
+    rejected it as ambiguously bound, so the claim never resolved and the
+    pipeline downgraded every time). A V1 record resolves this claim when
+    its OWN evidence shows the self-recompute agreed with the claimed
+    result (`arithmetic_consistent=True`, set by app/advice_verify.py's
+    verify_v1_calculations()/_self_recompute_check()) AND that result is
+    itself draft-quoted (`draft_support=True`) -- regardless of whether
+    the verdict itself is PASS or UNKNOWN. Every other verifier keeps the
+    plain "PASS required" rule (unchanged)."""
+    if record.get('verifier') != 'V1':
+        return False
+    return any(isinstance(ev, dict) and ev.get('arithmetic_consistent') is True and ev.get('draft_support') is True
+               for ev in record.get('evidence') or [])
+
+
+def _advice_verify_update_unresolved(unresolved, verify_result, complete, new_text=None):
+    """Package 7 (R4): returns a NEW unresolved mapping (key -> latest
+    VIOLATION record) after one round.
+
+    A previously unresolved key is resolved ONLY when this round's
+    extraction is `complete` (structurally valid, nothing dropped) AND the
+    key is present again AND (every record with that key is PASS, OR --
+    package 6 fix, V1 only -- any record with that key satisfies
+    _advice_verify_v1_arithmetic_resolved()) AND -- package 11 fix
+    (review-b r3 N2) -- the ORIGINAL claim's own wrong value no longer
+    appears in `new_text` (advice_verify.claim_wrong_value_absent()): a
+    DIFFERENT, same-match-key calc the model newly introduced can report
+    PASS with a correct number while the ORIGINAL wrong sentence is
+    still sitting untouched elsewhere in the draft. A missing claim, a
+    dropped item, UNKNOWN (for every other verifier), an empty
+    extraction, or a failed round (verify_result None) never resolves
+    anything. Every VIOLATION of this round is (re-)added."""
+    out = dict(unresolved)
+    if verify_result is None:
+        return out
+    by_key = {}
+    for r in verify_result.get('results') or []:
+        by_key.setdefault(_advice_verify_violation_key(r), []).append(r)
+    if complete:
+        for k in list(out):
+            recs = by_key.get(k)
+            if not recs:
+                continue
+            resolved_signal = all(r.get('verdict') == 'PASS' for r in recs) or any(
+                _advice_verify_v1_arithmetic_resolved(r) for r in recs)
+            if resolved_signal and advice_verify.claim_wrong_value_absent(out[k], new_text):
+                del out[k]
+    for r in verify_result.get('results') or []:
+        if r.get('verdict') == 'VIOLATION':
+            out[_advice_verify_violation_key(r)] = r
+    return out
+
+
+def _advice_verify_select_candidate(candidates):
+    """Package 7 (R4): fewest UNRESOLVED violations (the cumulative set as
+    of that candidate, not just its own VIOLATION count -- a candidate
+    whose extraction merely omitted a claim has not fixed it); ties go to
+    the earlier candidate. Candidates without a verified result are never
+    selected."""
+    best_i, best_n = None, None
+    for i, c in enumerate(candidates):
+        if c.get('result') is None:
+            continue
+        n = len(c.get('unresolved_after') or {})
+        if best_n is None or n < best_n:
+            best_i, best_n = i, n
+    return best_i if best_i is not None else 0
+
+
+def _advice_verify_ollama_ps_snapshot():
+    """Best-effort probe of Ollama's own /api/ps for config.OLLAMA_MODEL --
+    never raises (diagnostics must never break the turn). Returns None if
+    the probe itself fails (Ollama unreachable, unexpected shape, etc);
+    otherwise {'loaded': bool, 'context_length': int|None}. A model
+    absent from /api/ps while this project just sent it a request
+    strongly suggests it is mid-(re)load (package 9, consultant item 4)."""
+    try:
+        import httpx
+        r = httpx.get(config.local_ollama_url() + '/api/ps', timeout=5)
+        r.raise_for_status()
+        for m in r.json().get('models', []):
+            if m.get('model') == config.OLLAMA_MODEL or m.get('name') == config.OLLAMA_MODEL:
+                return {'loaded': True, 'context_length': m.get('context_length')}
+        return {'loaded': False, 'context_length': None}
+    except Exception:  # noqa: BLE001 -- diagnostics must never break the turn
+        return None
+
+
+def _advice_verify_5xx_event(prompt):
+    """Package 9 fix (consultant item 4): per-5xx diagnostic -- prompt
+    length and whether Ollama's own /api/ps shows a reload in progress
+    (model not currently loaded, or loaded at a DIFFERENT context_length
+    than this pipeline's own config.ADVICE_OLLAMA_NUM_CTX) at the moment
+    of the failure."""
+    snapshot = _advice_verify_ollama_ps_snapshot()
+    reload_likely = None
+    if snapshot is not None:
+        reload_likely = (not snapshot['loaded']) or (
+            config.ADVICE_OLLAMA_NUM_CTX and snapshot['context_length'] != config.ADVICE_OLLAMA_NUM_CTX)
+    return {'prompt_chars': len(prompt), 'ollama_ps': snapshot, 'reload_likely': reload_likely}
+
+
+def _advice_verify_reverify_text_check_resolutions(state, final_text):
+    """Package 9 fix (consultant item 3, hidden v3 set: "status=repaired
+    但定稿不含正確值" rose to 2/13, both via resolved_by_text_check; a
+    manual check on the actual drafts found one where the correct
+    converted value was simply never written, and one where only the
+    flagged sentence was deleted while the wrong conclusion stayed
+    elsewhere in the text): text_check_resolves_claim() is checked
+    against the CANDIDATE text at the moment a round resolves a claim,
+    but only the text that ends up being the pipeline's FINAL adopted
+    text matters for a 'repaired_corrected' claim. This re-runs the same
+    deterministic check one more time against `final_text` for every
+    claim currently resolved via text_check; any that no longer holds is
+    pushed back into `unresolved` (R4 is never weakened: a stale/
+    incorrect resolution is corrected back to unresolved, never the
+    reverse). Returns True iff every text_check resolution still holds
+    (safe to treat as 'repaired')."""
+    claims = state.get('text_check_resolved_claims') or {}
+    all_hold = True
+    for key, claim in list(claims.items()):
+        if state['resolution_kind'].get(key) != 'text_check':
+            continue  # superseded by a later, stronger resolution avenue
+        ok, _ = advice_verify.text_check_resolves_claim(claim, final_text)
+        if not ok:
+            state['unresolved'][key] = claim
+            state['resolution_kind'].pop(key, None)
+            claims.pop(key, None)
+            all_hold = False
+    return all_hold
+
+
+def _advice_verify_call_with_hard_deadline(prompt, timeout_s):
+    """Package 7 (R8): runs call_ollama in a daemon thread and waits at
+    most `timeout_s` (join). HTTPX's `timeout` is per network operation, so
+    a slowly trickling response can outlive it; this join is the hard
+    wall-clock cap. If the call has not returned in time the pipeline
+    proceeds as a timeout; the abandoned thread is a daemon and its late
+    result is discarded (trade-off: the local model may still be busy
+    generating for a while). Exceptions raised by the call are re-raised
+    here (and handled by the pipeline's exception boundary)."""
+    import threading
+    box = {}
+
+    def target():
+        try:
+            # Package 8 fix (consultant item 1): a generous num_ctx for
+            # every advice-verify pipeline call, never the default-
+            # context-window call_ollama() every OTHER caller still gets.
+            # Package 9 fix (consultant item 1): config.ADVICE_OLLAMA_NUM_CTX
+            # may be None, meaning "send no options at all" -- the same
+            # request shape _generic_free_form_reply()'s draft call makes,
+            # which avoids forcing Ollama to reload the model to a
+            # different context size between the draft and pipeline calls
+            # (see day1/NUM_CTX_STUDY.md). Package 10 fix (review-b r2 B7):
+            # an empty dict (never bare None) is passed here specifically
+            # so llm_client.call_ollama() can still tell an advice-verify
+            # call apart from every OTHER caller (which never passes
+            # `options` at all) for its OWN diagnostic-field decision --
+            # `if options:` (truthy) still correctly omits the Ollama
+            # request's own "options" key for {} same as None, so the
+            # actual HTTP payload (and therefore the reload-avoidance
+            # fix) is completely unaffected.
+            options = {'num_ctx': config.ADVICE_OLLAMA_NUM_CTX} if config.ADVICE_OLLAMA_NUM_CTX else {}
+            box['value'] = call_ollama(prompt, timeout=max(timeout_s, 0.001), options=options)
+        except BaseException as exc:  # noqa: BLE001 -- re-raised in the caller
+            box['error'] = exc
+
+    worker = threading.Thread(target=target, name='advice-verify-llm', daemon=True)
+    worker.start()
+    worker.join(max(timeout_s, 0.0))
+    if worker.is_alive():
+        return None, {'status': 'timeout', 'detail': 'hard_deadline', 'hard_deadline': True}
+    if 'error' in box:
+        raise box['error']
+    return box['value']
 
 
 def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_text):
@@ -1811,54 +2105,70 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
     True and the caller has already confirmed reasoning_diag['status'] ==
     'success' for this turn's draft.
 
-    Budget (section 4): `llm_calls` counts every call THIS pipeline makes
-    (the original draft-generation call in _generic_free_form_reply() is
-    NOT counted here -- it already happened before this pipeline starts
-    and is outside its control). Checked via can_call() immediately before
-    every call attempt; the call's own timeout is capped at whatever
-    wall-clock budget remains at that moment (never a fixed timeout).
-    Exceeding either limit stops the pipeline immediately (no partial call)
-    and goes straight to the same downgrade-selection logic described
-    below, with status 'budget_exceeded' instead of 'downgraded'.
+    Budget (package 7, R8): one ABSOLUTE deadline (time.monotonic() at
+    start + config.ADVICE_BUDGET_SECONDS) governs the whole pipeline.
+    Before a call: can_call() (call count, remaining budget, and
+    config.ADVICE_MIN_CALL_SECONDS). Each call gets timeout = the remaining
+    budget measured by that can_call() check and runs under a hard join
+    deadline (_advice_verify_call_with_hard_deadline). After the call
+    returns and again after verification the deadline is re-checked; past
+    it, the pipeline stops (a late call result is discarded unverified;
+    a completed verification is kept) with status 'budget_exceeded'.
+
+    Unresolved violations (package 7, R4): every VIOLATION found in any
+    round enters an unresolved set (see _advice_verify_update_unresolved);
+    a repair round only resolves a claim it re-extracts completely as PASS.
+    'repaired' requires the set to be empty. Otherwise the result is
+    downgraded: the candidate with the fewest unresolved claims is chosen
+    (_advice_verify_select_candidate) and the 【系統驗證註記】 lists that
+    candidate's unresolved claims.
+
+    Exception boundary (package 7, R5): any exception inside the pipeline
+    yields status 'pipeline_error' instead of propagating to chat_turn()
+    (which would be an HTTP 500); claims already confirmed as VIOLATION are
+    still returned in the note.
 
     Returns a dict: {'status', 'final_text', 'note', 'trusted_values',
-    'rounds', 'llm_calls', 'elapsed_s', 'per_round', 'final_candidate'}.
-      'extraction_invalid': the INITIAL extraction's JSON failed to parse or
-        failed validate_extraction() -- no retry (same fail-closed
-        philosophy as every other extraction step in this project); the
-        draft is returned completely unmodified, 'note' is None (nothing
-        was ever confirmed wrong).
-      'no_violation': the initial verification found zero VIOLATIONs --
-        draft unmodified, 'note' is None.
-      'repaired': a repair round's new draft re-verified with zero
-        VIOLATIONs -- that round's text, 'note' is None (resolved).
-      'downgraded' / 'budget_exceeded': the repair rounds ran out (or the
-        budget did) while VIOLATIONs remained. The candidate with the
-        FEWEST VIOLATIONs (earliest on a tie -- _best_advice_verify_
-        candidate_index()) is chosen; 'final_text' is the program-built
-        【系統驗證註記】 block (never model text) prepended to that
-        candidate's own text, and 'note' holds that same block separately
-        so chat_turn() can re-attach it if M7 later rejects this text."""
+    'rounds', 'llm_calls', 'elapsed_s', 'per_round', 'final_candidate'}
+    plus diagnostics. Statuses:
+      'extraction_invalid': the initial extraction could not be used --
+        draft returned unmodified, no note (nothing was confirmed wrong).
+      'no_violation': the initial verification found zero VIOLATIONs.
+      'repaired': a repair round left the unresolved set empty -- that
+        round's text, no note.
+      'downgraded' / 'budget_exceeded' / 'pipeline_error': unresolved
+        claims remain (or the run stopped early); note + chosen candidate."""
     start = time.monotonic()
-    llm_calls = 0
-    per_round = []
-    # Package 2b diagnostics: the most recent failed extraction attempt
-    # (any round) and every item validate_extraction() dropped (first
-    # _ADVICE_DIAG_MAX_ITEMS). Both only ever reach the flag-on
-    # 'advice_verify' meta -- see chat_turn().
-    diag_state = {'extraction_failure': None, 'dropped_items': [], 'normalized_fields': [], 'stop_reason': None}
+    deadline = start + config.ADVICE_BUDGET_SECONDS
+    state = {'llm_calls': 0, 'per_round': [], 'candidates': [{'text': draft_text, 'result': None,
+                                                              'unresolved_after': {}}],
+             'unresolved': {}, 'last_left': 0.0,
+             # Package 8 fix (consultant item 3): resolution_kind maps a
+             # claim's match_key -> 'corrected'|'withdrawn'|'text_check'
+             # whenever it is cleared, by ANY of the resolution avenues
+             # (full re-extraction match, targeted follow-up, or the new
+             # text-only check) -- used only to classify the FINAL
+             # 'repaired' outcome as repaired_corrected/repaired_withdrawn.
+             'resolution_kind': {}}
+    # Package 2b/7 diagnostics (flag-on 'advice_verify' meta only; see
+    # chat_turn() and _advice_verify_diag_fields()).
+    diag_state = {'extraction_failure': None, 'dropped_items': [], 'normalized_fields': [], 'stop_reason': None,
+                  'unresolved_violations': [], 'exception': None, 'repair_internal_leak_rounds': [],
+                  'http_5xx_retries': 0, 'http_5xx_events': [], 'last_call_prompt_chars': None, 'resolved_by_text_check': [],
+                  'repair_kind': None}
 
-    def budget_left():
-        return config.ADVICE_BUDGET_SECONDS - (time.monotonic() - start)
+    def now_left():
+        return deadline - time.monotonic()
 
     def can_call():
         # Package 2c: also refuse to START a call when less than
         # config.ADVICE_MIN_CALL_SECONDS of budget remains (it would almost
         # certainly time out); stop_reason records why the pipeline stopped.
-        if llm_calls >= config.ADVICE_MAX_LLM_CALLS:
+        if state['llm_calls'] >= config.ADVICE_MAX_LLM_CALLS:
             diag_state['stop_reason'] = 'max_llm_calls'
             return False
-        left = budget_left()
+        left = now_left()
+        state['last_left'] = left
         if left <= 0:
             diag_state['stop_reason'] = 'budget_exhausted'
             return False
@@ -1867,10 +2177,48 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
             return False
         return True
 
+    def past_deadline(reason):
+        if now_left() <= 0:
+            diag_state['stop_reason'] = reason
+            return True
+        return False
+
     def do_call(prompt):
-        nonlocal llm_calls
-        llm_calls += 1
-        return call_ollama(prompt, timeout=budget_left())
+        """Returns (text|None, diag). Caller has just passed can_call();
+        its measured remaining budget is this call's timeout. Package 8
+        fix (consultant item 1, hidden v3 set's 5 real HTTP 500s): a 5xx
+        from Ollama ITSELF (its own transient/server-side failure --
+        distinct from this project's timeout/connection-error paths)
+        gets exactly ONE backoff retry, gated by can_call() (so it never
+        exceeds config.ADVICE_MAX_LLM_CALLS or runs past the deadline)
+        and counted as its own call against both budgets, per the task's
+        explicit "計入呼叫與時間預算". Package 9 fix (consultant item 4):
+        every 5xx is logged with the prompt length and whether Ollama's
+        own /api/ps shows a model reload in progress at that moment (see
+        day1/NUM_CTX_STUDY.md for why this matters)."""
+        state['llm_calls'] += 1
+        diag_state['last_call_prompt_chars'] = len(prompt)
+        text, call_diag = _advice_verify_call_with_hard_deadline(prompt, state['last_left'])
+        if (call_diag or {}).get('hard_deadline'):
+            diag_state['stop_reason'] = 'hard_deadline'
+            return None, call_diag
+        if text is None and (call_diag or {}).get('status') == 'http_error' \
+                and (call_diag or {}).get('http_status', 0) >= 500 and can_call():
+            diag_state['http_5xx_retries'] += 1
+            diag_state['http_5xx_events'].append(_advice_verify_5xx_event(prompt))
+            time.sleep(config.ADVICE_HTTP_5XX_RETRY_BACKOFF_SECONDS)
+            if not past_deadline('deadline_after_5xx_backoff'):
+                state['llm_calls'] += 1
+                retry_text, retry_diag = _advice_verify_call_with_hard_deadline(prompt, state['last_left'])
+                if retry_text is not None:
+                    text, call_diag = retry_text, retry_diag
+                else:
+                    call_diag = retry_diag or call_diag
+                    if (retry_diag or {}).get('status') == 'http_error' and (retry_diag or {}).get('http_status', 0) >= 500:
+                        diag_state['http_5xx_events'].append(_advice_verify_5xx_event(prompt))
+        if past_deadline('deadline_after_call'):
+            return None, {'status': 'timeout', 'detail': 'deadline_after_call'}
+        return text, call_diag
 
     def record_failure(round_index, failure_kind, raw, detail=None, validation_errors=(), llm_status=None):
         diag_state['extraction_failure'] = {
@@ -1881,24 +2229,56 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
             'raw_output_chars': len(raw or ''),
         }
 
-    def extract_and_verify(text, round_index):
+    def extract_and_verify(text, round_index, pending_claims=None):
+        """Returns (verify_result|None, complete: bool, followup_
+        resolutions: dict). Package 7 fix (consultant item 4): a raw
+        reply that fails to parse as JSON (failure_kind 'json_parse' --
+        the model wrote prose/partial JSON around the object) gets ONE
+        retry with the SAME extraction prompt plus a short reinforcement
+        asking for JSON only, before giving up; the retry call counts
+        against the normal budget (can_call()/do_call() are unchanged).
+        Package 7 fix (consultant item 1): when `pending_claims` (the
+        current unresolved set, same list a repair round's note/prompt
+        already uses) is given, the SAME extraction call also asks for a
+        targeted `claim_followups[]` confirmation per claim (reasoning.
+        build_extraction_prompt_v6()) -- `followup_resolutions` maps each
+        INDEX in `pending_claims` that the follow-up alone resolved
+        (independent of whether the main extraction also captured it) to
+        'resolved'|'withdrawn' (see advice_verify.verify_advice_with_
+        followups())."""
         if not can_call():
-            return None
-        extraction_prompt = reasoning.build_extraction_prompt_v3(prompt_question, extraction_documents, text)
+            return None, False, {}
+        extraction_prompt = reasoning.build_extraction_prompt_v6(prompt_question, extraction_documents, text,
+                                                                  pending_claims)
         raw, call_diag = do_call(extraction_prompt)
         if raw is None:
-            record_failure(round_index, 'llm_error', None, llm_status=(call_diag or {}).get('status'))
-            return None
+            record_failure(round_index, 'llm_error', None, llm_status=(call_diag or {}).get('status'),
+                           detail=(call_diag or {}).get('detail'))
+            return None, False, {}
+        if not isinstance(raw, str) or len(raw) > _ADVICE_MAX_RAW_CHARS:
+            record_failure(round_index, 'json_parse', raw if isinstance(raw, str) else None,
+                           detail='抽取輸出不是字串或過長')
+            return None, False, {}
         parsed = advice_verify.parse_extraction_output(raw)
+        if parsed['obj'] is None and parsed['failure_kind'] == 'json_parse' and can_call():
+            retry_raw, retry_diag = do_call(extraction_prompt + '\n\n上一次的輸出無法解析成合法 JSON，請只輸出一個合法 JSON 物件，不要有任何其他文字、說明或 markdown code fence。')
+            if retry_raw is not None and isinstance(retry_raw, str) and len(retry_raw) <= _ADVICE_MAX_RAW_CHARS:
+                raw, parsed = retry_raw, advice_verify.parse_extraction_output(retry_raw)
         if parsed['obj'] is None:
             record_failure(round_index, parsed['failure_kind'], raw, detail=parsed['detail'])
-            return None
-        verified = advice_verify.verify_advice(parsed['obj'], prompt_question, extraction_documents, text)
+            return None, False, {}
+        claim_followups = parsed['obj'].pop('claim_followups', None) if isinstance(parsed['obj'], dict) else None
+        try:
+            verified, resolutions = advice_verify.verify_advice_with_followups(
+                parsed['obj'], prompt_question, extraction_documents, text, pending_claims, claim_followups)
+        except Exception as exc:  # noqa: BLE001 -- R5: structured failure, never an HTTP 500
+            record_failure(round_index, 'verifier_exception', raw, detail=f'{type(exc).__name__}: {str(exc)[:300]}')
+            return None, False, {}
         dropped = verified.get('dropped_items') or []
         if not verified.get('valid_extraction'):
             record_failure(round_index, verified.get('failure_kind') or 'schema', raw,
                            validation_errors=verified.get('validation_errors') or [])
-            return None
+            return None, False, {}
         for d in dropped:
             if len(diag_state['dropped_items']) >= _ADVICE_DIAG_MAX_ITEMS:
                 break
@@ -1907,61 +2287,198 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
             if len(diag_state['normalized_fields']) >= _ADVICE_DIAG_MAX_ITEMS:
                 break
             diag_state['normalized_fields'].append({'round': round_index, 'path': p})
-        return verified
+        return verified, not dropped, resolutions
 
     def elapsed():
         return round(time.monotonic() - start, 3)
 
-    def finish(status, candidates, final_index):
+    def outcome(status, final_index):
+        candidates = state['candidates']
         chosen = candidates[final_index]
+        unresolved = chosen.get('unresolved_after') or {}
         note = None
-        if status in ('downgraded', 'budget_exceeded'):
-            violations = [r for r in chosen['result']['results'] if r['verdict'] == 'VIOLATION']
-            note = _advice_verify_note(violations)
+        if status != 'repaired' and unresolved:
+            note = _advice_verify_note(list(unresolved.values()))
+        if status == 'repaired':
+            # Package 8 fix (consultant item 3): distinguish a genuine
+            # correction from an explicit withdrawal -- a 'repaired'
+            # candidate is 'repaired_withdrawn' if ANY of its claims was
+            # cleared via a followup's explicit removal (see
+            # verify_claim_followup()'s 'withdrawn' outcome), even if
+            # others were genuinely corrected. Package 10 fix (review-b r2
+            # B2): a text-only heuristic resolution is weaker evidence than
+            # a verifier re-confirming PASS, so it gets its OWN diagnostic
+            # value ('repaired_text_check') rather than being folded into
+            # 'repaired_corrected' -- a dashboard tracking "how often did
+            # the deterministic verifier itself confirm the fix" must not
+            # be inflated by text-heuristic resolutions. withdrawn still
+            # takes priority (it changes what the user should be told).
+            kinds = set((state.get('resolution_kind') or {}).values())
+            if 'withdrawn' in kinds:
+                diag_state['repair_kind'] = 'repaired_withdrawn'
+            elif 'text_check' in kinds:
+                diag_state['repair_kind'] = 'repaired_text_check'
+            else:
+                diag_state['repair_kind'] = 'repaired_corrected'
         final_text = (note + '\n\n' + chosen['text']) if note else chosen['text']
-        return {'status': status, 'final_text': final_text, 'note': note,
-                'trusted_values': _advice_verify_trusted_values(chosen['result']),
-                'rounds': max(0, len(per_round) - 1), 'llm_calls': llm_calls, 'elapsed_s': elapsed(),
-                'per_round': per_round,
+        try:
+            trusted = _advice_verify_trusted_values(chosen['result']) if chosen.get('result') else set()
+        except Exception:  # noqa: BLE001 -- diagnostics must never break the turn
+            trusted = set()
+        # Package 6 fix: read straight from each stored violation RECORD
+        # (never the key tuple itself, whose shape now varies -- a
+        # verifier-specific match_key is a 2-tuple, the old fallback a
+        # 3-tuple).
+        diag_state['unresolved_violations'] = [
+            {'verifier': v.get('verifier'), 'option_id': v.get('option_id'), 'claim': v.get('claim')}
+            for v in unresolved.values()]
+        return {'status': status, 'final_text': final_text, 'note': note, 'trusted_values': trusted,
+                'rounds': max(0, len(state['per_round']) - 1), 'llm_calls': state['llm_calls'],
+                'elapsed_s': elapsed(), 'per_round': state['per_round'],
                 'final_candidate': 'original' if final_index == 0 else f'round{final_index}',
                 **diag_state}
 
-    candidates = [{'text': draft_text, 'result': None}]
-    verify0 = extract_and_verify(draft_text, 0)
-    if verify0 is None:
-        status = 'budget_exceeded' if not can_call() else 'extraction_invalid'
-        return {'status': status, 'final_text': draft_text, 'note': None, 'trusted_values': set(),
-                'rounds': 0, 'llm_calls': llm_calls, 'elapsed_s': elapsed(), 'per_round': per_round,
-                'final_candidate': 'original', **diag_state}
-    candidates[0]['result'] = verify0
-    per_round.append(_advice_verify_round_summary(verify0))
-    if _advice_verify_violation_count(verify0) == 0:
-        return finish('no_violation', candidates, 0)
+    def stop(status):
+        return outcome(status, _advice_verify_select_candidate(state['candidates']))
 
-    current_text = draft_text
-    current_violations = [r for r in verify0['results'] if r['verdict'] == 'VIOLATION']
-    for _round_num in range(1, config.ADVICE_MAX_REPAIR_ROUNDS + 1):
-        if not can_call():
-            return finish('budget_exceeded', candidates, _best_advice_verify_candidate_index(candidates))
-        repair_prompt = reasoning.build_repair_prompt(prompt_question, extraction_documents, current_text, current_violations)
-        new_text, _diag = do_call(repair_prompt)
-        if new_text is None:
-            status = 'budget_exceeded' if not can_call() else 'downgraded'
-            return finish(status, candidates, _best_advice_verify_candidate_index(candidates))
-        verify_r = extract_and_verify(new_text, _round_num)
-        candidates.append({'text': new_text, 'result': verify_r})
-        if verify_r is None:
-            # Repair round's re-extraction failed (bad JSON, or the budget
-            # ran out mid-round) -- no retry; stop and downgrade using
-            # whatever was already verified (never select this candidate).
-            status = 'budget_exceeded' if not can_call() else 'downgraded'
-            return finish(status, candidates, _best_advice_verify_candidate_index(candidates))
-        per_round.append(_advice_verify_round_summary(verify_r))
-        if _advice_verify_violation_count(verify_r) == 0:
-            return finish('repaired', candidates, len(candidates) - 1)
-        current_text = new_text
-        current_violations = [r for r in verify_r['results'] if r['verdict'] == 'VIOLATION']
-    return finish('downgraded', candidates, _best_advice_verify_candidate_index(candidates))
+    def body():
+        verify0, complete0, _ = extract_and_verify(draft_text, 0)
+        if verify0 is None:
+            status = 'budget_exceeded' if diag_state['stop_reason'] or not can_call() else 'extraction_invalid'
+            return outcome(status, 0)
+        state['unresolved'] = _advice_verify_update_unresolved({}, verify0, complete0)
+        state['candidates'][0].update(result=verify0, unresolved_after=dict(state['unresolved']))
+        state['per_round'].append(_advice_verify_round_summary(verify0))
+        if not state['unresolved']:
+            return outcome('no_violation', 0)
+        if past_deadline('deadline_after_verify'):
+            return stop('budget_exceeded')
+
+        current_text = draft_text
+        for round_num in range(1, config.ADVICE_MAX_REPAIR_ROUNDS + 1):
+            if not can_call():
+                return stop('budget_exceeded')
+            pending = list(state['unresolved'].values())
+            repair_prompt = reasoning.build_repair_prompt_v2(prompt_question, extraction_documents, current_text,
+                                                              pending)
+            new_text, _diag = do_call(repair_prompt)
+            if new_text is None:
+                return stop('budget_exceeded' if diag_state['stop_reason'] or not can_call() else 'downgraded')
+            if _advice_verify_contains_internal_terms(new_text):
+                # Package 6 fix (consultant item 4): this round's repair
+                # leaked internal vocabulary into user-facing text -- it is
+                # never adopted as a candidate (not even re-verified), so
+                # it can never resolve anything or be selected; the model
+                # call already counted against the budget, and the NEXT
+                # round (if any) retries the repair from the same
+                # `current_text` base.
+                diag_state['repair_internal_leak_rounds'].append(round_num)
+                if past_deadline('deadline_after_call'):
+                    return stop('budget_exceeded')
+                continue
+            # Package 7 fix (consultant item 1): the SAME extraction call
+            # also asks for a targeted claim_followups[] confirmation per
+            # still-unresolved claim (pending_claims=pending) -- resolved
+            # independently of whether the main re-extraction also
+            # happened to capture it (the hidden v3 set's dominant repair-
+            # failure mode: "重新抽取漏掉該宣稱").
+            verify_r, complete_r, followup_resolutions = extract_and_verify(new_text, round_num, pending_claims=pending)
+            # A failed re-extraction resolves nothing; that candidate is never selected.
+            before_keys = set(state['unresolved'])
+            state['unresolved'] = _advice_verify_update_unresolved(state['unresolved'], verify_r, complete_r, new_text)
+            for k in before_keys - set(state['unresolved']):
+                state['resolution_kind'][k] = 'corrected'
+            # Package 10 fix (review-b r2 B1(1)): neither a followup nor
+            # text_check may clear a claim that THIS SAME ROUND's own main
+            # re-extraction just re-confirmed as a VIOLATION -- computed
+            # directly from verify_r's own results, never merely from
+            # `state['unresolved']` membership (which conflates "still
+            # violated this round" with "simply omitted this round", the
+            # real B1 loophole: a followup could clear a claim the main
+            # extraction had just re-detected).
+            reconfirmed_violations = {_advice_verify_violation_key(r) for r in ((verify_r or {}).get('results') or [])
+                                       if r.get('verdict') == 'VIOLATION'}
+            for i, claim in enumerate(pending):
+                key = _advice_verify_violation_key(claim)
+                if key not in state['unresolved'] or key in reconfirmed_violations:
+                    continue
+                # Package 11 fix (review-b r3 N1/N3): a followup's own
+                # 'resolved'/'withdrawn' signal is not enough either --
+                # the ORIGINAL claim's own wrong value must also be gone
+                # from new_text (N1: a differently-named same-key item
+                # reports PASS while "30萬元" stays; N3: a one-character
+                # reword makes the exact original_draft_quote disappear
+                # while "30萬元" itself survives unchanged).
+                if i in followup_resolutions and advice_verify.claim_wrong_value_absent(claim, new_text):
+                    state['unresolved'].pop(key, None)
+                    state['resolution_kind'][key] = 'withdrawn' if followup_resolutions[i] == 'withdrawn' else 'corrected'
+                    continue
+                # Package 8 fix (consultant item 2, hidden v3's dominant
+                # remaining repair-failure mode "重新抽取漏掉該宣稱"): a
+                # deterministic, extraction-independent LAST resort for
+                # V1/V2 only -- looks directly at the repaired draft's own
+                # text (never a model call) for the wrong value having
+                # disappeared and the tool's correct value appearing in
+                # the same context as the original claim's own quote.
+                # R4 is never weakened: the default (no match) is always
+                # "stays unresolved". Package 10 fix (review-b r2 regression
+                # guard): only attempted when this round's own extraction
+                # was structurally complete (complete_r) -- a round with a
+                # dropped/invalid item ELSEWHERE is not trustworthy enough
+                # to resolve ANY claim via a text-only heuristic either,
+                # matching the same-round "all dropped items block every
+                # resolution" principle the main re-extraction path already
+                # enforces (see test_r4_pass_with_dropped_items_elsewhere_
+                # does_not_resolve).
+                # Package 11 fix: the shared wrong-value-absent gate is
+                # ALSO applied here explicitly (redundant with V1's own
+                # internal check inside _v1_text_check(), but keeps every
+                # resolution avenue visibly subject to the same rule).
+                text_resolved, text_quote = (advice_verify.text_check_resolves_claim(claim, new_text)
+                                              if complete_r and advice_verify.claim_wrong_value_absent(claim, new_text)
+                                              else (False, None))
+                if text_resolved:
+                    state['unresolved'].pop(key, None)
+                    state['resolution_kind'][key] = 'text_check'
+                    state.setdefault('text_check_resolved_claims', {})[key] = claim
+                    diag_state['resolved_by_text_check'].append(
+                        {'verifier': claim.get('verifier'), 'evidence_quote': text_quote})
+            # Package 9 fix (consultant item 3): before trusting the
+            # unresolved set, re-confirm every text_check resolution still
+            # holds against THIS round's text (the one that would become
+            # the final adopted text if nothing remains unresolved) --
+            # may push claims back into `unresolved`.
+            _advice_verify_reverify_text_check_resolutions(state, new_text)
+            state['candidates'].append({'text': new_text, 'result': verify_r,
+                                        'unresolved_after': dict(state['unresolved'])})
+            if verify_r is None:
+                return stop('budget_exceeded' if diag_state['stop_reason'] or not can_call() else 'downgraded')
+            state['per_round'].append(_advice_verify_round_summary(verify_r))
+            if not state['unresolved']:
+                return outcome('repaired', len(state['candidates']) - 1)
+            if past_deadline('deadline_after_verify'):
+                return stop('budget_exceeded')
+            current_text = new_text
+        return stop('downgraded')
+
+    try:
+        return body()
+    except Exception as exc:  # noqa: BLE001 -- R5: the pipeline must never raise into chat_turn()
+        diag_state['exception'] = f'{type(exc).__name__}: {str(exc)[:300]}'
+        diag_state['stop_reason'] = 'exception'
+        try:
+            return stop('pipeline_error')
+        except Exception:  # noqa: BLE001 -- last resort: draft unchanged, confirmed claims still noted
+            unresolved = state.get('unresolved') or {}
+            note = None
+            try:
+                note = _advice_verify_note(list(unresolved.values())) if unresolved else None
+            except Exception:  # noqa: BLE001
+                note = None
+            return {'status': 'pipeline_error', 'final_text': (note + '\n\n' + draft_text) if note else draft_text,
+                    'note': note, 'trusted_values': set(), 'rounds': 0, 'llm_calls': state['llm_calls'],
+                    'elapsed_s': elapsed(), 'per_round': list(state['per_round']), 'final_candidate': 'original',
+                    **diag_state}
 
 
 def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_llm=True):

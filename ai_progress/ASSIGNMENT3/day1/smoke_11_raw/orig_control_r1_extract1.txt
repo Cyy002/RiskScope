@@ -1,0 +1,4 @@
+{
+  "options": [],
+  "hard_constraints": [{"text": "未提供工期與依賴關係，無法計算延誤影響天數。", "source_quote": "文件 DOC-PLAN"}]
+}

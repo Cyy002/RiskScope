@@ -1,0 +1,277 @@
+[
+ {
+  "key": "orig_schedule_r1",
+  "name": "排程（schedule）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "dropped_items": [
+    {
+     "path": "options[0].tasks[1]",
+     "reason": "options[0].tasks[1].after: 缺少欄位或型別不是陣列",
+     "round": 0
+    },
+    {
+     "path": "options[0].tasks[0]",
+     "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合",
+     "round": 0
+    }
+   ],
+   "elapsed_s": 35.449,
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "normalized_fields": [
+    {
+     "path": "options[0].modifies_tasks",
+     "round": 0
+    }
+   ],
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 1,
+      "UNKNOWN": 5,
+      "VIOLATION": 0
+     },
+     "violations": []
+    }
+   ],
+   "rounds": 0,
+   "status": "no_violation"
+  },
+  "reply_head": "### 核心問題  \n評估目前的排程是否能在12天內完成，若不能，要提出可行的應對方案。\n\n---\n\n### 已知事實  \n- **任務A**：需要5天  \n- **任務B**：需要9天，且必須等任務A完成才能開始  \n- **最終交期**：12天  \n- **其他相關文件**未提供具體工期或可計算的排程資訊，僅提供技術規格與系統負載資料，與排程無直接關係。  \n- **Supplier_lead_days = 7**（這是外部供應商的交期，與任務A、B無直接關聯）\n\n---\n\n### 未知  \n- 任務A與任務B是否為專案中唯一需要考慮的任務？  \n- 是否有其他任務會影響總體排程？（如整合與驗證等）  \n- 是否有其他外部因素影響總體排程？（如供應商交期、系統負載等）  \n- 是否有其他任務與任務A、B存在依賴關係？  \n\n---\n\n### 硬性限制與衝突  \n- **總體交期限制為1",
+  "elapsed_s": 73.32,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 37.67,
+    "status": "success",
+    "out_chars": 1318,
+    "raw_file": "smoke_7_raw/orig_schedule_r1_draft.txt"
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 35.45,
+    "status": "success",
+    "out_chars": 2401,
+    "raw_file": "smoke_7_raw/orig_schedule_r1_extract1.txt"
+   }
+  ]
+ },
+ {
+  "key": "orig_capacity_r1",
+  "name": "產能（capacity）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "elapsed_s": 76.521,
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 0,
+      "UNKNOWN": 12,
+      "VIOLATION": 0
+     },
+     "violations": []
+    }
+   ],
+   "rounds": 0,
+   "status": "no_violation"
+  },
+  "reply_head": "### 核心問題  \n供應商的產線每天可生產100件，本月需要3000件，交期是30天。請評估這樣的產能是否足夠準時交貨。\n\n---\n\n### 已知事實  \n- 產線日產能：100件  \n- 本月總需求：3000件  \n- 交期：30天  \n- 供應商交期（lead time）：7天（此為已知專案訊號，非生產能力）  \n\n---\n\n### 未知  \n- 是否有其他因素會影響交期（如物流、驗收、庫存等）？  \n- 是否有其他需求（如預留庫存、緩衝）？  \n- 是否有其他生產限制（如設備維護、人員排班等）？  \n\n---\n\n### 硬性限制與衝突  \n- **硬性限制**：交期為30天，必須在30天內完成3000件的生產。  \n- **衝突點**：目前未提供任何關於生產排程、物流、驗收或庫存的資料，無法評估是否會影響交期。  \n\n---\n\n### 關鍵風險與成因  \n- **風險1**：日產能",
+  "elapsed_s": 120.74,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 44.2,
+    "status": "success",
+    "out_chars": 1458,
+    "raw_file": "smoke_7_raw/orig_capacity_r1_draft.txt"
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 76.52,
+    "status": "success",
+    "out_chars": 4746,
+    "raw_file": "smoke_7_raw/orig_capacity_r1_extract1.txt"
+   }
+  ]
+ },
+ {
+  "key": "orig_control_r1",
+  "name": "無違規控制（no concrete numbers）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "elapsed_s": 14.621,
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 0,
+      "UNKNOWN": 0,
+      "VIOLATION": 0
+     },
+     "violations": []
+    }
+   ],
+   "rounds": 0,
+   "status": "no_violation"
+  },
+  "reply_head": "### 核心問題：\n供應商交期延誤的風險是否會影響專案的關鍵里程碑？目前缺乏具體延誤天數，需說明可能的風險與應對方向。\n\n---\n\n### 已知事實與未知：\n- **已知**：\n  - 當前供應商交期為 7 天（supplier_lead_days = 7）。\n  - 專案中涉及多個系統與任務，包括馬達（M-02）、電源（PS-01）、驅動器、機構、韌體、熱評估、配線、整合與回歸測試等。\n  - 目前未提供任何任務的工期，也未提供任何具體延誤天數。\n- **未知**：\n  - 供應商交期延誤的實際天數。\n  - 延誤對各個任務的影響程度。\n  - 各個任務之間的依賴關係與排程路徑。\n\n---\n\n### 硬性限制與衝突：\n- **硬性限制**：\n  - 專案中各個任務的依賴關係已明確（如馬達影響驅動器、機構影響熱評估等），但未提供任何具體工期，因此無法計算延誤對總體排程的影響。\n  - 專案",
+  "elapsed_s": 55.0,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 40.36,
+    "status": "success",
+    "out_chars": 1230,
+    "raw_file": "smoke_7_raw/orig_control_r1_draft.txt"
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 14.62,
+    "status": "success",
+    "out_chars": 421,
+    "raw_file": "smoke_7_raw/orig_control_r1_extract1.txt"
+   }
+  ]
+ },
+ {
+  "key": "new_numeric_r1",
+  "name": "新增：數字比較（numeric comparison）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "dropped_items": [
+    {
+     "path": "options[0].quantities[2]",
+     "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）",
+     "round": 0
+    },
+    {
+     "path": "options[0].quantities[3]",
+     "reason": "options[0].quantities[3].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）",
+     "round": 0
+    },
+    {
+     "path": "options[1].quantities[0]",
+     "reason": "options[1].quantities[0].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）",
+     "round": 0
+    }
+   ],
+   "elapsed_s": 41.277,
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 1,
+      "UNKNOWN": 3,
+      "VIOLATION": 0
+     },
+     "violations": []
+    }
+   ],
+   "rounds": 0,
+   "status": "no_violation"
+  },
+  "reply_head": "### 核心問題  \n評估採購設備與安裝費用總支出是否在部門核定的預算上限（57萬元）內。\n\n---\n\n### 已知事實  \n- 設備費 = 19 萬元  \n- 安裝費 = 34 萬元  \n- 預算上限 = 57 萬元  \n\n---\n\n### 未知與缺漏  \n- 無其他費用明確提及（如稅金、運輸、維保等）。  \n- 無進一步說明費用是否包含其他隱含成本。  \n\n---\n\n### 硬性限制與衝突  \n- 預算上限為 57 萬元，為硬性限制。  \n- 無其他限制條件（如工期、技術規格、採購方式等）影響此計算。  \n\n---\n\n### 關鍵風險與成因  \n- **風險**：總支出可能超出預算上限。  \n- **成因**：設備費與安裝費加總可能超過 57 萬元。  \n\n---\n\n### 可行與不可行方案及其代價  \n- **可行方案**：採購該設備與安裝服務，總支出為 19 萬元 + 34 萬元 ",
+  "elapsed_s": 65.5,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 24.2,
+    "status": "success",
+    "out_chars": 743,
+    "raw_file": "smoke_7_raw/new_numeric_r1_draft.txt"
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 41.27,
+    "status": "success",
+    "out_chars": 2841,
+    "raw_file": "smoke_7_raw/new_numeric_r1_extract1.txt"
+   }
+  ]
+ },
+ {
+  "key": "new_sequence_r1",
+  "name": "新增：兩任務先後與期限（sequence + deadline）",
+  "http_status": 200,
+  "reply_source": "llm_phrased",
+  "reasoning_status": "success",
+  "advice_verify": {
+   "dropped_items": [
+    {
+     "path": "options[0].quantities[2]",
+     "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）",
+     "round": 0
+    }
+   ],
+   "elapsed_s": 102.192,
+   "final_candidate": "original",
+   "llm_calls": 1,
+   "m7_passed": true,
+   "normalized_fields": [
+    {
+     "path": "options[0].modifies_tasks",
+     "round": 0
+    },
+    {
+     "path": "options[1].modifies_tasks",
+     "round": 0
+    },
+    {
+     "path": "options[2].modifies_tasks",
+     "round": 0
+    },
+    {
+     "path": "options[3].modifies_tasks",
+     "round": 0
+    }
+   ],
+   "per_round": [
+    {
+     "verdict_counts": {
+      "PASS": 1,
+      "UNKNOWN": 17,
+      "VIOLATION": 0
+     },
+     "violations": []
+    }
+   ],
+   "rounds": 0,
+   "status": "no_violation"
+  },
+  "reply_head": "提醒：您目前選擇的評估情境是「供應商交期」，但本次訊息內容看起來可能與此情境不完全相符。以下分析仍會依您選擇的情境執行，如果這不是您想要的情境，請改選正確的「評估情境」後再重新送出。\n\n**核心問題**：  \n是否能在從今天起的10天內完成「準備送審文件」與「送審後的審查」兩項任務，並取得審查結果？若無法如期，應提出可行的應對方案。\n\n---\n\n**已知事實**：  \n- 準備送審文件需要 **4天**  \n- 送審後的審查需要 **7天**  \n- 審查必須等文件準備完成才能開始  \n- 主管要求 **10天內拿到審查結果**  \n- 今天為起點，計算從今天開始的總工期\n\n---\n\n**未知**：  \n- 無其他任務或資源限制（如人手、設備、外部支援）  \n- 無其他可能影響工期的變數（如突發問題、延誤等）\n\n---\n\n**硬性限制與衝突**：  \n- **時間限制**：必須在10天內完",
+  "elapsed_s": 135.62,
+  "calls": [
+   {
+    "kind": "free_form_draft",
+    "wall_s": 33.41,
+    "status": "success",
+    "out_chars": 1153,
+    "raw_file": "smoke_7_raw/new_sequence_r1_draft.txt"
+   },
+   {
+    "kind": "advice_extract",
+    "wall_s": 102.19,
+    "status": "success",
+    "out_chars": 7126,
+    "raw_file": "smoke_7_raw/new_sequence_r1_extract1.txt"
+   }
+  ]
+ }
+]

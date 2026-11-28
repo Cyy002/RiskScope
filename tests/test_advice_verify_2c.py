@@ -114,7 +114,7 @@ class _Clock:
 def _timed_fake(clock, seconds_per_call, extraction_payloads, repair_texts, log):
     state = {'e': 0, 'r': 0}
 
-    def fake(prompt, timeout=30, keep_alive='10m'):
+    def fake(prompt, timeout=30, keep_alive='10m', options=None):
         log.append('extract' if _EXTRACTION_MARKER in prompt else 'repair' if _REPAIR_MARKER in prompt else 'other')
         clock.t += seconds_per_call
         if _EXTRACTION_MARKER in prompt:
@@ -169,7 +169,7 @@ def test_stop_reason_appears_in_chat_meta_on_budget_exceeded(c, engineer, monkey
     log = []
     inner = _timed_fake(clock, 50, [_wrong_extraction()], ['修正稿'], log)
 
-    def fake(prompt, timeout=30, keep_alive='10m'):
+    def fake(prompt, timeout=30, keep_alive='10m', options=None):
         if _USER_SUPPLIED_MARKER in prompt:
             return '{}', {'status': 'success'}
         if _FREE_FORM_MARKER in prompt:

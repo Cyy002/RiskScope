@@ -1,0 +1,209 @@
+{
+ "case": "N02_V1_wan_yuan",
+ "wall_s": 47.29,
+ "error": null,
+ "outcome": {
+  "status": "downgraded",
+  "final_text": "【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：\n- 宣稱內容：方案 option_1 的計算「總費用」：15 + 0.8｜驗證器：V1｜工具重算結果：工具狀態=UNVERIFIED_ASSUMED_INPUT；重算值=15.8萬元，宣稱值=23萬元\n\n核心問題：總花費是否在預算內。\n已知事實：烤箱15萬元，安裝費8000元，預算20萬元。\n計算：15萬元加上安裝費，總共23萬元，超過20萬元的預算。\n建議：請廠商降價或延後採購。",
+  "note": "【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：\n- 宣稱內容：方案 option_1 的計算「總費用」：15 + 0.8｜驗證器：V1｜工具重算結果：工具狀態=UNVERIFIED_ASSUMED_INPUT；重算值=15.8萬元，宣稱值=23萬元",
+  "trusted_values": [],
+  "rounds": 0,
+  "llm_calls": 3,
+  "elapsed_s": 47.294,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 1,
+     "UNKNOWN": 1
+    },
+    "violations": [
+     {
+      "claim": "方案 option_1 的計算「總費用」：15 + 0.8",
+      "verifier": "V1",
+      "option_id": "option_1",
+      "binding_status": "UNVERIFIED_ASSUMED_INPUT",
+      "binding_issues": [
+       "0.8: no source quantity (assumed input, not grounded)"
+      ],
+      "evidence": [
+       {
+        "tool": "binding.verify_calculation",
+        "status": "UNVERIFIED_ASSUMED_INPUT",
+        "value": 15.8,
+        "inputs": [
+         {
+          "var": "15",
+          "grounded": true,
+          "stated": "15萬元",
+          "source": "user_turn_1",
+          "used_value": 150000.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "0.8",
+          "grounded": false
+         }
+        ]
+       },
+       {
+        "recomputed_value": "15.8",
+        "recomputed_unit": "萬元",
+        "claimed_value": "23",
+        "claimed_unit": "萬元",
+        "draft_support": true
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": {
+   "round": 1,
+   "failure_kind": "llm_error",
+   "detail": "HTTP 500",
+   "llm_status": "http_error",
+   "validation_errors": [],
+   "validation_error_count": 0,
+   "raw_output_head": "",
+   "raw_output_chars": 0
+  },
+  "dropped_items": [
+   {
+    "round": 0,
+    "path": "options[0].quantities[2]",
+    "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+   }
+  ],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [
+   {
+    "verifier": "V1",
+    "option_id": "option_1",
+    "claim": "方案 option_1 的計算「總費用」：15 + 0.8"
+   }
+  ],
+  "exception": null,
+  "repair_internal_leak_rounds": []
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 18.56,
+   "status": "success",
+   "out_chars": 1035,
+   "raw_file": "extract1.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 3.8,
+   "status": "success",
+   "out_chars": 99,
+   "raw_file": "repair1.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 24.92,
+   "status": "http_error",
+   "out_chars": 0,
+   "raw_file": "extract2.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [
+    {
+     "path": "options[0].quantities[2]",
+     "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+    }
+   ],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的計算「總費用」：15 + 0.8",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "UNVERIFIED_ASSUMED_INPUT",
+       "inputs": [
+        {
+         "var": "15",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "15萬元",
+         "used_value": 150000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "0.8",
+         "grounded": false
+        }
+       ],
+       "issues": [
+        "0.8: no source quantity (assumed input, not grounded)"
+       ],
+       "value": 15.8,
+       "note": "輸入來源未確認（binding status=UNVERIFIED_ASSUMED_INPUT），以草稿自身輸入值重算"
+      },
+      {
+       "recomputed_value": "15.8",
+       "recomputed_unit": "萬元",
+       "claimed_value": "23",
+       "claimed_unit": "萬元",
+       "recomputed_canonical_value": "158000.0",
+       "claimed_canonical_value": "230000",
+       "dimension": "money",
+       "arithmetic_consistent": false,
+       "inputs_grounded": false,
+       "draft_support": true,
+       "human_summary": "有一個計算的正確結果應為 15.8萬元，回覆寫成了 23萬元，請改成正確的數字。"
+      }
+     ],
+     "match_key": [
+      "calc",
+      "15+8",
+      "萬元"
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：23 > 20",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "共要花多少？預算",
+       "value": "20萬元",
+       "ref": "q3"
+      }
+     ],
+     "match_key": [
+      "compare",
+      "23",
+      ">",
+      "20"
+     ]
+    }
+   ]
+  }
+ ]
+}

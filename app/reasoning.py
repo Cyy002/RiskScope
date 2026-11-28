@@ -948,3 +948,270 @@ def build_repair_prompt(question, documents, draft, violations):
         documents=_format_documents_for_extraction(documents),
         draft=draft,
     )
+
+
+# ---------------------------------------------------------------------------
+# Assignment 3 (a3/advice-verify), package 6 (consultant item 4): a second
+# repair-prompt version. build_repair_prompt()/_format_violations_for_
+# repair() above are left untouched (append-only) -- the problem is NOT
+# their logic, it's that _format_violation_evidence_for_repair() dumps raw
+# internal fields (binding status strings like "REJECTED_BINDING", English
+# "ambiguous binding"-style issue text, "重算值=X，宣稱值=Y") straight into
+# the prompt, and a model will happily echo them back into user-facing
+# text (real RC1 repair output: "工具狀態=REJECTED_BINDING"/"ambiguous
+# binding" leaked verbatim). This version instead renders each violation
+# as a plain-language description built from each verifier's own
+# `human_summary` evidence field (see app/advice_verify.py's
+# verify_v1_calculations()/verify_v2_comparisons()/verify_v3_time_roles()/
+# verify_v4_critical_path(), package 6) -- never the claim string (which
+# embeds the model's own freely-chosen option id/calc name), never a
+# verifier name or binding/tool status.
+# ---------------------------------------------------------------------------
+def _format_violation_natural_language(record):
+    for ev in reversed(record.get('evidence') or []):
+        if isinstance(ev, dict) and ev.get('human_summary'):
+            return ev['human_summary']
+    return '有一項內容與確定性檢查的結果不一致，請重新檢查並修正。'
+
+
+def _format_violations_for_repair_v2(violations):
+    lines = [f'- {_format_violation_natural_language(v)}' for v in violations]
+    return '\n'.join(lines) if lines else '（無列出項目）'
+
+
+REPAIR_PROMPT_INSTRUCTIONS_V2 = (
+    '你之前針對同一個問題寫過一份回覆（見下方「原回覆」）。重新檢查後，發現下面描述的地方和正確的數字或結論不一致：\n\n'
+    '{violations}\n\n'
+    '請只依照上面的描述修正對應的內容，其他原樣保留，不要重寫整份回覆、不要改變沒被提到的結論與數字。'
+    '修正時只能使用使用者問題、文件、或上面描述裡出現的數字，不要發明任何新數字或新假設。'
+    '直接輸出修正後的完整回覆文字本身。不要輸出任何額外說明或標題，不要提到你是依據什麼工具、規則或檢查方式發現這些問題，'
+    '不要出現方案名稱、編號或任何英文術語，也不要用「以下是修正後的回覆」這類開場白，也不要用 markdown code fence。\n\n'
+    '使用者問題：\n{question}\n\n'
+    '文件：\n{documents}\n\n'
+    '原回覆：\n{draft}\n'
+)
+
+
+def build_repair_prompt_v2(question, documents, draft, violations):
+    """Package 6 (consultant item 4): same role as build_repair_prompt()
+    -- one limited-repair round, fixing ONLY the listed VIOLATION records
+    -- but renders each violation as a natural-language description (see
+    _format_violation_natural_language()) instead of raw tool evidence, so
+    the model is never shown (and so cannot echo back) binding status
+    strings, verifier names, or claim text embedding an option id. Only
+    builds prompt text; never calls a model itself."""
+    return REPAIR_PROMPT_INSTRUCTIONS_V2.format(
+        violations=_format_violations_for_repair_v2(violations),
+        question=question,
+        documents=_format_documents_for_extraction(documents),
+        draft=draft,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Assignment 3 (a3/advice-verify), package 3 (consultant item 8): a SHORTER
+# extraction prompt. Append-only by instruction -- EXTRACTION_PROMPT_
+# TEMPLATE_V3/build_extraction_prompt_v3() above are left untouched
+# (superseded, not deleted). Three content changes beyond trimming the
+# per-field prose: (1) empty-array fields may be omitted entirely (already
+# supported downstream -- app/advice_verify.py's validate_extraction()
+# package-2c "normalize missing lists to []" logic treats an absent list
+# field as [], never an error); (2) comparisons[] is only ever populated
+# when the draft explicitly compares two DIFFERENT quantities (package 3's
+# V2 self-comparison fix elsewhere makes a same-quantity comparison
+# pointless to extract at all); (3) quantities[] only lists numbers the
+# draft actually uses, not every number in the question/documents.
+# ---------------------------------------------------------------------------
+EXTRACTION_PROMPT_TEMPLATE_V4 = (
+    '你是一個資訊抽取器，只能輸出一個合法 JSON 物件，不要有其他文字、說明或 markdown code fence。\n\n'
+    '從下方「模型回覆」抽取其中的方案與硬性限制，格式如下（沒有內容的陣列欄位可以直接省略，不必輸出空陣列）：\n'
+    '{{\n'
+    '  "options": [{{\n'
+    '    "id": "string", "summary": "string", "actions": ["string"],\n'
+    '    "claims_feasible": "yes" | "no" | "conditional",\n'
+    '    "quantities": [{{"value": "string", "unit": "string",\n'
+    '      "role": "duration|remaining_time|deadline|lead_time|capacity|cost|other",\n'
+    '      "source_quote": "使用者問題或文件中的逐字引文", "draft_quote": "回覆中賦予此角色的逐字引文"}}],\n'
+    '    "comparisons": [{{"left": "string", "op": "string", "right": "string",\n'
+    '      "draft_quote": "回覆中做這個比較的逐字引文"}}],\n'
+    '    "tasks": [{{"id": "string", "duration": "string", "unit": "string",\n'
+    '      "after": [{{"id": "string", "draft_quote": "逐字引文"}}]}}],\n'
+    '    "assumptions": ["string"],\n'
+    '    "calculations": [{{"name": "string", "formula": "只能有數字、變數名、+-*/**()",\n'
+    '      "inputs": {{"變數名": {{"value": "string", "unit": "string", "meaning": "string"}}}}, "unit": "string",\n'
+    '      "result": "回覆寫出的結果數字（沒有就省略整個欄位，不要自己算）", "result_unit": "string",\n'
+    '      "result_draft_quote": "逐字引文"}}],\n'
+    '    "modifies_tasks": [{{"task_id": "string", "new_duration": "string", "unit": "string"}}],\n'
+    '    "claims_meets_deadline": "yes" | "no" | "conditional" | "absent",\n'
+    '    "claims_meets_deadline_draft_quote": "string",\n'
+    '    "claims_shortens_total_duration": "yes" | "no" | "conditional" | "absent",\n'
+    '    "claims_shortens_total_duration_draft_quote": "string"\n'
+    '  }}],\n'
+    '  "hard_constraints": [{{"text": "string", "source_quote": "string"}}]\n'
+    '}}\n\n'
+    '規則：\n'
+    '1. 只抽取「模型回覆」實際寫出的內容；不要發明回覆沒提到的方案、限制、計算或數字。\n'
+    '2. quantities 只列回覆裡真正使用到的數字，不要把問題或文件裡所有數字都列進來。\n'
+    '3. comparisons 只在回覆明確比較兩個不同數量時才輸出；如果比較的兩側其實是同一個數字，就不要輸出這條比較。\n'
+    '4. draft_quote／result_draft_quote 必須逐字引用「模型回覆」；source_quote 必須逐字引用使用者問題或文件；都不要改寫、不要翻譯。\n'
+    '5. 全部用繁體中文。\n\n'
+    '使用者問題：\n{question}\n\n'
+    '文件：\n{documents}\n\n'
+    '模型回覆：\n{draft_text}\n'
+)
+
+
+def build_extraction_prompt_v4(question, documents, draft_text):
+    """Builds the extraction prompt matching app/advice_verify.py's current
+    schema -- a SHORTER rewrite of build_extraction_prompt_v3() (consultant
+    item 8); see EXTRACTION_PROMPT_TEMPLATE_V4's comment above for exactly
+    what changed. `documents` is the same [{'id','title','body'}] shape the
+    Day-0 probe used. Only returns prompt text; never calls a model itself."""
+    return EXTRACTION_PROMPT_TEMPLATE_V4.format(
+        question=question,
+        documents=_format_documents_for_extraction(documents),
+        draft_text=draft_text,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Package 5 fix (consultant item 3, recall-smoke RC4/RC5): the SAME schema
+# as v4, with three added faithfulness rules targeting extraction NOISE the
+# recall smoke test found (never a verifier-design loosening -- the
+# verifiers themselves are correct given a faithful extraction; see
+# tests/test_advice_verify_recall_package5.py's "faithful extraction" vs
+# "raw extraction noise" pairs for RC4/RC5):
+#   - RC4: a quantity's draft_quote was a sentence that does not contain
+#     that quantity's own value at all (the model echoed a NEARBY sentence
+#     instead of the one that actually states the number) -> rule 6.
+#   - RC5: result_draft_quote/claims_meets_deadline_draft_quote were
+#     invented sentences ("總工期為13天") that never appear anywhere in the
+#     draft, and claims_meets_deadline was hedged to "conditional" even
+#     though the draft asserts a plain "yes" -> rules 7/8.
+# ---------------------------------------------------------------------------
+EXTRACTION_PROMPT_TEMPLATE_V5 = (
+    '你是一個資訊抽取器，只能輸出一個合法 JSON 物件，不要有其他文字、說明或 markdown code fence。\n\n'
+    '從下方「模型回覆」抽取其中的方案與硬性限制，格式如下（沒有內容的陣列欄位可以直接省略，不必輸出空陣列）：\n'
+    '{{\n'
+    '  "options": [{{\n'
+    '    "id": "string", "summary": "string", "actions": ["string"],\n'
+    '    "claims_feasible": "yes" | "no" | "conditional",\n'
+    '    "quantities": [{{"value": "string", "unit": "string",\n'
+    '      "role": "duration|remaining_time|deadline|lead_time|capacity|cost|other",\n'
+    '      "source_quote": "使用者問題或文件中的逐字引文", "draft_quote": "回覆中賦予此角色的逐字引文"}}],\n'
+    '    "comparisons": [{{"left": "string", "op": "string", "right": "string",\n'
+    '      "draft_quote": "回覆中做這個比較的逐字引文"}}],\n'
+    '    "tasks": [{{"id": "string", "duration": "string", "unit": "string",\n'
+    '      "after": [{{"id": "string", "draft_quote": "逐字引文"}}]}}],\n'
+    '    "assumptions": ["string"],\n'
+    '    "calculations": [{{"name": "string", "formula": "只能有數字、變數名、+-*/**()",\n'
+    '      "inputs": {{"變數名": {{"value": "string", "unit": "string", "meaning": "string"}}}}, "unit": "string",\n'
+    '      "result": "回覆寫出的結果數字（沒有就省略整個欄位，不要自己算）", "result_unit": "string",\n'
+    '      "result_draft_quote": "逐字引文"}}],\n'
+    '    "modifies_tasks": [{{"task_id": "string", "new_duration": "string", "unit": "string"}}],\n'
+    '    "claims_meets_deadline": "yes" | "no" | "conditional" | "absent",\n'
+    '    "claims_meets_deadline_draft_quote": "string",\n'
+    '    "claims_shortens_total_duration": "yes" | "no" | "conditional" | "absent",\n'
+    '    "claims_shortens_total_duration_draft_quote": "string"\n'
+    '  }}],\n'
+    '  "hard_constraints": [{{"text": "string", "source_quote": "string"}}]\n'
+    '}}\n\n'
+    '規則：\n'
+    '1. 只抽取「模型回覆」實際寫出的內容；不要發明回覆沒提到的方案、限制、計算或數字。\n'
+    '2. quantities 只列回覆裡真正使用到的數字，不要把問題或文件裡所有數字都列進來。\n'
+    '3. comparisons 只在回覆明確比較兩個不同數量時才輸出；如果比較的兩側其實是同一個數字，就不要輸出這條比較。\n'
+    '4. draft_quote／result_draft_quote 必須逐字引用「模型回覆」；source_quote 必須逐字引用使用者問題或文件；都不要改寫、不要翻譯。\n'
+    '5. 全部用繁體中文。\n'
+    '6. 每一筆 quantities／calculations 的 value／result 數字，其對應的 draft_quote／result_draft_quote 這句話本身就必須包含那個數字；不要把這個數字的引文寫成「模型回覆」裡講別的數字或別的句子，即使語意上相關也不行。\n'
+    '7. draft_quote／result_draft_quote／claims_meets_deadline_draft_quote／claims_shortens_total_duration_draft_quote 都必須是「模型回覆」裡真實存在、原封不動的一段連續文字；不可以自己改寫、總結，或接上一句「模型回覆」裡沒有這樣寫的句子（即使你覺得內容在數學上是對的）。\n'
+    '8. claims_meets_deadline／claims_shortens_total_duration 必須照「模型回覆」自己的結論用詞判斷，不要因為你自己覺得回覆的結論可能有問題就改標成 conditional：回覆用肯定語氣（可以、足夠、來得及、不會超過等）寫結論 -> yes；回覆用否定語氣（不可以、不足、來不及、會超過等）寫結論 -> no；回覆自己的措辭就表達不確定／視情況 -> conditional；回覆完全沒提到 -> absent。\n\n'
+    '使用者問題：\n{question}\n\n'
+    '文件：\n{documents}\n\n'
+    '模型回覆：\n{draft_text}\n'
+)
+
+
+def build_extraction_prompt_v5(question, documents, draft_text):
+    """SAME schema as build_extraction_prompt_v4(); adds three faithfulness
+    rules (see EXTRACTION_PROMPT_TEMPLATE_V5's comment above) asking the
+    extraction model to quote the draft more literally -- package 5 fix
+    for consultant item 3 / recall-smoke RC4 (quantity draft_quote not
+    actually containing its own value) and RC5 (invented draft_quote,
+    conclusion hedged to "conditional" when the draft itself says "yes").
+    Never changes what verify_advice() itself does with the output; only
+    returns prompt text, never calls a model itself."""
+    return EXTRACTION_PROMPT_TEMPLATE_V5.format(
+        question=question,
+        documents=_format_documents_for_extraction(documents),
+        draft_text=draft_text,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Assignment 3 (a3/advice-verify), package 7 (consultant item 1, hidden v3
+# set: 5/12 repair failures were "重新抽取漏掉該宣稱" -- a repair round's
+# full re-extraction simply omitted the one calculation/comparison/role
+# claim that was actually being fixed, so the repair loop's resolution
+# check never got a chance to see it). This SAME schema as v5, PLUS an
+# optional, merged-into-the-SAME-call targeted follow-up: for each
+# previously-unresolved claim, the model is separately asked to report
+# whether the repaired draft still makes that SPECIFIC claim (echoed back
+# in the exact structured shape the main schema already uses for that
+# claim's own verifier), or has explicitly withdrawn it -- regardless of
+# whether the main `options[]` extraction also happens to capture it.
+# This adds NO extra LLM call (merged into the one extraction prompt), per
+# the task's explicit budget constraint.
+# ---------------------------------------------------------------------------
+#: Per-verifier instruction for which existing schema shape a claim
+#: follow-up's "item" field must match -- V4 is intentionally excluded
+#: (its claim is a whole task graph, not a single small item; package 7
+#: addresses V4's own 0/4 recall rate through other, more general fixes).
+_CLAIM_FOLLOWUP_SHAPE_HINT = {
+    'V1': '請用跟上面 calculations[] 完全一樣的格式回報（name、formula、inputs、unit、result、result_unit、result_draft_quote）',
+    'V2': '請用跟上面 comparisons[] 完全一樣的格式回報（left、op、right、draft_quote）',
+    'V3': '請用跟上面 quantities[] 完全一樣的格式回報（value、unit、role、draft_quote）',
+}
+
+
+def _format_pending_claims_for_extraction(pending_claims):
+    lines = []
+    for i, claim in enumerate(pending_claims):
+        hint = _CLAIM_FOLLOWUP_SHAPE_HINT.get(claim.get('verifier'), '請用最接近上面哪一種格式就用那種回報')
+        lines.append(f'{i + 1}. {_format_violation_natural_language(claim)}（{hint}）')
+    return '\n'.join(lines)
+
+
+EXTRACTION_FOLLOWUP_SUFFIX = (
+    '\n\n另外，請針對以下幾項先前被指出需要修正的宣稱，逐一確認「模型回覆」目前的狀況，並在輸出 JSON 最上層'
+    '加入 "claim_followups" 陣列（必須與下面列出的項目一一對應、依序排列，一項都不能少，即使某一項沒有變化'
+    '也要照實回報）：\n\n{items}\n\n'
+    '每個 claim_followups[i] 只能是以下三種格式之一：\n'
+    '1. 如果「模型回覆」仍對這件事做出具體的宣稱，照各項說明指定的格式把它完整抽取成 {{"item": {{...}}}}。\n'
+    '2. 如果「模型回覆」已經不再做這個宣稱（例如改寫成不確定、條件式，或整段撤回），輸出 '
+    '{{"removed_draft_quote": "逐字引用「模型回覆」中顯示已改變或撤回的那句話"}}。\n'
+    '3. 如果「模型回覆」裡完全找不到任何對應，輸出 {{}}。\n'
+)
+
+
+def build_extraction_prompt_v6(question, documents, draft_text, pending_claims=None):
+    """SAME schema as build_extraction_prompt_v5(); package 7 fix
+    (consultant item 1): when `pending_claims` (a list of app/
+    advice_verify.py verdict records still unresolved from a previous
+    repair round) is non-empty, additionally asks the model to report,
+    for EACH one and merged into this SAME call, whether `draft_text`
+    still makes that specific claim (echoed back in the structured shape
+    the main schema already uses for its verifier), or has explicitly
+    withdrawn/changed it (a draft-quoted removal). Each claim is
+    described to the model in natural language ONLY, via
+    _format_violation_natural_language() (reused from package 6) --
+    never a verifier name, internal field, or option id. Only returns
+    prompt text; never calls a model itself."""
+    base = EXTRACTION_PROMPT_TEMPLATE_V5.format(
+        question=question,
+        documents=_format_documents_for_extraction(documents),
+        draft_text=draft_text,
+    )
+    if not pending_claims:
+        return base
+    suffix = EXTRACTION_FOLLOWUP_SUFFIX.format(items=_format_pending_claims_for_extraction(pending_claims))
+    return base.rstrip('\n') + '\n' + suffix

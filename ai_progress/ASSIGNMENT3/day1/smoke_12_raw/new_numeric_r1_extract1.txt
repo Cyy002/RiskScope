@@ -1,0 +1,82 @@
+{
+  "options": [
+    {
+      "id": "可行方案",
+      "summary": "採購該設備與安裝服務",
+      "actions": ["採購設備", "支付安裝費"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "19",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "供應商報價的設備費為19萬元",
+          "draft_quote": "設備費 = 19 萬元"
+        },
+        {
+          "value": "34",
+          "unit": "萬元",
+          "role": "cost",
+          "source_quote": "安裝費為34萬元",
+          "draft_quote": "安裝費 = 34 萬元"
+        },
+        {
+          "value": "53",
+          "unit": "萬元",
+          "role": "total_cost",
+          "source_quote": "總支出 = 19 + 34 = 53 萬元",
+          "draft_quote": "總支出 = 19 + 34 = **53 萬元**"
+        },
+        {
+          "value": "57",
+          "unit": "萬元",
+          "role": "deadline",
+          "source_quote": "部門核定的預算上限是57萬元",
+          "draft_quote": "預算上限 = 57 萬元"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "總支出",
+          "op": "<",
+          "right": "預算上限",
+          "draft_quote": "總支出 = 53 萬元 < 57 萬元 → **在預算內**"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["文件中未提供隱含費用、稅金、運輸成本等資訊"],
+      "calculations": [
+        {
+          "name": "總支出",
+          "formula": "設備費 + 安裝費",
+          "inputs": {
+            "設備費": {
+              "value": "19",
+              "unit": "萬元",
+              "meaning": "設備費"
+            },
+            "安裝費": {
+              "value": "34",
+              "unit": "萬元",
+              "meaning": "安裝費"
+            }
+          },
+          "unit": "萬元",
+          "result": "53",
+          "result_unit": "萬元",
+          "result_draft_quote": "總支出 = 19 + 34 = **53 萬元**"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "總支出 = 53 萬元 < 57 萬元 → **在預算內**",
+      "claims_shortens_total_duration": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "預算上限 = 57 萬元（硬性限制）",
+      "source_quote": "部門核定的預算上限是57萬元"
+    }
+  ]
+}

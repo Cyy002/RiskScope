@@ -1,0 +1,4 @@
+{
+  "options": [],
+  "hard_constraints": [{"text": "無預算、期限、禁止事項等明確限制", "source_quote": "文件中未提供"}]
+}

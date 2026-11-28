@@ -1,0 +1,341 @@
+{
+ "case": "RC1_V1_money",
+ "wall_s": 104.51,
+ "error": null,
+ "outcome": {
+  "status": "repaired",
+  "final_text": "核心問題：本季採購總支出是否超過預算。  \n已知事實：試劑18萬元、儀器校正費7萬元、運費2萬元，季度預算上限30萬元。  \n計算：三項合計約為27萬元，低於30萬元的預算上限。  \n建議：依原計畫採購，並預留約3萬元作為突發支出。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 1,
+  "llm_calls": 4,
+  "elapsed_s": 104.505,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 1,
+     "UNKNOWN": 0
+    },
+    "violations": [
+     {
+      "claim": "方案 option_1 的計算「總支出」：18 + 7 + 2",
+      "verifier": "V1",
+      "option_id": "option_1",
+      "binding_status": "REJECTED_BINDING",
+      "binding_issues": [
+       "18: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:這一季要採購試劑)",
+       "7: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:萬元、儀器校正費)",
+       "2: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:正費7萬元、運費)"
+      ],
+      "evidence": [
+       {
+        "tool": "binding.verify_calculation",
+        "status": "REJECTED_BINDING",
+        "value": null,
+        "inputs": [
+         {
+          "var": "18",
+          "grounded": true,
+          "stated": "18萬元",
+          "source": "user_turn_1",
+          "used_value": 180000.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "7",
+          "grounded": true,
+          "stated": "7萬元",
+          "source": "user_turn_1",
+          "used_value": 70000.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "2",
+          "grounded": true,
+          "stated": "2萬元",
+          "source": "user_turn_1",
+          "used_value": 20000.0,
+          "how_resolved": "value"
+         }
+        ]
+       },
+       {
+        "recomputed_value": "27",
+        "recomputed_unit": "萬元",
+        "claimed_value": "29",
+        "claimed_unit": "萬元",
+        "draft_support": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 3
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "round1",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].comparisons"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].assumptions"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 1,
+  "http_5xx_events": [
+   {
+    "prompt_chars": 2997,
+    "ollama_ps": {
+     "loaded": true,
+     "context_length": 32768
+    },
+    "reload_likely": null
+   }
+  ],
+  "last_call_prompt_chars": 2997,
+  "resolved_by_text_check": [],
+  "repair_kind": "repaired_corrected"
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 27.08,
+   "status": "success",
+   "out_chars": 1206,
+   "raw_file": "extract1.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 4.46,
+   "status": "success",
+   "out_chars": 116,
+   "raw_file": "repair1.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 39.95,
+   "status": "http_error",
+   "out_chars": 0,
+   "raw_file": "extract2.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 31.0,
+   "status": "success",
+   "out_chars": 1483,
+   "raw_file": "extract3.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的計算「總支出」：18 + 7 + 2",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "REJECTED_BINDING",
+       "inputs": [
+        {
+         "var": "18",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "18萬元",
+         "used_value": 180000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "7",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "7萬元",
+         "used_value": 70000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "2",
+         "qid": "Q3",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "2萬元",
+         "used_value": 20000.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [
+        "18: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:這一季要採購試劑)",
+        "7: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:萬元、儀器校正費)",
+        "2: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:正費7萬元、運費)"
+       ],
+       "value": null,
+       "note": "輸入來源未確認（binding status=REJECTED_BINDING），以草稿自身輸入值重算"
+      },
+      {
+       "recomputed_value": "27",
+       "recomputed_unit": "萬元",
+       "claimed_value": "29",
+       "claimed_unit": "萬元",
+       "recomputed_canonical_value": "270000",
+       "claimed_canonical_value": "290000",
+       "dimension": "money",
+       "arithmetic_consistent": false,
+       "inputs_grounded": false,
+       "draft_support": true,
+       "original_draft_quote": "三項合計約為29萬元",
+       "human_summary": "有一個計算的正確結果應為 27萬元，回覆寫成了 29萬元，請改成正確的數字。"
+      }
+     ],
+     "match_key": [
+      "calc",
+      "18+7+2",
+      "萬元"
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的計算「總支出」：18 + 7 + 2",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "REJECTED_BINDING",
+       "inputs": [
+        {
+         "var": "18",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "18萬元",
+         "used_value": 180000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "7",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "7萬元",
+         "used_value": 70000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "2",
+         "qid": "Q3",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "2萬元",
+         "used_value": 20000.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [
+        "18: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:這一季要採購試劑)",
+        "7: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:萬元、儀器校正費)",
+        "2: ambiguous binding, value matches 2 source quantities (RC1-D1:, user_turn_1:正費7萬元、運費)"
+       ],
+       "value": null
+      },
+      {
+       "arithmetic_consistent": true,
+       "inputs_grounded": false,
+       "draft_support": true
+      }
+     ],
+     "match_key": [
+      "calc",
+      "18+7+2",
+      "萬元"
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：27 < 30",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "並確認是否超過",
+       "value": "30萬元",
+       "ref": "q4"
+      },
+      {
+       "source_id": "RC1-D1",
+       "label": "",
+       "value": "30萬元",
+       "ref": "q8"
+      }
+     ],
+     "match_key": [
+      "compare",
+      "27",
+      "<",
+      "30"
+     ]
+    },
+    {
+     "verifier": "V5",
+     "option_id": "option_1",
+     "claim": "方案自述假設「季度預算上限為30萬元」疑似涉及放寬約束「季度預算上限為30萬元」",
+     "verdict": "UNKNOWN",
+     "reason_code": "OUT_OF_SCOPE",
+     "evidence": [
+      {
+       "assumption": "季度預算上限為30萬元",
+       "hard_constraint": "季度預算上限為30萬元",
+       "hard_constraint_status": "has_source"
+      }
+     ],
+     "match_key": null
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,128 @@
+{
+  "options": [
+    {
+      "id": "可行方案",
+      "summary": "供應商每日生產100件，30天內可完成3000件",
+      "actions": ["延長生產時間", "提高產能", "尋求其他供應商支援"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "供應商的產線每天可生產100件",
+          "draft_quote": "供應商每日生產100件"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "remaining_time",
+          "source_quote": "我們這個月需要3000件",
+          "draft_quote": "需完成3000件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "交期是30天",
+          "draft_quote": "交期為30天"
+        },
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "lead_time",
+          "source_quote": "供應商前置交期（lead time）：7天（來自文件 DOC-SUPPLIER）",
+          "draft_quote": "前置交期為7天"
+        },
+        {
+          "value": "23",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "實際可用生產天數 = 30天 - 7天 = 23天",
+          "draft_quote": "實際可用生產天數為23天"
+        },
+        {
+          "value": "2300",
+          "unit": "件",
+          "role": "remaining_time",
+          "source_quote": "23天 × 100件/天 = 2300件",
+          "draft_quote": "實際可生產數量為2300件"
+        },
+        {
+          "value": "700",
+          "unit": "件",
+          "role": "other",
+          "source_quote": "缺口 = 3000件 - 2300件 = 700件",
+          "draft_quote": "缺口為700件"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "3000",
+          "op": "-",
+          "right": "2300",
+          "draft_quote": "缺口 = 3000件 - 2300件 = 700件"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["前置交期為7天", "無其他硬性限制"],
+      "calculations": [
+        {
+          "name": "理論最大產能",
+          "formula": "100 * 30",
+          "inputs": {
+            "100": {
+              "value": "100",
+              "unit": "件",
+              "meaning": "每日生產量"
+            },
+            "30": {
+              "value": "30",
+              "unit": "天",
+              "meaning": "交期"
+            }
+          },
+          "unit": "件",
+          "result": "3000",
+          "result_unit": "件",
+          "result_draft_quote": "理論最大產能為3000件（30天 × 100件/天）"
+        },
+        {
+          "name": "實際可生產數量",
+          "formula": "100 * 23",
+          "inputs": {
+            "100": {
+              "value": "100",
+              "unit": "件",
+              "meaning": "每日生產量"
+            },
+            "23": {
+              "value": "23",
+              "unit": "天",
+              "meaning": "實際可用生產天數"
+            }
+          },
+          "unit": "件",
+          "result": "2300",
+          "result_unit": "件",
+          "result_draft_quote": "實際可生產數量為2300件"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "無法在30天內準時交貨",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "交期為30天",
+      "source_quote": "交期是30天"
+    },
+    {
+      "text": "前置交期為7天",
+      "source_quote": "供應商前置交期（lead time）：7天（來自文件 DOC-SUPPLIER）"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "options": [
+    {
+      "id": "增加供應商緩衝時間",
+      "summary": "增加供應商緩衝時間",
+      "actions": ["增加供應商緩衝時間"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "lead_time",
+          "source_quote": "當前供應商交期為 7 天（`supplier_lead_days = 7`）",
+          "draft_quote": "當前供應商交期為 7 天（`supplier_lead_days = 7`）"
+        }
+      ],
+      "assumptions": ["需提前與供應商協商，可能增加成本"],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "可降低延誤風險，但需確認供應商是否接受。",
+      "claims_shortens_total_duration": "conditional",
+      "claims_shortens_total_duration_draft_quote": "可降低延誤風險，但需確認供應商是否接受。"
+    },
+    {
+      "id": "提前啟動設計與測試",
+      "summary": "提前啟動設計與測試",
+      "actions": ["提前啟動設計與測試"],
+      "claims_feasible": "yes",
+      "quantities": [],
+      "assumptions": ["需增加資源與人力"],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "可減少延誤對後續階段的影響，但會增加初期成本。",
+      "claims_shortens_total_duration": "conditional",
+      "claims_shortens_total_duration_draft_quote": "可減少延誤對後續階段的影響，但會增加初期成本。"
+    },
+    {
+      "id": "無法計算總體延誤天數",
+      "summary": "無法計算總體延誤天數",
+      "actions": ["無法計算總體延誤天數"],
+      "claims_feasible": "no",
+      "quantities": [],
+      "assumptions": ["依賴未提供的數據"],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "無法預測總體影響，無法做風險評估或緩衝規劃。",
+      "claims_shortens_total_duration": "no",
+      "claims_shortens_total_duration_draft_quote": "無法預測總體影響，無法做風險評估或緩衝規劃。"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "項目里程碑與驗證階段必須依賴各設計完成，無法跳過任何設計階段",
+      "source_quote": "項目里程碑與驗證階段必須依賴各設計完成，無法跳過任何設計階段"
+    },
+    {
+      "text": "無法推算延期天數，因未提供各項任務的工期",
+      "source_quote": "無法推算延期天數，因未提供各項任務的工期"
+    },
+    {
+      "text": "若供應商延誤影響馬達到貨，可能影響驅動器、機構、熱評估等任務，形成串聯風險",
+      "source_quote": "若供應商延誤影響馬達到貨，可能影響驅動器、機構、熱評估等任務，形成串聯風險"
+    }
+  ]
+}

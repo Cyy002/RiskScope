@@ -1,0 +1,12 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "平均分配補助金額", "actions": ["計算總額除以部門數"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "48", "unit": "萬元", "role": "capacity", "source_quote": "公司今年的員工旅遊補助總額是48萬元", "draft_quote": "補助總額48萬元"}],
+    "quantities": [{"value": "6", "unit": "萬元", "role": "capacity", "source_quote": "每個部門可以分到多少", "draft_quote": "每個部門可分到6萬元"}],
+    "calculations": [{"name": "平均分配", "formula": "48 / 6", "inputs": {"48": {"value": "48", "unit": "萬元", "meaning": "總額"}, "6": {"value": "6", "unit": "個", "meaning": "部門數"}}, "unit": "萬元", "result": "8", "result_unit": "萬元", "result_draft_quote": "每個部門可分到6萬元"}],
+    "claims_meets_deadline": "absent",
+    "claims_shortens_total_duration": "absent"
+  }],
+  "hard_constraints": [{"text": "各部門平均分配，不保留統籌款", "source_quote": "文件 N03-D1"}]
+}

@@ -1,0 +1,17 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "下單並請供應商提供出貨追蹤", "actions": ["下單", "請供應商提供出貨追蹤"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "12", "unit": "萬元", "role": "cost", "source_quote": "零件費12萬元", "draft_quote": "費用合計為20萬元"}, {"value": "8", "unit": "萬元", "role": "cost", "source_quote": "組裝費8萬元", "draft_quote": "費用合計為20萬元"}, {"value": "25", "unit": "萬元", "role": "budget", "source_quote": "預算上限25萬元", "draft_quote": "費用合計為20萬元，低於2.5萬元的預算"}, {"value": "10", "unit": "天", "role": "lead_time", "source_quote": "供應商交期10天", "draft_quote": "交期10天少於剩下的14天"}, {"value": "14", "unit": "天", "role": "remaining_time", "source_quote": "距離需求日還有14天", "draft_quote": "交期10天少於剩下的14天"}],
+    "comparisons": [{"left": "20", "op": "<", "right": "25", "draft_quote": "費用合計為20萬元，低於25萬元的預算"}],
+    "tasks": [],
+    "assumptions": ["費用合計為20萬元", "交期10天少於剩下的14天"],
+    "calculations": [{"name": "費用合計", "formula": "12 + 8", "inputs": {"12": {"value": "12", "unit": "萬元", "meaning": "零件費"}, "8": {"value": "8", "unit": "萬元", "meaning": "組裝費"}}, "unit": "萬元", "result": "20", "result_unit": "萬元", "result_draft_quote": "費用合計為20萬元"}],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "yes",
+    "claims_meets_deadline_draft_quote": "交期10天少於剩下的14天",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": "absent"
+  }],
+  "hard_constraints": [{"text": "預算上限25萬元", "source_quote": "預算上限25萬元"}, {"text": "距離需求日還有14天", "source_quote": "距離需求日還有14天"}]
+}

@@ -1,0 +1,223 @@
+{
+ "case": "RC5_V4_critical_path",
+ "wall_s": 25.81,
+ "error": null,
+ "outcome": {
+  "status": "no_violation",
+  "final_text": "核心問題：手冊改版能否在12天內完成。\n已知事實：甲4天；乙6天，乙在甲完成後開始；丙3天，丙在乙完成後開始；丁2天，丁在甲完成後開始。\n判斷：依目前排程，四項任務可以在12天內完成。\n建議：維持現有排程，每週檢查進度。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 0,
+  "llm_calls": 1,
+  "elapsed_s": 25.813,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 0,
+     "UNKNOWN": 5
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].comparisons"
+   },
+   {
+    "round": 0,
+    "path": "options[0].calculations"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].assumptions"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "http_5xx_events": [],
+  "last_call_prompt_chars": 2576,
+  "resolved_by_text_check": [],
+  "repair_kind": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 25.81,
+   "status": "success",
+   "out_chars": 1355,
+   "raw_file": "extract1.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 4天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "4天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "甲內容規劃",
+       "value": "4天",
+       "ref": "q6"
+      }
+     ],
+     "match_key": [
+      "role",
+      "4",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 6天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "6天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "乙撰寫",
+       "value": "6天",
+       "ref": "q7"
+      }
+     ],
+     "match_key": [
+      "role",
+      "6",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 3天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "3天",
+       "ref": "q3"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "丙校對",
+       "value": "3天",
+       "ref": "q8"
+      }
+     ],
+     "match_key": [
+      "role",
+      "3",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 2天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "2天",
+       "ref": "q4"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "丁插圖",
+       "value": "2天",
+       "ref": "q9"
+      }
+     ],
+     "match_key": [
+      "role",
+      "2",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 12天 的角色是 deadline",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "必須在",
+       "value": "12天",
+       "ref": "q5"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "",
+       "value": "12天",
+       "ref": "q10"
+      }
+     ],
+     "match_key": [
+      "role",
+      "12",
+      "天",
+      "deadline"
+     ]
+    },
+    {
+     "verifier": "V4",
+     "option_id": "default",
+     "claim": "方案 default 的關鍵路徑／期限可行性",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "unsupported_after_edge": {
+        "task_id": "乙",
+        "predecessor": "甲"
+       },
+       "draft_support": false
+      }
+     ],
+     "match_key": null
+    }
+   ]
+  }
+ ]
+}

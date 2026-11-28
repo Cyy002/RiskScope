@@ -1,0 +1,82 @@
+{
+ "row": {
+  "case_id": "N07_V4_baseline",
+  "run": 1,
+  "draft_reload": "是",
+  "pipeline_reload": "是",
+  "detected": "否",
+  "status": "no_violation",
+  "llm_calls": 2,
+  "http_5xx_retries": 0,
+  "elapsed_s": 89.63,
+  "before_draft_ctx": 8192,
+  "after_draft_ctx": 32768,
+  "before_pipeline_ctx": 32768,
+  "after_pipeline_ctx": 8192
+ },
+ "result": {
+  "status": "no_violation",
+  "final_text": "核心問題：網站改版能否在15天內上線。\n已知事實：P1 5天；P2 7天，P2在P1完成後開始；P3 4天，P3在P2完成後開始；P4 3天，P4在P1完成後開始。\n判斷：依目前排程，可以在15天內上線。\n建議：維持排程，每三天檢查一次進度。",
+  "note": null,
+  "trusted_values": "{Decimal('19')}",
+  "rounds": 0,
+  "llm_calls": 2,
+  "elapsed_s": 88.264,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 0,
+     "UNKNOWN": 5
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [
+   {
+    "round": 0,
+    "path": "options[0].tasks[3]",
+    "reason": "options[0].tasks[3].after[0].draft_quote: 缺少欄位或型別不是字串"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks[0]",
+    "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks[1]",
+    "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks[2]",
+    "reason": "同方案有任務被丟棄，要徑計算需要完整任務集合"
+   }
+  ],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].comparisons"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].assumptions"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "last_call_prompt_chars": 2614,
+  "resolved_by_text_check": [],
+  "repair_kind": null
+ }
+}

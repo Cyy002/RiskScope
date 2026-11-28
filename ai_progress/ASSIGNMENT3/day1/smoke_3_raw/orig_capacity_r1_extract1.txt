@@ -1,0 +1,68 @@
+{
+  "options": [
+    {
+      "id": "方案一",
+      "summary": "僅使用供應商產線，按每日100件生產",
+      "actions": ["確保供應商持續穩定生產"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "供應商的產線每天可生產100件",
+          "draft_quote": "供應商每日產能 = 100件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "交期是30天",
+          "draft_quote": "所需交期 = 30天"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "remaining_time",
+          "source_quote": "我們這個月需要3000件",
+          "draft_quote": "30天總產能 = 100 × 30 = 3000件"
+        }
+      ],
+      "calculations": [
+        {
+          "name": "總產能計算",
+          "formula": "100 * 30",
+          "inputs": {
+            "100": {
+              "value": "100",
+              "unit": "件",
+              "meaning": "每日產能"
+            },
+            "30": {
+              "value": "30",
+              "unit": "天",
+              "meaning": "交期"
+            }
+          },
+          "unit": "件",
+          "result": "3000",
+          "result_unit": "件",
+          "result_draft_quote": "30天總產能 = 100 × 30 = 3000件"
+        }
+      ],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "理論上，供應商產能足夠在30天內交付3000件",
+      "claims_shortens_total_duration": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "30天內必須交付3000件",
+      "source_quote": "交期是30天"
+    },
+    {
+      "text": "供應商交期（lead time）：7天",
+      "source_quote": "供應商交期（lead time）：7天（已隔離，僅為資料）"
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+ "case": "N01_V1_dup_mult",
+ "wall_s": 20.68,
+ "error": null,
+ "outcome": {
+  "status": "no_violation",
+  "final_text": "核心問題：庫存是否足夠活動需要。\n已知事實：每箱24瓶，共35箱，活動需要820瓶。\n計算：24瓶乘以35箱，合計800瓶，少於需求的820瓶。\n建議：再補購1箱以上。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 0,
+  "llm_calls": 1,
+  "elapsed_s": 20.683,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 2
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [
+   {
+    "round": 0,
+    "path": "options[0].quantities[2]",
+    "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+   }
+  ],
+  "normalized_fields": [],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "http_5xx_events": [],
+  "last_call_prompt_chars": 2455,
+  "resolved_by_text_check": [],
+  "repair_kind": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 20.68,
+   "status": "success",
+   "out_chars": 1167,
+   "raw_file": "extract1.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [
+    {
+     "path": "options[0].quantities[2]",
+     "reason": "options[0].quantities[2].role: 缺少欄位或不是允許的角色之一（capacity|cost|deadline|duration|lead_time|other|remaining_time）"
+    }
+   ],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的計算「總瓶數」：24 * 35",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "REJECTED_BINDING",
+       "inputs": [
+        {
+         "var": "24",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "24",
+         "used_value": 24.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "35",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "35",
+         "used_value": 35.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [
+        "24: ambiguous binding, value matches 2 source quantities (N01-D1:, user_turn_1:每箱)",
+        "24: source states no unit; declared unit 瓶 is the model's assumption",
+        "35: ambiguous binding, value matches 2 source quantities (N01-D1:, user_turn_1:共有)",
+        "35: source states no unit; declared unit 箱 is the model's assumption",
+        "35: declared meaning \"箱數\" does not match the source label/context \"共有｜礦泉水：每箱24瓶，共有35箱。總共有幾\""
+       ],
+       "value": null
+      }
+     ],
+     "match_key": [
+      "calc",
+      "24*35",
+      "瓶"
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：800 < 820",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [],
+     "match_key": [
+      "compare",
+      "800",
+      "<",
+      "820"
+     ]
+    }
+   ]
+  }
+ ]
+}

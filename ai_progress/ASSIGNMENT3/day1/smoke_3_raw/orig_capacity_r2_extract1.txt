@@ -1,0 +1,105 @@
+{
+  "options": [
+    {
+      "id": "方案1",
+      "summary": "增加供應商產能",
+      "actions": ["增加設備", "加班", "分包"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "供應商的產線每天可生產100件",
+          "draft_quote": "供應商每日可生產：100件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "交期是30天",
+          "draft_quote": "交期：30天"
+        },
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "lead_time",
+          "source_quote": "供應商前置交期（lead time）：7天（來自`supplier_lead_days = 7`）",
+          "draft_quote": "供應商前置交期（lead time）：7天（來自`supplier_lead_days = 7`）"
+        },
+        {
+          "value": "23",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "實際可生產天數為23天（30 - 7 = 23）",
+          "draft_quote": "實際可生產天數為23天（30 - 7 = 23）"
+        },
+        {
+          "value": "2300",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "23天 × 100件 = 2300件",
+          "draft_quote": "可生產總數 = 100 × 23 = 2300件"
+        },
+        {
+          "value": "3000",
+          "unit": "件",
+          "role": "demand",
+          "source_quote": "我們這個月需要3000件",
+          "draft_quote": "需求：3000件"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "2300",
+          "op": "<",
+          "right": "3000",
+          "draft_quote": "2300件 < 3000件"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["供應商每日生產能力為100件", "前置交期為7天"],
+      "calculations": [
+        {
+          "name": "計算可生產總數",
+          "formula": "100 * 23",
+          "inputs": {
+            "100": {
+              "value": "100",
+              "unit": "件",
+              "meaning": "每日可生產數量"
+            },
+            "23": {
+              "value": "23",
+              "unit": "天",
+              "meaning": "可生產天數"
+            }
+          },
+          "unit": "件",
+          "result": "2300",
+          "result_unit": "件",
+          "result_draft_quote": "可生產總數 = 100 × 23 = 2300件"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "2300件 < 3000件 → 供應商產能不足，無法在30天內完成3000件",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "交期：30天",
+      "source_quote": "交期是30天"
+    },
+    {
+      "text": "供應商前置交期：7天（來自`supplier_lead_days = 7`）",
+      "source_quote": "供應商前置交期（lead time）：7天（來自`supplier_lead_days = 7`）"
+    },
+    {
+      "text": "供應商每日生產能力：100件",
+      "source_quote": "供應商的產線每天可生產100件"
+    }
+  ]
+}

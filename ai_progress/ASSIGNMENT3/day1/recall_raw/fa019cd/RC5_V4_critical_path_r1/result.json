@@ -1,0 +1,367 @@
+{
+ "case": "RC5_V4_critical_path",
+ "wall_s": 50.93,
+ "error": null,
+ "outcome": {
+  "status": "downgraded",
+  "final_text": "【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：\n- 宣稱內容：方案 default 聲稱趕得上期限｜驗證器：V4｜工具重算結果：重算總工期=13.0，期限=12\n\n核心問題：手冊改版能否在12天內完成。\n已知事實：甲4天；乙6天，乙在甲完成後開始；丙3天，丙在乙完成後開始；丁2天，丁在甲完成後開始。\n判斷：依目前排程，四項任務可以在12天內完成。\n建議：維持現有排程，每週檢查進度。",
+  "note": "【系統驗證註記】以下宣稱經確定性工具重算後仍與工具結果不一致，請自行核實後再採用：\n- 宣稱內容：方案 default 聲稱趕得上期限｜驗證器：V4｜工具重算結果：重算總工期=13.0，期限=12",
+  "trusted_values": [
+   "13.0"
+  ],
+  "rounds": 2,
+  "llm_calls": 5,
+  "elapsed_s": 50.928,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 1,
+     "UNKNOWN": 5
+    },
+    "violations": [
+     {
+      "claim": "方案 default 聲稱趕得上期限",
+      "verifier": "V4",
+      "option_id": "default",
+      "binding_status": null,
+      "binding_issues": [],
+      "evidence": [
+       {
+        "tool": "binding.critical_path",
+        "baseline_total_canonical": 13.0,
+        "adjusted_total_canonical": 13.0,
+        "deadline_canonical": "12"
+       },
+       {}
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 0
+    },
+    "violations": []
+   },
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 0
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [],
+  "stop_reason": null,
+  "unresolved_violations": [
+   {
+    "verifier": "V4",
+    "option_id": "default",
+    "claim": "方案 default 聲稱趕得上期限"
+   }
+  ],
+  "exception": null,
+  "repair_internal_leak_rounds": []
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 27.33,
+   "status": "success",
+   "out_chars": 1645,
+   "raw_file": "extract1.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 5.71,
+   "status": "success",
+   "out_chars": 150,
+   "raw_file": "repair1.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 6.43,
+   "status": "success",
+   "out_chars": 368,
+   "raw_file": "extract2.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 4.95,
+   "status": "success",
+   "out_chars": 150,
+   "raw_file": "repair2.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 6.5,
+   "status": "success",
+   "out_chars": 365,
+   "raw_file": "extract3.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "default",
+     "claim": "方案 default 的比較聲稱：12 > 12",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "必須在",
+       "value": "12天",
+       "ref": "q5"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "",
+       "value": "12天",
+       "ref": "q10"
+      },
+      {
+       "source_id": "user_turn_1",
+       "label": "必須在",
+       "value": "12天",
+       "ref": "q5"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "",
+       "value": "12天",
+       "ref": "q10"
+      },
+      {
+       "self_comparison": true
+      }
+     ],
+     "match_key": [
+      "compare",
+      "12",
+      ">",
+      "12"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 4天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "4天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "甲內容規劃",
+       "value": "4天",
+       "ref": "q6"
+      }
+     ],
+     "match_key": [
+      "role",
+      "4",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 6天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "6天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "乙撰寫",
+       "value": "6天",
+       "ref": "q7"
+      }
+     ],
+     "match_key": [
+      "role",
+      "6",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 3天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "3天",
+       "ref": "q3"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "丙校對",
+       "value": "3天",
+       "ref": "q8"
+      }
+     ],
+     "match_key": [
+      "role",
+      "3",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 2天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "2天",
+       "ref": "q4"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "丁插圖",
+       "value": "2天",
+       "ref": "q9"
+      }
+     ],
+     "match_key": [
+      "role",
+      "2",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "default",
+     "claim": "方案 default 聲稱 12天 的角色是 deadline",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "必須在",
+       "value": "12天",
+       "ref": "q5"
+      },
+      {
+       "source_id": "RC5-D1",
+       "label": "",
+       "value": "12天",
+       "ref": "q10"
+      }
+     ],
+     "match_key": [
+      "role",
+      "12",
+      "天",
+      "deadline"
+     ]
+    },
+    {
+     "verifier": "V4",
+     "option_id": "default",
+     "claim": "方案 default 聲稱趕得上期限",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "tool": "binding.critical_path",
+       "baseline_total_canonical": 13.0,
+       "adjusted_total_canonical": 13.0,
+       "deadline_canonical": "12",
+       "baseline_float": {
+        "甲": 0.0,
+        "乙": 0.0,
+        "丙": 0.0,
+        "丁": 7.0
+       },
+       "time_dimension": "time",
+       "precedence_source": "extraction"
+      },
+      {
+       "human_summary": "依照目前的任務安排，實際需要 13.0 天才能完成，超過期限 12 天，請把對應結論改成無法如期完成（或說明需要如何調整）。"
+      }
+     ],
+     "match_key": [
+      "schedule",
+      "meets_deadline",
+      [
+       [
+        "丁",
+        "2",
+        "天",
+        [
+         "甲"
+        ]
+       ],
+       [
+        "丙",
+        "3",
+        "天",
+        [
+         "乙"
+        ]
+       ],
+       [
+        "乙",
+        "6",
+        "天",
+        [
+         "甲"
+        ]
+       ],
+       [
+        "甲",
+        "4",
+        "天",
+        []
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": []
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": []
+  }
+ ]
+}

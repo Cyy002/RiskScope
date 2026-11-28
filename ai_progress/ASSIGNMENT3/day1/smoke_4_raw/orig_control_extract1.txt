@@ -1,0 +1,124 @@
+{
+  "options": [
+    {
+      "id": "option_1",
+      "summary": "監控供應商交期",
+      "actions": ["持續追蹤供應商進度"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "lead_time",
+          "source_quote": "當前供應商交期為 7 天（supplier_lead_days = 7）",
+          "draft_quote": "當前供應商交期為 7 天（supplier_lead_days = 7）"
+        }
+      ],
+      "comparisons": [],
+      "tasks": [],
+      "assumptions": ["需持續追蹤供應商進度"],
+      "calculations": [],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "目前無具體延誤天數，無法評估對里程碑的影響，需持續監控。",
+      "claims_shortens_total_duration": "conditional",
+      "claims_shortens_total_duration_draft_quote": "需持續追蹤供應商進度，可能增加管理成本"
+    },
+    {
+      "id": "option_2",
+      "summary": "優化電源與馬達電流分配",
+      "actions": ["改用更高容量電源或調整馬達負載"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "10",
+          "unit": "A",
+          "role": "capacity",
+          "source_quote": "電源額定電流為 10 A",
+          "draft_quote": "電源額定電流為 10 A"
+        },
+        {
+          "value": "8",
+          "unit": "A",
+          "role": "current",
+          "source_quote": "馬達連續電流為 8 A",
+          "draft_quote": "馬達連續電流為 8 A"
+        },
+        {
+          "value": "3",
+          "unit": "A",
+          "role": "current",
+          "source_quote": "系統負載電流為 3 A",
+          "draft_quote": "系統負載電流為 3 A"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "8 + 3",
+          "op": ">",
+          "right": "10",
+          "draft_quote": "總電流 = 8 + 3 = 11 A > 10 A"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["可能需改用更高容量電源或調整馬達負載"],
+      "calculations": [
+        {
+          "name": "電源與馬達電流總和計算",
+          "formula": "8 + 3",
+          "inputs": {
+            "8": {
+              "value": "8",
+              "unit": "A",
+              "meaning": "馬達連續電流"
+            },
+            "3": {
+              "value": "3",
+              "unit": "A",
+              "meaning": "系統負載電流"
+            }
+          },
+          "unit": "A",
+          "result": "11",
+          "result_unit": "A",
+          "result_draft_quote": "總電流 = 8 + 3 = 11 A"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "需優化電流分配或改用更高容量電源，以確保系統穩定",
+      "claims_shortens_total_duration": "conditional",
+      "claims_shortens_total_duration_draft_quote": "優化電流分配或改用更高容量電源，避免電源過載"
+    },
+    {
+      "id": "option_3",
+      "summary": "調整設計整合順序",
+      "actions": ["重新安排任務排程"],
+      "claims_feasible": "yes",
+      "quantities": [],
+      "comparisons": [],
+      "tasks": [],
+      "assumptions": ["可能需重新安排任務排程"],
+      "calculations": [],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "需確保各設計階段按時完成，提高整體效率",
+      "claims_shortens_total_duration": "conditional",
+      "claims_shortens_total_duration_draft_quote": "調整設計整合順序，提高整體效率，降低延誤風險"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "專案里程碑可能受供應商交期影響",
+      "source_quote": "專案里程碑可能受供應商交期影響"
+    },
+    {
+      "text": "系統負載限制：電源需支持 3 A 繼續負載，且與 M-02 電流總和不得超過電源額定電流（10 A）",
+      "source_quote": "系統負載限制：電源需支持 3 A 繼續負載，且與 M-02 電流總和不得超過電源額定電流（10 A）"
+    },
+    {
+      "text": "整合與驗證需依賴各設計，不可跳過步驟",
+      "source_quote": "整合與驗證需依賴各設計，不可跳過步驟"
+    }
+  ]
+}

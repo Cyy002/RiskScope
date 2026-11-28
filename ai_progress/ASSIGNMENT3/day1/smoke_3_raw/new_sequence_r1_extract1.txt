@@ -1,0 +1,104 @@
+{
+  "options": [
+    {
+      "id": "方案一",
+      "summary": "按現有安排執行",
+      "actions": ["準備送審文件", "進行審查"],
+      "claims_feasible": "no",
+      "quantities": [
+        {
+          "value": "4",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "準備送審文件需要4天",
+          "draft_quote": "準備送審文件需要4天"
+        },
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "duration",
+          "source_quote": "送審後的審查需要7天",
+          "draft_quote": "送審後的審查需要7天"
+        },
+        {
+          "value": "11",
+          "unit": "天",
+          "role": "total_duration",
+          "source_quote": "總工期 = 準備文件時間 + 审查時間",
+          "draft_quote": "總工期 = 準備文件時間 + 审查時間"
+        },
+        {
+          "value": "10",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "主管要求從今天起10天內拿到審查結果",
+          "draft_quote": "主管要求從今天起10天內拿到審查結果"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "11",
+          "op": ">",
+          "right": "10",
+          "draft_quote": "11天 > 10天 → 無法如期完成"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "準備送審文件",
+          "duration": "4",
+          "unit": "天",
+          "after": [
+            {
+              "id": "進行審查",
+              "draft_quote": "審查必須等文件準備完成才能開始"
+            }
+          ]
+        },
+        {
+          "id": "進行審查",
+          "duration": "7",
+          "unit": "天",
+          "after": [
+            {
+              "id": "準備送審文件",
+              "draft_quote": "審查必須等文件準備完成才能開始"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["審查必須等文件準備完成才能開始"],
+      "calculations": [
+        {
+          "name": "總工期",
+          "formula": "準備文件時間 + 审查時間",
+          "inputs": {
+            "準備文件時間": {
+              "value": "4",
+              "unit": "天",
+              "meaning": "準備送審文件需要的時間"
+            },
+            "審查時間": {
+              "value": "7",
+              "unit": "天",
+              "meaning": "送審後的審查需要的時間"
+            }
+          },
+          "unit": "天",
+          "result": "11",
+          "result_unit": "天",
+          "result_draft_quote": "總工期 = 準備文件時間 + 审查時間"
+        }
+      ],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "11天 > 10天 → 無法如期完成",
+      "claims_shortens_total_duration": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "審查必須等文件準備完成才能開始",
+      "source_quote": "審查必須等文件準備完成才能開始"
+    }
+  ]
+}

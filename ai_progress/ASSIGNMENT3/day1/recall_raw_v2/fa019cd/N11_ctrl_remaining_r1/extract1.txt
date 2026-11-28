@@ -1,0 +1,16 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "現在開始製作期末專題", "actions": ["今天開始分工", "保留約7天緩衝"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "25", "unit": "天", "role": "remaining_time", "source_quote": "學期剩餘25天", "draft_quote": "學期剩餘25天"}, {"value": "18", "unit": "天", "role": "duration", "source_quote": "期末專題的製作工期是18天", "draft_quote": "專題製作工期18天"}],
+    "comparisons": [{"left": "工期18天", "op": "少於", "right": "剩餘的25天", "draft_quote": "工期18天少於剩餘的25天"}],
+    "assumptions": ["任務可分工進行"],
+    "calculations": [],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "yes",
+    "claims_meets_deadline_draft_quote": "現在開始來得及",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": "absent"
+  }],
+  "hard_constraints": [{"text": "專題為兩人小組，任務可分工進行", "source_quote": "時程資訊：專題為兩人小組，任務可分工進行"}]
+}

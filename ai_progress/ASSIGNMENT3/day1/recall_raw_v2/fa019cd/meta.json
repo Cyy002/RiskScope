@@ -1,0 +1,9 @@
+{
+ "ref": "fa019cd3e119ee1471a63b4170cc4417af107a71",
+ "ref_arg": "HEAD",
+ "model": "qwen3:8b",
+ "ollama_url": "http://127.0.0.1:11434",
+ "runs": 1,
+ "started": "2026-11-19T11:50:06+08:00",
+ "finished": "2026-11-19T12:00:52+08:00"
+}

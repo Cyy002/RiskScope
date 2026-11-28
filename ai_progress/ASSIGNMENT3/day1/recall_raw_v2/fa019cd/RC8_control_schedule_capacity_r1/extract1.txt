@@ -1,0 +1,13 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "依計畫進行，並保留2天緩衝", "actions": ["進行A備料", "進行B試產"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "3", "unit": "天", "role": "duration", "source_quote": "A備料3天", "draft_quote": "A備料3天"}, {"value": "5", "unit": "天", "role": "duration", "source_quote": "B試產5天", "draft_quote": "B試產5天"}, {"value": "10", "unit": "天", "role": "deadline", "source_quote": "期限10天", "draft_quote": "期限10天"}, {"value": "50", "unit": "件", "role": "capacity", "source_quote": "試產日產能50件", "draft_quote": "試產日產能50件"}, {"value": "200", "unit": "件", "role": "remaining_time", "source_quote": "樣品需求：200件", "draft_quote": "樣品需求：200件"}],
+    "comparisons": [{"left": "8", "op": "<", "right": "10", "draft_quote": "A加B共需8天，可在10天內完成"}],
+    "tasks": [{"id": "A", "duration": "3", "unit": "天", "after": [{"id": "B", "draft_quote": "B在A完成後開始"}]}, {"id": "B", "duration": "5", "unit": "天", "after": [{"id": "A", "draft_quote": "B在A完成後開始"}]}],
+    "calculations": [{"name": "總天數", "formula": "3 + 5", "inputs": {"3": {"value": "3", "unit": "天", "meaning": "A備料天數"}, "5": {"value": "5", "unit": "天", "meaning": "B試產天數"}}, "unit": "天", "result": "8", "result_unit": "天", "result_draft_quote": "A加B共需8天"}],
+    "claims_meets_deadline": "yes", "claims_meets_deadline_draft_quote": "可在10天內完成",
+    "claims_shortens_total_duration": "absent"
+  }],
+  "hard_constraints": [{"text": "B試產5天（前置：A）", "source_quote": "B試產5天（前置：A）"}]
+}

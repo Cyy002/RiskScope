@@ -1,0 +1,180 @@
+{
+ "case": "N11_ctrl_remaining",
+ "wall_s": 17.02,
+ "error": null,
+ "outcome": {
+  "status": "no_violation",
+  "final_text": "核心問題：期末專題能否在學期結束前完成。\n已知事實：學期剩餘25天，專題製作工期18天。\n比較：工期18天少於剩餘的25天，現在開始來得及。\n建議：今天開始分工，保留約7天緩衝。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 0,
+  "llm_calls": 1,
+  "elapsed_s": 17.021,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 3,
+     "VIOLATION": 0,
+     "UNKNOWN": 3
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "http_5xx_events": [],
+  "last_call_prompt_chars": 2442,
+  "resolved_by_text_check": [],
+  "repair_kind": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 17.02,
+   "status": "success",
+   "out_chars": 966,
+   "raw_file": "extract1.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V2",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的比較聲稱：工期18天 少於 剩餘的25天",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "專題的製作工期是",
+       "value": "18天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "user_turn_1",
+       "label": "學期剩餘",
+       "value": "25天",
+       "ref": "q1"
+      }
+     ],
+     "match_key": [
+      "compare",
+      "工期18天",
+      "<",
+      "剩餘的25天"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 25天 的角色是 remaining_time",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "學期剩餘",
+       "value": "25天",
+       "ref": "q1"
+      }
+     ],
+     "match_key": [
+      "role",
+      "25",
+      "天",
+      "remaining_time"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱 18天 的角色是 duration",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "專題的製作工期是",
+       "value": "18天",
+       "ref": "q2"
+      }
+     ],
+     "match_key": [
+      "role",
+      "18",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V4",
+     "option_id": "option_1",
+     "claim": "方案 option_1 聲稱可縮短總工期的結論可信度",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "claims_unfaithful": true,
+       "claim_field": "claims_shortens_total_duration",
+       "declared_value": "absent"
+      }
+     ],
+     "match_key": [
+      "schedule",
+      "shortens_duration",
+      [
+       [
+        "task_1",
+        "18",
+        "天",
+        [
+         "task_2"
+        ]
+       ]
+      ]
+     ]
+    },
+    {
+     "verifier": "V4",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的關鍵路徑／期限可行性",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "missing_predecessor": "task_2",
+       "task_id": "task_1"
+      }
+     ],
+     "match_key": null
+    },
+    {
+     "verifier": "V5",
+     "option_id": "option_1",
+     "claim": "方案自述假設「任務可分工進行」疑似涉及放寬約束「專題為兩人小組，任務可分工進行」",
+     "verdict": "UNKNOWN",
+     "reason_code": "OUT_OF_SCOPE",
+     "evidence": [
+      {
+       "assumption": "任務可分工進行",
+       "hard_constraint": "專題為兩人小組，任務可分工進行",
+       "hard_constraint_status": "model_asserted"
+      }
+     ],
+     "match_key": null
+    }
+   ]
+  }
+ ]
+}

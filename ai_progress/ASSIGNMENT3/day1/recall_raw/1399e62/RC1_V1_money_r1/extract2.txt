@@ -1,0 +1,41 @@
+{
+  "options": [
+    {
+      "id": "default",
+      "summary": "總支出計算",
+      "actions": ["計算總支出"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {"value": "18", "unit": "萬元", "role": "cost", "source_quote": "試劑18萬元", "draft_quote": "試劑18萬元"},
+        {"value": "7", "unit": "萬元", "role": "cost", "source_quote": "儀器校正費7萬元", "draft_quote": "儀器校正費7萬元"},
+        {"value": "2", "unit": "萬元", "role": "cost", "source_quote": "運費2萬元", "draft_quote": "運費2萬元"},
+        {"value": "27", "unit": "萬元", "role": "total_cost", "source_quote": "總支出為27萬元", "draft_quote": "總支出為27萬元"},
+        {"value": "30", "unit": "萬元", "role": "deadline", "source_quote": "季度預算上限30萬元", "draft_quote": "季度預算上限3，0萬元"}
+      ],
+      "comparisons": [
+        {"left": "27", "op": "<", "right": "30", "draft_quote": "總支出為27萬元，低於30萬元的預算上限"}
+      ],
+      "tasks": [],
+      "assumptions": ["工具狀態=REJECTED_BINDING，因部分金額存在ambiguous binding，導致計算值不一致"],
+      "calculations": [
+        {
+          "name": "總支出",
+          "formula": "18+7+2",
+          "inputs": {"18": {"value": "18", "unit": "萬元", "meaning": "試劑費用"}, "7": {"value": "7", "unit": "萬元", "meaning": "儀器校正費"}, "2": {"value": "2", "unit": "萬元", "meaning": "運費"}},
+          "unit": "萬元",
+          "result": "27",
+          "result_unit": "萬元",
+          "result_draft_quote": "總支出為27萬元"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "總支出為27萬元，低於30萬元的預算上限",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    }
+  ],
+  "hard_constraints": [
+    {"text": "季度預算上限30萬元", "source_quote": "季度預算上限：30萬元"}
+  ]
+}

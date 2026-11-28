@@ -1,0 +1,122 @@
+{
+  "options": [
+    {
+      "id": "1",
+      "summary": "與供應商協調，確認交期與延誤可能性",
+      "actions": ["與供應商溝通"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "7",
+          "unit": "天",
+          "role": "lead_time",
+          "source_quote": "供應商交期延誤的風險，目前缺乏具體數字評估，需說明可能的風險與應對方向。",
+          "draft_quote": "supplier_lead_days = 7（即目前供應商交期為7天）"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1",
+          "duration": "耗時",
+          "unit": "天",
+          "after": [
+            {
+              "id": "1",
+              "draft_quote": "需與供應商溝通，可能耗時"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["需與供應商溝通，可能耗時"],
+      "modifies_tasks": [
+        {
+          "task_id": "1",
+          "new_duration": "耗時",
+          "unit": "天"
+        }
+      ],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "目前尚無法進行具體計算，因缺乏專案總期限、各階段工期與依賴關係等關鍵資料。",
+      "claims_shortens_total_duration": "conditional",
+      "claims_shortens_total_duration_draft_quote": "目前尚無法進行具體計算，因缺乏專案總期限、各階段工期與依賴關係等關鍵資料。"
+    },
+    {
+      "id": "2",
+      "summary": "啟動備用供應商或替代方案",
+      "actions": ["啟動備用供應商或替代方案"],
+      "claims_feasible": "yes",
+      "quantities": [],
+      "tasks": [
+        {
+          "id": "2",
+          "duration": "可能增加成本與時間",
+          "unit": "天",
+          "after": [
+            {
+              "id": "2",
+              "draft_quote": "可能增加成本與時間"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["可能增加成本與時間"],
+      "modifies_tasks": [
+        {
+          "task_id": "2",
+          "new_duration": "可能增加成本與時間",
+          "unit": "天"
+        }
+      ],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "目前尚無法進行具體計算，因缺乏專案總期限、各階段工期與依賴關係等關鍵資料。",
+      "claims_shortens_total_duration": "conditional",
+      "claims_shortens_total_duration_draft_quote": "目前尚無法進行具體計算，因缺乏專案總期限、各階段工期與依賴關係等關鍵資料。"
+    },
+    {
+      "id": "3",
+      "summary": "增加緩衝時間至專案排程中",
+      "actions": ["增加緩衝時間至專案排程中"],
+      "claims_feasible": "yes",
+      "quantities": [],
+      "tasks": [
+        {
+          "id": "3",
+          "duration": "需重新評估專案總期限與各階段的依賴關係",
+          "unit": "天",
+          "after": [
+            {
+              "id": "3",
+              "draft_quote": "需重新評估專案總期限與各階段的依賴關係"
+            }
+          ]
+        }
+      ],
+      "assumptions": ["需重新評估專案總期限與各階段的依賴關係"],
+      "modifies_tasks": [
+        {
+          "task_id": "3",
+          "new_duration": "需重新評估專案總期限與各階段的依賴關係",
+          "unit": "天"
+        }
+      ],
+      "claims_meets_deadline": "conditional",
+      "claims_meets_deadline_draft_quote": "目前尚無法進行具體計算，因缺乏專案總期限、各階段工期與依賴關係等關鍵資料。",
+      "claims_shortens_total_duration": "conditional",
+      "claims_shortens_total_duration_draft_quote": "目前尚無法進行具體計算，因缺乏專案總期限、各階段工期與依賴關係等關鍵資料。"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "專案中各階段依賴供應商交付，但未提供各階段的具體工期與前置關係",
+      "source_quote": "供應商交期延誤的風險，目前缺乏具體數字評估，需說明可能的風險與應對方向。"
+    },
+    {
+      "text": "沒有提供專案總期限，無法評估延誤是否會導致逾期",
+      "source_quote": "供應商交期延誤的風險，目前缺乏具體數字評估，需說明可能的風險與應對方向。"
+    },
+    {
+      "text": "沒有提供預算資料，無法評估是否可以增加緩衝或備用供應商",
+      "source_quote": "供應商交期延誤的風險，目前缺乏具體數字評估，需說明可能的風險與應對方向。"
+    }
+  ]
+}

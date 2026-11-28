@@ -1,0 +1,22 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "計算總支出並確認是否超過預算", "actions": ["計算總支出", "確認是否超過預算"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "18", "unit": "萬元", "role": "cost", "source_quote": "實驗室這一季要採購試劑18萬元、儀器校正費7萬元、運費2萬元", "draft_quote": "試劑18萬元、儀器校正費7萬元、運費2萬元，季度預算上限30萬元"}],
+    "comparisons": [{"left": "27", "op": "<", "right": "30", "draft_quote": "三項合計約為27萬元，低於30萬元的預算上限"}],
+    "tasks": [],
+    "assumptions": ["季度預算上限為30萬元"],
+    "calculations": [{"name": "總支出", "formula": "18 + 7 + 2", "inputs": {"18": {"value": "18", "unit": "萬元", "meaning": "試劑費用"}, "7": {"value": "7", "unit": "萬元", "meaning": "儀器校正費"}, "2": {"value": "2", "unit": "萬元", "meaning": "運費"}}, "unit": "萬元", "result": "27", "result_unit": "萬元", "result_draft_quote": "三項合計約為27萬元"}],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "absent",
+    "claims_meets_deadline_draft_quote": "",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": ""
+  }],
+  "hard_constraints": [{"text": "季度預算上限為30萬元", "source_quote": "實驗室這一季要採購試劑18萬元、儀器校正費7萬元、運費2萬元。請幫我算出總支出，並確認是否超過30萬元的季度預算"}],
+  "claim_followups": [{
+    "item": {
+      "name": "總支出", "formula": "18 + 7 + 2", "inputs": {"18": {"value": "18", "unit": "萬元", "meaning": "試劑費用"}, "7": {"value": "7", "unit": "萬元", "meaning": "儀器校正費"}, "2": {"value": "2", "unit": "萬元", "meaning": "運費"}}, "unit": "萬元", "result": "27", "result_unit": "萬元", "result_draft_quote": "三項合計約為27萬元"
+    }
+  }]
+}

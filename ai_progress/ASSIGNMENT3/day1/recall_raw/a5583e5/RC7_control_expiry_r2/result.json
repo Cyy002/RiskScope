@@ -1,0 +1,239 @@
+{
+ "case": "RC7_control_expiry",
+ "wall_s": 19.62,
+ "error": null,
+ "outcome": {
+  "status": "no_violation",
+  "final_text": "核心問題：今天開始辦理能否在合約到期前完成續約。\n已知事實：合約在30天後到期，續約審查需要12天。\n比較：審查所需的12天少於距離到期的30天，今天開始辦理可以在到期前完成。\n建議：今天送出續約申請，保留約18天的緩衝。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 0,
+  "llm_calls": 1,
+  "elapsed_s": 19.616,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 0,
+     "UNKNOWN": 5
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "http_5xx_events": [],
+  "last_call_prompt_chars": 2487,
+  "resolved_by_text_check": [],
+  "repair_kind": null
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 19.61,
+   "status": "success",
+   "out_chars": 1154,
+   "raw_file": "extract1.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "1",
+     "claim": "方案 1 的計算「緩衝時間」：deadline - lead_time",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "REJECTED_BINDING",
+       "inputs": [
+        {
+         "var": "deadline",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "30天",
+         "used_value": 30.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "lead_time",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "12天",
+         "used_value": 12.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [
+        "deadline: ambiguous binding, value matches 2 source quantities (RC7-D1:, user_turn_1:公司的保險合約在)",
+        "lead_time: ambiguous binding, value matches 2 source quantities (RC7-D1:, user_turn_1:續約審查需要)"
+       ],
+       "value": null
+      },
+      {
+       "arithmetic_consistent": true,
+       "inputs_grounded": false,
+       "draft_support": true
+      }
+     ],
+     "match_key": [
+      "calc",
+      "30-12",
+      "天"
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "1",
+     "claim": "方案 1 的比較聲稱：12 < 30",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "續約審查需要",
+       "value": "12天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC7-D1",
+       "label": "",
+       "value": "12天",
+       "ref": "q4"
+      },
+      {
+       "source_id": "user_turn_1",
+       "label": "公司的保險合約在",
+       "value": "30天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC7-D1",
+       "label": "",
+       "value": "30天",
+       "ref": "q3"
+      }
+     ],
+     "match_key": [
+      "compare",
+      "12",
+      "<",
+      "30"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "1",
+     "claim": "方案 1 聲稱 30天 的角色是 deadline",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "公司的保險合約在",
+       "value": "30天",
+       "ref": "q1"
+      },
+      {
+       "source_id": "RC7-D1",
+       "label": "",
+       "value": "30天",
+       "ref": "q3"
+      }
+     ],
+     "match_key": [
+      "role",
+      "30",
+      "天",
+      "deadline"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "1",
+     "claim": "方案 1 聲稱 12天 的角色是 lead_time",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "續約審查需要",
+       "value": "12天",
+       "ref": "q2"
+      },
+      {
+       "source_id": "RC7-D1",
+       "label": "",
+       "value": "12天",
+       "ref": "q4"
+      }
+     ],
+     "match_key": [
+      "role",
+      "12",
+      "天",
+      "lead_time"
+     ]
+    },
+    {
+     "verifier": "V4",
+     "option_id": "1",
+     "claim": "方案 1 聲稱可縮短總工期的結論可信度",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "claims_unfaithful": true,
+       "claim_field": "claims_shortens_total_duration",
+       "declared_value": "absent"
+      }
+     ],
+     "match_key": [
+      "schedule",
+      "shortens_duration",
+      [
+       [
+        "1",
+        "12",
+        "天",
+        [
+         "2"
+        ]
+       ]
+      ]
+     ]
+    },
+    {
+     "verifier": "V4",
+     "option_id": "1",
+     "claim": "方案 1 的關鍵路徑／期限可行性",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "missing_predecessor": "2",
+       "task_id": "1"
+      }
+     ],
+     "match_key": null
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "直接托運", "actions": ["到櫃檯辦理托運"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "25", "unit": "公斤", "role": "remaining_time", "source_quote": "我的托運行李秤起來25公斤，航空公司規定每件不超過23公斤。", "draft_quote": "25公斤不超過23公斤的上限，可以直接托運。"}],
+    "comparisons": [{"left": "25公斤", "op": "不超過", "right": "23公斤", "draft_quote": "25公斤不超過23公斤的上限，可以直接托運。"}],
+    "tasks": [],
+    "assumptions": ["行李重量未超過上限"],
+    "calculations": [],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "absent",
+    "claims_meets_deadline_draft_quote": "",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": ""
+  }],
+  "hard_constraints": [{"text": "每件不超過23公斤", "source_quote": "我的托運行李秤起來25公斤，航空公司規定每件不超過23公斤。"}]
+}

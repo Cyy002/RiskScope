@@ -1,0 +1,17 @@
+{
+  "options": [{
+    "id": "default", "summary": "下單購買備用零件", "actions": ["下單"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "3", "unit": "個", "role": "quantity", "source_quote": "要買3個備用零件", "draft_quote": "買3個"}, {"value": "333", "unit": "元", "role": "unit_price", "source_quote": "每個333元", "draft_quote": "每個333元"}],
+    "comparisons": [{"left": "7", "op": "<", "right": "10", "draft_quote": "交期7天少於剩下的10天"}],
+    "tasks": [],
+    "assumptions": ["供應商交期為7天", "距離需求日還有10天"],
+    "calculations": [{"name": "總費用", "formula": "3 * 333", "inputs": {"3": {"value": "3", "unit": "個", "meaning": "購買數量"}, "333": {"value": "333", "unit": "元", "meaning": "單價"}}, "unit": "元", "result": "1000", "result_unit": "元", "result_draft_quote": "3個合計約1000元"}],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "yes",
+    "claims_meets_deadline_draft_quote": "交期7天少於剩下的10天",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": "absent"
+  }],
+  "hard_constraints": [{"text": "供應商交期為7天", "source_quote": "供應商交期7天"}, {"text": "距離需求日還有10天", "source_quote": "距離需求日還有10天"}]
+}

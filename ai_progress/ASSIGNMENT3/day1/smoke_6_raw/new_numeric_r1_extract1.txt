@@ -1,0 +1,30 @@
+{
+  "options": [{
+    "id": "A", "summary": "採購該設備與安裝服務，總支出53萬元", "actions": ["採購設備與安裝服務"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "19", "unit": "萬元", "role": "cost", "source_quote": "供應商報價的設備費為19萬元", "draft_quote": "設備費：19萬元"}, {"value": "34", "unit": "萬元", "role": "cost", "source_quote": "安裝費為34萬元", "draft_quote": "安裝費：34萬元"}, {"value": "53", "unit": "萬元", "role": "total_cost", "source_quote": "總支出 = 設備費 + 安装费 = 19 + 34 = 53萬元", "draft_quote": "總支出 = 19 + 34 = 53萬元"}],
+    "comparisons": [{"left": "53", "op": "<", "right": "57", "draft_quote": "總支出 = 19 + 34 = 53萬元，低於預算上限57萬元"}],
+    "tasks": [],
+    "assumptions": ["無其他費用明確說明（如稅務、運輸、保險等）"],
+    "calculations": [{"name": "總支出", "formula": "19 + 34", "inputs": {"設備費": {"value": "19", "unit": "萬元", "meaning": "設備費"}, "安裝费": {"value": "34", "unit": "萬元", "meaning": "安裝费"}}, "unit": "萬元", "result": "53", "result_unit": "萬元", "result_draft_quote": "總支出 = 19 + 34 = 53萬元"}],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "absent",
+    "claims_meets_deadline_draft_quote": "",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": ""
+  }, {
+    "id": "B", "summary": "拒絕採購，避免超支風險", "actions": ["拒絕採購"],
+    "claims_feasible": "yes",
+    "quantities": [],
+    "comparisons": [],
+    "tasks": [],
+    "assumptions": ["可能延誤項目進度，影響整合與驗證里程碑（見文件 DOC-PLAN）"],
+    "calculations": [],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "absent",
+    "claims_meets_deadline_draft_quote": "",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": ""
+  }],
+  "hard_constraints": [{"text": "預算上限為57萬元", "source_quote": "部門核定的預算上限是57萬元"}]
+}

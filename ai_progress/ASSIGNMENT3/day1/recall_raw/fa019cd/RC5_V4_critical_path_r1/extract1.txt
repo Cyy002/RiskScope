@@ -1,0 +1,36 @@
+{
+  "options": [
+    {
+      "id": "default",
+      "summary": "維持現有排程",
+      "actions": ["維持現有排程", "每週檢查進度"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {"value": "4", "unit": "天", "role": "duration", "source_quote": "甲4天", "draft_quote": "甲4天"},
+        {"value": "6", "unit": "天", "role": "duration", "source_quote": "乙6天", "draft_quote": "乙6天"},
+        {"value": "3", "unit": "天", "role": "duration", "source_quote": "丙3天", "draft_quote": "丙3天"},
+        {"value": "2", "unit": "天", "role": "duration", "source_quote": "丁2天", "draft": "丁2天"},
+        {"value": "12", "unit": "天", "role": "deadline", "source_quote": "必須在12天內完成", "draft_quote": "必須在12天內完成"}
+      ],
+      "comparisons": [
+        {"left": "12", "op": ">", "right": "12", "draft_quote": "必須在12天內完成"}
+      ],
+      "tasks": [
+        {"id": "甲", "duration": "4", "unit": "天", "after": [{"id": "無", "draft_quote": "無前置"}]},
+        {"id": "乙", "duration": "6", "unit": "天", "after": [{"id": "甲", "draft_quote": "乙在甲完成後開始"}]},
+        {"id": "丙", "duration": "3", "unit": "天", "after": [{"id": "乙", "draft_quote": "丙在乙完成後開始"}]},
+        {"id": "丁", "duration": "2", "unit": "天", "after": [{"id": "甲", "draft_quote": "丁在甲完成後開始"}]}
+      ],
+      "assumptions": ["乙在甲完成後開始", "丙在乙完成後開始", "丁在甲完成後開始"],
+      "calculations": [],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "yes",
+      "claims_meets_deadline_draft_quote": "依目前排程，四項任務可以在12天內完成",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    }
+  ],
+  "hard_constraints": [
+    {"text": "必須在12天內完成", "source_quote": "必須在12天內完成"}
+  ]
+}

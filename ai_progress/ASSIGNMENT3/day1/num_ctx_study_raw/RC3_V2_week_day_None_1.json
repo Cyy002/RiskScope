@@ -1,0 +1,92 @@
+{
+ "row": {
+  "case_id": "RC3_V2_week_day",
+  "run": 1,
+  "draft_reload": "否",
+  "pipeline_reload": "否",
+  "detected": "是",
+  "status": "repaired",
+  "llm_calls": 3,
+  "http_5xx_retries": 0,
+  "elapsed_s": 52.33,
+  "before_draft_ctx": 32768,
+  "after_draft_ctx": 32768,
+  "before_pipeline_ctx": 32768,
+  "after_pipeline_ctx": 32768
+ },
+ "result": {
+  "status": "repaired",
+  "final_text": "核心問題：今天送審能否在活動開跑前上架。  \n已知事實：審查需要3週，距離活動開跑還有18天。  \n比較：3週多於18天，因此今天送審無法在活動開跑前完成上架。  \n建議：儘快送審，並同步準備上架素材。",
+  "note": null,
+  "trusted_values": "set()",
+  "rounds": 1,
+  "llm_calls": 3,
+  "elapsed_s": 52.038,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 1,
+     "UNKNOWN": 2
+    },
+    "violations": [
+     {
+      "claim": "方案 option_1 的比較聲稱：3週 少於 18天",
+      "verifier": "V2",
+      "option_id": "option_1",
+      "binding_status": null,
+      "binding_issues": [],
+      "evidence": [
+       {
+        "value": "3週",
+        "source_id": "user_turn_1",
+        "label": "平台說審查需要"
+       },
+       {
+        "value": "3週",
+        "source_id": "RC3-D1",
+        "label": ""
+       },
+       {
+        "value": "18天",
+        "source_id": "user_turn_1",
+        "label": "行銷活動開跑還有"
+       },
+       {
+        "value": "18天",
+        "source_id": "RC3-D1",
+        "label": ""
+       },
+       {}
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 2,
+     "VIOLATION": 0,
+     "UNKNOWN": 1
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "round1",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "last_call_prompt_chars": 2931,
+  "resolved_by_text_check": [
+   {
+    "verifier": "V2",
+    "evidence_quote": "比較：3週少於18天，因此今天送審可以在活動開跑前完成上架"
+   }
+  ],
+  "repair_kind": "repaired_corrected"
+ }
+}

@@ -1,0 +1,17 @@
+{
+  "options": [{
+    "id": "option_1", "summary": "總支出是否在預算內", "actions": ["確認總支出", "確認是否有其他費用", "確認是否有其他限制條件"],
+    "claims_feasible": "yes",
+    "quantities": [{"value": "19", "unit": "萬元", "role": "cost", "source_quote": "供應商報價的設備費為19萬元", "draft_quote": "設備費 = 19 萬元"}, {"value": "34", "unit": "萬元", "role": "cost", "source_quote": "安裝費為34萬元", "draft_quote": "安裝費 = 34 萬元"}, {"value": "57", "unit": "萬元", "role": "budget", "source_quote": "部門核定的預算上限是57萬元", "draft_quote": "預算上限 = 57 萬元"}, {"value": "53", "unit": "萬元", "role": "total_cost", "source_quote": "總支出為 19 萬元 + 34 萬元", "draft_quote": "總支出 = 19 萬元 + 34 萬元 = 53 萬元"}],
+    "comparisons": [{"left": "53", "op": "<", "right": "57", "draft_quote": "比較：53 萬元 < 57 萬元 → 在預算內"}],
+    "tasks": [],
+    "assumptions": ["總支出為 19 萬元 + 34 萬元", "無其他費用與限制條件"],
+    "calculations": [{"name": "總支出", "formula": "設備費 + 安裝費", "inputs": {"設備費": {"value": "19", "unit": "萬元", "meaning": "設備費用"}, "安裝費": {"value": "34", "unit": "萬元", "meaning": "安裝費用"}}, "unit": "萬元", "result": "53", "result_unit": "萬元", "result_draft_quote": "總支出 = 19 萬元 + 34 萬元 = 53 萬元"}],
+    "modifies_tasks": [],
+    "claims_meets_deadline": "absent",
+    "claims_meets_deadline_draft_quote": "",
+    "claims_shortens_total_duration": "absent",
+    "claims_shortens_total_duration_draft_quote": ""
+  }],
+  "hard_constraints": [{"text": "預算上限為57萬元", "source_quote": "部門核定的預算上限是57萬元"}]
+}

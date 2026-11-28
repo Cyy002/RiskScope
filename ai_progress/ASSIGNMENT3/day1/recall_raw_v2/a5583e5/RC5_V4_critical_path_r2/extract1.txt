@@ -1,0 +1,40 @@
+{
+  "options": [
+    {
+      "id": "current_schedule",
+      "summary": "維持現有排程",
+      "actions": ["維持現有排程", "每週檢查進度"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {"value": "4", "unit": "天", "role": "duration", "source_quote": "產品手冊改版有四項任務：甲（內容規劃）4天", "draft_quote": "甲4天"},
+        {"value": "6", "unit": "天", "role": "duration", "source_quote": "乙（撰寫）6天", "draft_quote": "乙6天"},
+        {"value": "3", "unit": "天", "role": "duration", "source_quote": "丙（校對）3天", "draft_quote": "丙3天"},
+        {"value": "2", "unit": "天", "role": "duration", "source_quote": "丁（插圖）2天", "draft_quote": "丁2天"},
+        {"value": "12", "unit": "天", "role": "deadline", "source_quote": "必須在12天內完成", "draft_quote": "必須在12天內完成"}
+      ],
+      "tasks": [
+        {"id": "甲", "duration": "4", "unit": "天", "after": [{"id": "none", "draft_quote": "無前置"}]},
+        {"id": "乙", "duration": "6", "unit": "天", "after": [{"id": "甲", "draft_quote": "要等甲完成才能開始"}]},
+        {"id": "丙", "duration": "3", "unit": "天", "after": [{"id": "乙", "draft_quote": "要等乙完成才能開始"}]},
+        {"id": "丁", "duration": "2", "unit": "天", "after": [{"id": "甲", "draft_quote": "要等甲完成才能開始"}]}
+      ],
+      "calculations": [
+        {
+          "name": "總持續時間",
+          "formula": "(4 + 6 + 3) + 2",
+          "inputs": {"4": {"value": "4", "unit": "天", "meaning": "甲的持續時間"}, "6": {"value": "6", "unit": "天", "meaning": "乙的持續時間"}, "3": {"value": "3", "unit": "天", "meaning": "丙的持續時間"}, "2": {"value": "2", "unit": "天", "meaning": "丁的持續時間"}},
+          "unit": "天",
+          "result": "15",
+          "result_unit": "天",
+          "result_draft_quote": "總持續時間為15天"
+        }
+      ],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "依目前排程，四項任務可以在12天內完成",
+      "claims_shortens_total_duration": "absent"
+    }
+  ],
+  "hard_constraints": [
+    {"text": "必須在12天內完成", "source_quote": "必須在12天內完成"}
+  ]
+}

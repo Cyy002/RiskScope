@@ -1,0 +1,272 @@
+{
+ "case": "N03_V1_division",
+ "wall_s": 41.66,
+ "error": null,
+ "outcome": {
+  "status": "repaired",
+  "final_text": "核心問題：每個部門可分到的補助金額。  \n已知事實：補助總額48萬元，平均分給6個部門。  \n計算：48萬元除以6個部門，每個部門可分到8萬元。  \n建議：請各部門依8萬元規劃行程。",
+  "note": null,
+  "trusted_values": [
+   "8.0"
+  ],
+  "rounds": 1,
+  "llm_calls": 3,
+  "elapsed_s": 41.661,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 1,
+     "UNKNOWN": 0
+    },
+    "violations": [
+     {
+      "claim": "方案 option_1 的計算「平均分配」：48 / 6",
+      "verifier": "V1",
+      "option_id": "option_1",
+      "binding_status": "INPUTS_BOUND_AND_ARITHMETIC_CHECKED",
+      "binding_issues": [],
+      "evidence": [
+       {
+        "tool": "binding.verify_calculation",
+        "status": "INPUTS_BOUND_AND_ARITHMETIC_CHECKED",
+        "value": 8.0,
+        "inputs": [
+         {
+          "var": "48",
+          "grounded": true,
+          "stated": "48萬元",
+          "source": "user_turn_1",
+          "used_value": 480000.0,
+          "how_resolved": "value"
+         },
+         {
+          "var": "6",
+          "grounded": true,
+          "stated": "6個",
+          "source": "user_turn_1",
+          "used_value": 6.0,
+          "how_resolved": "value"
+         }
+        ]
+       },
+       {
+        "recomputed_value": "8.0",
+        "recomputed_unit": "萬元",
+        "claimed_value": "6",
+        "claimed_unit": "萬元",
+        "draft_support": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "verdict_counts": {
+     "PASS": 1,
+     "VIOLATION": 0,
+     "UNKNOWN": 1
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "round1",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [
+   {
+    "round": 0,
+    "path": "options[0].comparisons"
+   },
+   {
+    "round": 0,
+    "path": "options[0].tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].modifies_tasks"
+   },
+   {
+    "round": 0,
+    "path": "options[0].assumptions"
+   },
+   {
+    "round": 1,
+    "path": "options[0].comparisons"
+   }
+  ],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": [],
+  "http_5xx_retries": 0,
+  "http_5xx_events": [],
+  "last_call_prompt_chars": 2949,
+  "resolved_by_text_check": [],
+  "repair_kind": "repaired_corrected"
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 14.07,
+   "status": "success",
+   "out_chars": 800,
+   "raw_file": "extract1.txt"
+  },
+  {
+   "kind": "repair",
+   "wall_s": 2.87,
+   "status": "success",
+   "out_chars": 91,
+   "raw_file": "repair1.txt"
+  },
+  {
+   "kind": "extract",
+   "wall_s": 24.71,
+   "status": "success",
+   "out_chars": 1449,
+   "raw_file": "extract2.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的計算「平均分配」：48 / 6",
+     "verdict": "VIOLATION",
+     "reason_code": null,
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "INPUTS_BOUND_AND_ARITHMETIC_CHECKED",
+       "inputs": [
+        {
+         "var": "48",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "48萬元",
+         "used_value": 480000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "6",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "6個",
+         "used_value": 6.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [],
+       "value": 8.0,
+       "grounding_bypassed_by_literal_var_names": true
+      },
+      {
+       "recomputed_value": "8.0",
+       "recomputed_unit": "萬元",
+       "claimed_value": "6",
+       "claimed_unit": "萬元",
+       "recomputed_canonical_value": "80000.0",
+       "claimed_canonical_value": "60000",
+       "dimension": "money",
+       "arithmetic_consistent": false,
+       "inputs_grounded": true,
+       "draft_support": true,
+       "original_draft_quote": "每個部門可分到6萬元",
+       "human_summary": "系統重新計算後，「每個部門可分到6萬元」這句的正確結果應為 8萬元，與回覆中寫的 6萬元 不一致。"
+      }
+     ],
+     "match_key": [
+      "calc",
+      "48/6",
+      "萬元"
+     ]
+    }
+   ]
+  },
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "option_1",
+     "claim": "方案 option_1 的計算「計算每個部門可分到的補助金額」：48 / 6",
+     "verdict": "PASS",
+     "reason_code": null,
+     "evidence": [
+      {
+       "tool": "binding.verify_calculation",
+       "status": "INPUTS_BOUND_AND_ARITHMETIC_CHECKED",
+       "inputs": [
+        {
+         "var": "48",
+         "qid": "Q1",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "48萬元",
+         "used_value": 480000.0,
+         "how_resolved": "value",
+         "grounded": true
+        },
+        {
+         "var": "6",
+         "qid": "Q2",
+         "unit_inferred": false,
+         "source": "user_turn_1",
+         "stated": "6個",
+         "used_value": 6.0,
+         "how_resolved": "value",
+         "grounded": true
+        }
+       ],
+       "issues": [],
+       "value": 8.0,
+       "grounding_bypassed_by_literal_var_names": true
+      },
+      {
+       "recomputed_value": "8.0",
+       "recomputed_unit": "萬元",
+       "claimed_value": "8",
+       "claimed_unit": "萬元",
+       "recomputed_canonical_value": "80000.0",
+       "claimed_canonical_value": "80000",
+       "dimension": "money",
+       "arithmetic_consistent": true,
+       "inputs_grounded": true,
+       "draft_support": true
+      }
+     ],
+     "match_key": [
+      "calc",
+      "48/6",
+      "萬元"
+     ]
+    },
+    {
+     "verifier": "V5",
+     "option_id": "option_1",
+     "claim": "方案自述假設「各部門平均分配」疑似涉及放寬約束「各部門平均分配」",
+     "verdict": "UNKNOWN",
+     "reason_code": "OUT_OF_SCOPE",
+     "evidence": [
+      {
+       "assumption": "各部門平均分配",
+       "hard_constraint": "各部門平均分配",
+       "hard_constraint_status": "has_source"
+      }
+     ],
+     "match_key": null
+    }
+   ]
+  }
+ ]
+}

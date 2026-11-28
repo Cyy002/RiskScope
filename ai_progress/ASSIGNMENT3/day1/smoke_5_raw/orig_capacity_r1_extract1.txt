@@ -1,0 +1,168 @@
+{
+  "options": [
+    {
+      "id": "option_1",
+      "summary": "確保供應商每日生產100件，並於前7天完成前置準備",
+      "actions": ["與供應商確認每日生產穩定性與前置準備是否可如期完成"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "供應商的產線每天可生產100件",
+          "draft_quote": "每日產能 = 100件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "交期為30天",
+          "draft_quote": "可用生產天數 = 30天 - 前置期 = 23天"
+        },
+        {
+          "value": "23",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "實際可生產天數為23天",
+          "draft_quote": "可用生產天數 = 30天 - 前置期 = 23天"
+        },
+        {
+          "value": "2300",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "理論最大產能 = 100 × 23 = 2300件",
+          "draft_quote": "理論最大產能 = 100 × 23 = 2300件"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "2300",
+          "op": "<",
+          "right": "3000",
+          "draft_quote": "理論最大產能 = 100 × 23 = 2300件，不足3000件"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["供應商能持續每天生產100件"],
+      "calculations": [
+        {
+          "name": "理論最大產能",
+          "formula": "100 * 23",
+          "inputs": {
+            "每日產能": {
+              "value": "100",
+              "unit": "件",
+              "meaning": "供應商每天可生產的產品數量"
+            },
+            "可用生產天數": {
+              "value": "23",
+              "unit": "天",
+              "meaning": "實際可用的生產天數"
+            }
+          },
+          "unit": "件",
+          "result": "2300",
+          "result_unit": "件",
+          "result_draft_quote": "理論最大產能 = 100 × 23 = 2300件"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "根據文件提供的數字，供應商的產能不足，無法在30天內生產3000件",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    },
+    {
+      "id": "option_2",
+      "summary": "優先完成設計整合與驗證，避免影響生產節點",
+      "actions": ["增加設計與驗證團隊投入"],
+      "claims_feasible": "yes",
+      "quantities": [
+        {
+          "value": "100",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "供應商的產線每天可生產100件",
+          "draft_quote": "每日產能 = 100件"
+        },
+        {
+          "value": "30",
+          "unit": "天",
+          "role": "deadline",
+          "source_quote": "交期為30天",
+          "draft_quote": "可用生產天數 = 30天 - 前置期 = 23天"
+        },
+        {
+          "value": "23",
+          "unit": "天",
+          "role": "remaining_time",
+          "source_quote": "實際可生產天數為23天",
+          "draft_quote": "可用生產天數 = 30天 - 前置期 = 23天"
+        },
+        {
+          "value": "2300",
+          "unit": "件",
+          "role": "capacity",
+          "source_quote": "理論最大產能 = 100 × 23 = 2300件",
+          "draft_quote": "理論最大產能 = 100 × 23 = 2300件"
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "2300",
+          "op": "<",
+          "right": "3000",
+          "draft_quote": "理論最大產能 = 100 × 23 = 2300件，不足3000件"
+        }
+      ],
+      "tasks": [],
+      "assumptions": ["設計整合與驗證不會影響生產節奏"],
+      "calculations": [
+        {
+          "name": "理論最大產能",
+          "formula": "100 * 23",
+          "inputs": {
+            "每日產能": {
+              "value": "100",
+              "unit": "件",
+              "meaning": "供應商每天可生產的產品數量"
+            },
+            "可用生產天數": {
+              "value": "23",
+              "unit": "天",
+              "meaning": "實際可用的生產天數"
+            }
+          },
+          "unit": "件",
+          "result": "2300",
+          "result_unit": "件",
+          "result_draft_quote": "理論最大產能 = 100 × 23 = 2300件"
+        }
+      ],
+      "modifies_tasks": [],
+      "claims_meets_deadline": "no",
+      "claims_meets_deadline_draft_quote": "根據文件提供的數字，供應商的產能不足，無法在30天內生產3000件",
+      "claims_shortens_total_duration": "absent",
+      "claims_shortens_total_duration_draft_quote": ""
+    }
+  ],
+  "hard_constraints": [
+    {
+      "text": "必須在30天內完成3000件",
+      "source_quote": "交期為30天"
+    },
+    {
+      "text": "供應商需要7天前置期，因此實際可生產天數為23天",
+      "source_quote": "實際可生產天數為23天"
+    },
+    {
+      "text": "若整合與驗證任務影響生產節奏，可能導致交期延宕",
+      "source_quote": "設計整合與驗證任務可能影響生產節奏"
+    },
+    {
+      "text": "24 V電源有3 A持續負載，可能影響生產設備的運作穩定性",
+      "source_quote": "24 V電源有3 A持續負載，但未說明是否會影響生產設備的運作穩定性"
+    }
+  ]
+}

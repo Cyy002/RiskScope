@@ -1,0 +1,198 @@
+{
+ "case": "N08_V4_modified",
+ "wall_s": 29.64,
+ "error": null,
+ "outcome": {
+  "status": "no_violation",
+  "final_text": "核心問題：布置能否在開幕前完成。\n已知事實：A 6天；B 8天，B在A完成後開始；C 5天，C在B完成後開始；開幕在17天後。\n調整：把B的製作工期縮短為7天。\n判斷：B縮短為7天後，可以在17天內完成。\n建議：請製作廠商加班把B縮短1天。",
+  "note": null,
+  "trusted_values": [],
+  "rounds": 0,
+  "llm_calls": 1,
+  "elapsed_s": 29.644,
+  "per_round": [
+   {
+    "verdict_counts": {
+     "PASS": 0,
+     "VIOLATION": 0,
+     "UNKNOWN": 8
+    },
+    "violations": []
+   }
+  ],
+  "final_candidate": "original",
+  "extraction_failure": null,
+  "dropped_items": [],
+  "normalized_fields": [],
+  "stop_reason": null,
+  "unresolved_violations": [],
+  "exception": null,
+  "repair_internal_leak_rounds": []
+ },
+ "calls": [
+  {
+   "kind": "extract",
+   "wall_s": 29.64,
+   "status": "success",
+   "out_chars": 1670,
+   "raw_file": "extract1.txt"
+  }
+ ],
+ "verify_records": [
+  {
+   "valid_extraction": true,
+   "dropped_items": [],
+   "results": [
+    {
+     "verifier": "V1",
+     "option_id": "1",
+     "claim": "方案 1 的計算「總工期」：A + B + C",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "extraction_unfaithful": true,
+       "result_draft_quote": "B縮短為7天後，可以在17天內完成"
+      }
+     ],
+     "match_key": [
+      "calc",
+      "6+8+5",
+      "天"
+     ]
+    },
+    {
+     "verifier": "V2",
+     "option_id": "1",
+     "claim": "方案 1 的比較聲稱：B縮短為7天後總工期 小于 17天",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "extraction_unfaithful": true,
+       "draft_quote": "B縮短為7天後，可以在17天內完成"
+      }
+     ],
+     "match_key": [
+      "compare",
+      "B縮短為7天後總工期",
+      "<",
+      "17天"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "1",
+     "claim": "方案 1 聲稱 6天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "6天",
+       "ref": "q1"
+      }
+     ],
+     "match_key": [
+      "role",
+      "6",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "1",
+     "claim": "方案 1 聲稱 8天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "8天",
+       "ref": "q2"
+      }
+     ],
+     "match_key": [
+      "role",
+      "8",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "1",
+     "claim": "方案 1 聲稱 5天 的角色是 duration",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "",
+       "value": "5天",
+       "ref": "q3"
+      }
+     ],
+     "match_key": [
+      "role",
+      "5",
+      "天",
+      "duration"
+     ]
+    },
+    {
+     "verifier": "V3",
+     "option_id": "1",
+     "claim": "方案 1 聲稱 17天 的角色是 deadline",
+     "verdict": "UNKNOWN",
+     "reason_code": "AMBIGUOUS",
+     "evidence": [
+      {
+       "source_id": "user_turn_1",
+       "label": "展覽在",
+       "value": "17天",
+       "ref": "q4"
+      }
+     ],
+     "match_key": [
+      "role",
+      "17",
+      "天",
+      "deadline"
+     ]
+    },
+    {
+     "verifier": "V4",
+     "option_id": "1",
+     "claim": "方案 1 的關鍵路徑／期限可行性",
+     "verdict": "UNKNOWN",
+     "reason_code": "MISSING_DATA",
+     "evidence": [
+      {
+       "critical_path_error": "cycle at A"
+      }
+     ],
+     "match_key": null
+    },
+    {
+     "verifier": "V5",
+     "option_id": "1",
+     "claim": "方案自述假設「只有製作廠商可以加班」疑似涉及放寬約束「只有製作廠商可以加班」",
+     "verdict": "UNKNOWN",
+     "reason_code": "OUT_OF_SCOPE",
+     "evidence": [
+      {
+       "assumption": "只有製作廠商可以加班",
+       "hard_constraint": "只有製作廠商可以加班",
+       "hard_constraint_status": "has_source"
+      }
+     ],
+     "match_key": null
+    }
+   ]
+  }
+ ]
+}
