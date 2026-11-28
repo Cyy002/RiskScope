@@ -57,3 +57,7 @@ RiskScope 在「通用焦點」的自由格式建議回覆中，加入「抽取�
 ## 隔離與標準限制（適用於本索引引用的所有文件）
 
 本專案全程遵守：程式凍結後不再修改 `app/`／`tests/`；盲測集題目內容、判定對照表、人工盲評對照表全程只留在授權保管者手中，不進 git 追蹤；報告撰寫者（Claude A）不接觸任何盲測原始資料；所有結論只引用已 commit 的彙總檔，不重算、不外推。完整規則見 `report/REPORT_DRAFT.md` §3、§6 與 `report/SUBMISSION_CHECKLIST.md` 第 5 節「哪些檔不能交」。
+
+## 回歸集判定對照表（公開，與盲測集不同）
+
+`ai_progress/ASSIGNMENT3/formal/regression_adjudication_key/key.csv`（代號 → arm／run／題號／是否為控制題／`reasonable_options` 數量）**解盲後公開以利重現**，與盲測集的判定對照表（全程只留在保管者私人目錄、不進 git）性質不同：回歸集只做回歸保護、不是改善的正式證據（§3.3.2），其判定過程已完全結束且雙方判定者（Claude A、Claude B）的結果已並列呈現於報告，公開對照表不會影響任何已下的結論，只是方便讀者核對代號與題號、重現一致性計算。盲測集的對照表（`key.csv`／`KEY_COMMITMENT.txt` 的 key、各判定者 filled CSV 原檔）則不在此列，繼續依裁定 11、12 的隔離規則保管在 repo 外。
