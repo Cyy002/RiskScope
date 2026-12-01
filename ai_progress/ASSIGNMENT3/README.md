@@ -1,5 +1,13 @@
 # 作業三總索引：工具回饋驅動的決策建議驗證與有限修正
 
+## 繳交入口（給評分者）
+
+1. **精簡實驗報告**（建議先看，依課程規範 §7.2–§7.4 撰寫，控制在 2–3 頁）：[`report/EXPERIMENT_REPORT.md`](report/EXPERIMENT_REPORT.md)
+2. **課程規範對照表**：[`COURSE_REQUIREMENTS_MAP.md`](COURSE_REQUIREMENTS_MAP.md)——§7.1–§7.5、評分配分、第十一節一般規範逐項對應到本 repo 的檔案／commit
+3. **完整版報告總稿**：[`report/REPORT_DRAFT.md`](report/REPORT_DRAFT.md)
+
+> 盲測集 14 題依預先登記留作期末 hold-out：題目內容不公開，repo 內只公開 SHA-256 雜湊清單（`a3/runner` 分支的 `BLIND_SET_MANIFEST.json`）與彙總統計，不含題目原文；詳見 `COURSE_REQUIREMENTS_MAP.md`「測試資料」一列。
+
 > 本檔是給評分者／讀者的入口，說明去哪裡找報告、附錄與資料，以及各分支的用途。本檔本身不重算、不新增任何實驗數字，所有數字以 `report/REPORT_DRAFT.md` 為準。
 
 ## 研究問題
