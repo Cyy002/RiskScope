@@ -4,6 +4,8 @@
 
 本專案不只提供概念文件；包含可操作的繁體中文 Web UI、REST API、SQLite 持久化、權限與來源版本管理、工程規格檢核、可追溯工程影響圖、人工核准與模擬執行、事件監測及自動測試。
 
+> **作業三（指定作業 3：Agent 功能強化與實驗）評分者請先看這裡**：`ai_progress/ASSIGNMENT3/README.md` 的「繳交入口」→ 精簡實驗報告 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` → 課程規範對照表 `ai_progress/ASSIGNMENT3/COURSE_REQUIREMENTS_MAP.md`。強化功能由環境變數 `RS_ADVICE_VERIFY=on` 開啟（預設關閉，關閉時行為與作業二相同）；主要假設 H1 未獲支持，詳見報告。
+
 > **作業二評分者請先看這裡**：`ai_progress/ASSIGNMENT2/ASSIGNMENT2_SUBMISSION_CHECKLIST.md`——
 > 區分「已完成且實測通過」「已完成但未跨平台驗證」「仍需使用者親自操作」「不影響繳交的已知限制」
 > 四類的正式交付清單。其餘補充文件：`DEMO_EVIDENCE.md`（真實執行的核心能力證據：對話/授權/工具
