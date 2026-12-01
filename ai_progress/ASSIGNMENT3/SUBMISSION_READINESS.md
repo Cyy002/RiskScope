@@ -6,16 +6,29 @@
 
 - **工作樹**：新建獨立 git worktree `../rs_wt_submission`（不影響 `a3/report-results` 原工作樹）。
 - **基底**：從 `a3/runner` 的 `12b21dd`（isolation audit 完成後的最新 commit）建立新分支 `a3/submission`。
-- **依序合併**：
+- **依序合併（包 29）**：
   1. `git merge a3/report-results`（`79ec62c`，包 28 的最終版文件）→ **`4258c1c`**，自動合併成功，**無衝突**。
   2. `git merge a3/review-b-report`（`60e5e2f`，Claude B 對報告的三輪事實稽核）→ **`d94342e`**，自動合併成功，**無衝突**。
-- **`a3/submission` 目前 HEAD：`d94342e83637b722a1cd6340555bfb1b6eecc18b`**。
-- 兩次合併皆為 `ort` 策略的乾淨自動合併，未發生任何衝突，因此未對任何內容做取捨或編輯——本包按指示只負責合併與驗證，不涉入內容判斷。
+- 包 29 結束時 `a3/submission` HEAD：`d94342e83637b722a1cd6340555bfb1b6eecc18b`。
+
+### 1.1 包 31 追加合併（精簡報告修正＋裁定 14 整合）
+
+在包 29 的基礎上，`a3/report-results` 又追加兩個 commit（包 30 新增 `EXPERIMENT_REPORT.md`／`COURSE_REQUIREMENTS_MAP.md`；包 31 第一步修正 M4 評分者誤標與裁定 14 引用方式，見 `report/EXPERIMENT_REPORT.md`、`COURSE_REQUIREMENTS_MAP.md` 的 commit 歷史），而 `a3/runner` 這段時間新增了 M4 第二位 AI 評分者（ChatGPT）結果（`07b693a`），Codex 在另開的 `a3/submission-r14` 分支上先把這些內容與裁定 14 記錄合併進 `a3/submission`（從包 29 當時的 `a3/submission` 分出）。本包依序：
+
+  3. `git merge --ff-only a3/submission-r14`（Codex 的裁定 14 記錄＋M4 兩位 AI 並列結果，HEAD `0b1979a`）→ **`0b1979a`**，**fast-forward，無衝突**（`a3/submission-r14` 的 merge-base 恰為包 29 結束時的 `a3/submission` HEAD，故可直接快轉）。
+  4. `git merge a3/report-results`（本次分支頭 `18311ac`，含包 30、31 步驟 1 的 `EXPERIMENT_REPORT.md`／`COURSE_REQUIREMENTS_MAP.md` 新增與修正）→ **`753dc91`**，**1 個檔案衝突**：`ai_progress/ASSIGNMENT3/README.md`（雙方都在檔案開頭區塊各自新增內容：本側的「繳交入口」導覽段落，與 Codex 側更新過的揭露句＋既有的「M4：兩位 AI 評分並列」小節）。**依使用者指示解決：兩者都保留**——「繳交入口」段落在前，Codex 更新過的揭露句（提及 `M4_RESULTS.md` `07b693a` 為 M4 數字來源）接續在後，檔案其餘部分（含 Codex 新增的「M4：兩位 AI 評分並列」小節、更新後的「重要 commit」表）原樣保留，未修改任何數字或結論。其他檔案（`COURSE_REQUIREMENTS_MAP.md`、`report/EXPERIMENT_REPORT.md`）為本側新增，無對應項可衝突，自動合併。
+
+- **`a3/submission` 目前（本檔更新時）HEAD：`753dc911323547a6b3173475701fa2f6c5eb07bb`**。
+- 本次唯一的合併衝突（README.md 開頭段落）已依指示保留雙方內容解決，**未對任何實驗數字或結論做取捨、刪改**；其餘所有合併（含包 29 的兩次、包 31 的 fast-forward）皆為零衝突的自動合併。
 
 ## 2. 一致性驗證
 
-- **`app/` 與凍結版 `2be6c15` 完全相同**：`git diff 2be6c159000f4b1b88042791d6797b4d43f3789d a3/submission -- app/` 輸出為空。
-- **`main` 是 `a3/submission` 的祖先**：`git merge-base --is-ancestor main a3/submission` 為真；`git merge-base main a3/submission` 回傳 `822b9f96ca0681ec95a2300adc7337f6061f657f`，與 `main` 本身的 hash 完全相同——代表 `main` 目前可以直接 fast-forward 到 `a3/submission`（若使用者決定這麼做）。
+- **`app/` 與凍結版 `2be6c15` 完全相同**：`git diff 2be6c159000f4b1b88042791d6797b4d43f3789d a3/submission -- app/` 輸出為空。**包 31 追加合併（§1.1）後重新核對一次，結果不變**——新合併的內容全部在 `ai_progress/ASSIGNMENT3/`，不涉及 `app/`。
+- **`main` 是 `a3/submission` 的祖先**：`git merge-base --is-ancestor main a3/submission` 為真；`git merge-base main a3/submission` 回傳 `822b9f96ca0681ec95a2300adc7337f6061f657f`，與 `main` 本身的 hash 完全相同——代表 `main` 目前可以直接 fast-forward 到 `a3/submission`（若使用者決定這麼做）。**包 31 追加合併後重新核對，結果不變。**
+
+### 2.1 M4 數字跨檔案一致性（包 31 要求）
+
+逐一核對 `report/EXPERIMENT_REPORT.md`、`report/REPORT_DRAFT.md`、`README.md`、`COURSE_REQUIREMENTS_MAP.md` 四個檔案中出現的 M4（具體性與可執行性）數字：**Codex Before/After 11/16→11/16（持平）、ChatGPT Before/After 11/16→12/16（+1）、兩位完全一致 15/16、線性加權 kappa 0.913**，在 `EXPERIMENT_REPORT.md`、`REPORT_DRAFT.md`（§4.3、§4.3.1 兩處、摘要、英文 Abstract）、`README.md`（「M4：兩位 AI 評分並列」節）出現處**全部一致**；`COURSE_REQUIREMENTS_MAP.md` 本身不複述具體數字（只做檔案／commit 對照，設計上就不重貼數字以避免雙重來源），沒有發現不一致之處。`EXPERIMENT_REPORT.md` 原先把 ChatGPT 的 12/16 誤標在盲測集表格的「After（Claude B 版）」欄位下（M4 從未由 Claude B 評分），已於包 31 第一步修正為獨立說明段落，明確標示評分者為 Codex／ChatGPT。
 
 ## 3. 公開前掃描（只讀，未刪除任何檔案）
 
@@ -53,7 +66,7 @@ Assignment 2 階段的審查文件（`ai_progress/ASSIGNMENT2/...`）記載：�
 
 ## 4. pytest（未跑任何模型）
 
-在本 worktree（`a3/submission`，`app/` 已確認與 `2be6c15` 位元組相同）執行：
+在本 worktree（`a3/submission`，`app/` 已確認與 `2be6c15` 位元組相同）執行（包 29 時）：
 
 ```sh
 AGENT_DB_PATH=/tmp/a3_submission_pkg29_db.sqlite3 \
@@ -61,11 +74,21 @@ AGENT_CREDENTIALS_PATH=/tmp/a3_submission_pkg29_cred.json \
 <repo>/.venv/bin/python -m pytest -q -k "not opportunistic" -p no:cacheprovider
 ```
 
-**結果：608 passed, 2 deselected, 0 failed（12 warnings）**，與既有 `APPENDIX_REPRODUCIBILITY.md`／`FREEZE_CHECKLIST.md` 記錄的數字一致。使用 repo 既有 `.venv`（worktree 本身不含 `.venv`，`.gitignore` 排除），資料庫與憑證路徑導向 `/tmp`，未影響任何正式 runtime 資料；全程未呼叫任何模型。
+**結果：608 passed, 2 deselected, 0 failed（12 warnings）**，與既有 `APPENDIX_REPRODUCIBILITY.md`／`FREEZE_CHECKLIST.md` 記錄的數字一致。
+
+**包 31 追加合併（§1.1）後，在 `app/` 確認未變的前提下重跑一次**（資料庫／憑證路徑換一組新的 `/tmp` 檔名，避免與舊檔混用）：
+
+```sh
+AGENT_DB_PATH=/tmp/a3_submission_pkg31_db.sqlite3 \
+AGENT_CREDENTIALS_PATH=/tmp/a3_submission_pkg31_cred.json \
+<repo>/.venv/bin/python -m pytest -q -k "not opportunistic" -p no:cacheprovider
+```
+
+**結果：608 passed, 2 deselected, 0 failed（12 warnings）**，數字不變。兩次都使用 repo 既有 `.venv`（worktree 本身不含 `.venv`，`.gitignore` 排除），資料庫與憑證路徑導向 `/tmp`，未影響任何正式 runtime 資料；全程未呼叫任何模型。
 
 ## 5. 其他統計（供參考）
 
-- 追蹤檔案數：3186。
+- 追蹤檔案數：3189（包 31 新增 `EXPERIMENT_REPORT.md`、`COURSE_REQUIREMENTS_MAP.md` 等 3 個檔案後的數字；包 29 當時為 3186）。
 - `.git`（主 repo，worktree 共用同一物件庫）大小：約 36MB。
 - 單檔最大者為既有截圖與報告預覽 HTML（約 1–1.6MB 等級），無異常大型二進位檔。
 
@@ -77,4 +100,4 @@ AGENT_CREDENTIALS_PATH=/tmp/a3_submission_pkg29_cred.json \
 
 ## 7. 標準確認
 
-未改 `app/`、未 push、未動 `main`、未讀 `~/Developer/claude-c`、未跑任何模型、未刪除任何檔案。合併過程零衝突，未對任何內容做取捨。
+未改 `app/`、未 push、未動 `main`、未讀 `~/Developer/claude-c`、未跑任何模型、未刪除任何檔案。包 29 的兩次合併與包 31 的 fast-forward 合併皆零衝突；包 31 的第二次合併（`a3/report-results` → `a3/submission`）有 1 個檔案（`README.md`）衝突，已依使用者明確指示「兩者都保留」解決，過程未對任何實驗數字、結論或既有內容做取捨、刪改——僅合併雙方各自新增的段落。
