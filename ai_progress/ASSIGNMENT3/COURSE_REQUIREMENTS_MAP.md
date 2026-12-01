@@ -41,7 +41,7 @@
 | 配分項目 | 對應內容 | 位置 |
 |---|---|---|
 | 技術改善實作（5%） | 工具回饋驗證管線實作（V1–V5 確定性驗證器、有限修正迴圈、系統驗證註記）；flag-off 零差異證明；三輪獨立程式碼審查（Codex r1、Claude B r2／r3）與回歸測試 | `app/advice_verify.py`、`app/chat.py`（`2be6c15`，凍結版）；`report/REPORT_DRAFT.md` §2；`tests/`（608 項 pytest，含審查對應的回歸測試） |
-| 實驗設計（4%） | 預先登記、追加裁定 1–13（已記錄於 `PREREG_AMENDMENT_1.md`）與裁定 14（M4 改為多位 AI 評分，Codex 正於 `a3/submission-r14` 另行記錄中）、Before／After 配對設計、兩個測試集角色區分、盲化判定者安排 | `a3/runner` 分支 `PREREGISTRATION.md`、`PREREG_AMENDMENT_1.md`；`report/REPORT_DRAFT.md` §3 |
+| 實驗設計（4%） | 預先登記、追加裁定 1–14（裁定 14：M4 改為多位 AI 評分，不需真人）、Before／After 配對設計、兩個測試集角色區分、盲化判定者安排 | `a3/runner` 分支 `PREREGISTRATION.md`、`PREREG_AMENDMENT_1.md`；`report/REPORT_DRAFT.md` §3 |
 | 結果分析（4%） | 完整結果表、兩位判定者並列不擇優、H1 結論與效度威脅討論 | `report/REPORT_DRAFT.md` §4–§6；`report/EXPERIMENT_REPORT.md` §5–§7 |
 | 技術文件（2%） | 方法說明、可重現性步驟、本對照表 | `report/REPORT_DRAFT.md` §2、附錄 C；`report/APPENDIX_REPRODUCIBILITY.md`；本檔 |
 
