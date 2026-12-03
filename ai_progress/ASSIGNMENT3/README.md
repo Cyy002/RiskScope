@@ -31,7 +31,7 @@ RiskScope 在「通用焦點」的自由格式建議回覆中，加入「抽取�
 python -m pytest -q tests/test_advice_verify*.py
 ```
 
-**(b) 在容器內開啟**：這個旗標只在建立容器時傳入，所以要先移除既有容器。資料保留在 volume 裡，不會因此消失。
+**(b) 在容器內開啟旗標**：這個旗標只在建立容器時傳入，所以要先移除既有容器。資料保留在 volume 裡，不會因此消失。
 
 macOS／Linux：
 ```sh
@@ -47,7 +47,15 @@ $env:RS_ADVICE_VERIFY="on"; .\deploy\riskscope.ps1 up
 
 不設定 `RS_ADVICE_VERIFY`，照原方式啟動（例如 `Start_RiskScope.command`），就是作業二的行為。
 
-**(c) 重現正式實驗**：見 [`report/APPENDIX_REPRODUCIBILITY.md`](report/APPENDIX_REPRODUCIBILITY.md)。
+> **注意：開啟旗標後，預設畫面不一定看得到效果。** 驗證管線只接在通用焦點的自由回答路徑（`app/chat.py` 的 generic free-form 分支），三個條件都成立才會觸發：使用本機模型（`use_local_llm`）、問題沒有命中既有的確定性工程檢查、沒有被 `suppress_synthesis` 抑制。預設 demo 專案的評估情境是 `motor_upgrade`，它有確定性工程檢查，回答走原本的工程計算路徑，所以回覆中不會出現 `advice_verify`。正式實驗是由 `run_a3.py` 以 `focus='custom'` 搭配案例文件建立隔離專案來執行。
+>
+> 要確實看到作業三的改進，最可靠的方式是上面的 (a) 離線測試，或 (c) 只重跑單一公開案例（需要本機 Ollama 與 `qwen3:8b`，結果寫到 `--out` 指定的目錄）：
+> ```sh
+> OLLAMA_URL=http://127.0.0.1:11434 OLLAMA_MODEL=qwen3:8b .venv/bin/python ai_progress/ASSIGNMENT3/tools/run_a3.py \
+>   --arm after --ref 2be6c15 --flag on --ids BB01 --runs 1 --out /tmp/a3_single --llm
+> ```
+
+**(c) 重現正式實驗**：完整步驟見 [`report/APPENDIX_REPRODUCIBILITY.md`](report/APPENDIX_REPRODUCIBILITY.md) §C.3；只想看單一案例，用上面的單案指令即可。
 
 ## 報告與附錄位置（本分支 `a3/report-results`）
 
