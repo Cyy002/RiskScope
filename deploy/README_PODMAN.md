@@ -23,7 +23,7 @@ walkthrough steps 1-10 (approval flow, engineer/outsider permissions) PASS.
 The app only accepts `localhost`, `127.0.0.1`, `::1`, `host.containers.internal` as model host (by design, no cloud).
 - macOS: nothing extra (`ollama serve`; `ollama pull qwen3:8b`).
 - Windows (Podman Desktop/WSL2) & Linux: set `OLLAMA_HOST=0.0.0.0` for Ollama so the container can reach it via `host.containers.internal`. On Windows, `host-gateway` resolves to the podman machine itself (169.254.1.2 under pasta), so `riskscope.ps1 up` maps `host.containers.internal` to the machine's default gateway (= the Windows host) instead, and the launcher recreates the container if that address changed after a reboot; on Linux you may instead use `RS_HOST_NETWORK=1 OLLAMA_URL=http://127.0.0.1:11434`.
-- Variables: `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_REPLY_TIMEOUT_SECONDS` (default 120).
+- Variables: `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_REPLY_TIMEOUT_SECONDS` (default 120), `RS_ADVICE_VERIFY` (Assignment 3 advice verification; `on`/`1`/`true`/`yes` enables it, empty or unset = off = Assignment 2 behaviour; passed into the container by `riskscope.sh up` / `riskscope.ps1 up` only when the container is created, so remove an existing container first).
 
 ## 1. Linux / macOS
 ```

@@ -41,7 +41,7 @@ case "${1:-}" in
      podman container exists "$NAME" && podman rm -f "$NAME" >/dev/null
      podman run -d --name "$NAME" --label "$LABEL" --restart=unless-stopped -p 127.0.0.1:$PORT:8000 \
        --add-host=host.containers.internal:host-gateway -v "$VOL:/app/runtime" \
-       -e OLLAMA_URL="$OLLAMA_URL" -e OLLAMA_MODEL="$OLLAMA_MODEL" -e OLLAMA_REPLY_TIMEOUT_SECONDS="$TIMEOUT" "$IMAGE" >/dev/null
+       -e OLLAMA_URL="$OLLAMA_URL" -e OLLAMA_MODEL="$OLLAMA_MODEL" -e OLLAMA_REPLY_TIMEOUT_SECONDS="$TIMEOUT" -e RS_ADVICE_VERIFY="${RS_ADVICE_VERIFY:-}" "$IMAGE" >/dev/null
      for i in $(seq 1 30); do
        [ "$(podman container inspect "$NAME" --format '{{.State.Running}}')" = true ] && curl -fs "http://127.0.0.1:$PORT/health" && echo && exit 0; sleep 2; done
      echo "health check failed"; podman logs "$NAME"; exit 1 ;;

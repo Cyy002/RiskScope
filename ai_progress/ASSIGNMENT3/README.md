@@ -22,6 +22,33 @@ RiskScope 在「通用焦點」的自由格式建議回覆中，加入「抽取�
 
 依裁定 13、14，**Codex 與 ChatGPT 兩位 AI 評分者並列，不指定主分析**：Codex 11/16→11/16、ChatGPT 11/16→12/16；兩位逐組規則皆未達成（A3B11 2→0）。完全一致 15/16、線性加權 kappa 0.913。數字唯一來源為 `formal/blind/M4_RESULTS.md`（`a3/runner` `07b693a`）。ChatGPT 由使用者以 ChatGPT 輔助完成並提交，是**在看到盲測結果之後事後新增、非預先登記、非人工**。**整份實驗仍沒有任何人工評估**，AI 評分一致不代表評分正確。
 
+## 如何親自看到作業三的改進
+
+強化功能由環境變數 `RS_ADVICE_VERIFY` 控制。**預設關閉**，關閉時的行為與作業二相同；設為 `on`（或 `1`／`true`／`yes`）時開啟。
+
+**(a) 離線測試**：不需要模型，也不需要容器。在 repo 根目錄執行：
+```sh
+python -m pytest -q tests/test_advice_verify*.py
+```
+
+**(b) 在容器內開啟**：這個旗標只在建立容器時傳入，所以要先移除既有容器。資料保留在 volume 裡，不會因此消失。
+
+macOS／Linux：
+```sh
+podman rm -f riskscope-portable
+RS_ADVICE_VERIFY=on deploy/riskscope.sh up
+```
+
+Windows（PowerShell）：
+```powershell
+podman rm -f riskscope-portable
+$env:RS_ADVICE_VERIFY="on"; .\deploy\riskscope.ps1 up
+```
+
+不設定 `RS_ADVICE_VERIFY`，照原方式啟動（例如 `Start_RiskScope.command`），就是作業二的行為。
+
+**(c) 重現正式實驗**：見 [`report/APPENDIX_REPRODUCIBILITY.md`](report/APPENDIX_REPRODUCIBILITY.md)。
+
 ## 報告與附錄位置（本分支 `a3/report-results`）
 
 | 文件 | 內容 |
