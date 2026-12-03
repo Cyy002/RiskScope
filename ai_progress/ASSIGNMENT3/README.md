@@ -47,7 +47,7 @@ $env:RS_ADVICE_VERIFY="on"; .\deploy\riskscope.ps1 up
 
 不設定 `RS_ADVICE_VERIFY`，照原方式啟動（例如 `Start_RiskScope.command`），就是作業二的行為。
 
-> **注意：開啟旗標後，預設畫面不一定看得到效果。** 驗證管線只接在通用焦點的自由回答路徑（`app/chat.py` 的 generic free-form 分支），三個條件都成立才會觸發：使用本機模型（`use_local_llm`）、問題沒有命中既有的確定性工程檢查、沒有被 `suppress_synthesis` 抑制。預設 demo 專案的評估情境是 `motor_upgrade`，它有確定性工程檢查，回答走原本的工程計算路徑，所以回覆中不會出現 `advice_verify`。正式實驗是由 `run_a3.py` 以 `focus='custom'` 搭配案例文件建立隔離專案來執行。
+> **注意：開啟旗標後，預設畫面不一定看得到效果。** 驗證管線只接在通用焦點的自由回答路徑（`app/chat.py` 的 generic free-form 分支），三個條件都成立才會觸發：使用本機模型（`use_local_llm`）、問題沒有命中既有的確定性工程檢查、沒有被 `suppress_synthesis` 抑制。預設 demo 專案的評估情境是 `motor_upgrade`，它有確定性工程檢查，回答走原本的工程計算路徑，所以回覆中不會出現 `advice_verify`。正式實驗是由 `run_a3.py` 呼叫 `ai_progress/RISK_INTELLIGENCE_EVALUATION/tools/run_cases.py`，以 `focus='custom'` 搭配案例文件建立隔離專案來執行。
 >
 > 要確實看到作業三的改進，最可靠的方式是上面的 (a) 離線測試，或 (c) 只重跑單一公開案例（需要本機 Ollama 與 `qwen3:8b`，結果寫到 `--out` 指定的目錄）：
 > ```sh
