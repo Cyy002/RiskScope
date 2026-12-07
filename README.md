@@ -4,6 +4,14 @@
 
 本專案不只提供概念文件；包含可操作的繁體中文 Web UI、REST API、SQLite 持久化、權限與來源版本管理、工程規格檢核、可追溯工程影響圖、人工核准與模擬執行、事件監測及自動測試。
 
+> **期末專題評分者請先看這裡**：專案規劃文件 `documents/PROJECT_PLAN_FINAL.md` →
+> 技術報告 `documents/TECHNICAL_REPORT.md` → 自我評估報告 `documents/SELF_EVALUATION.md`
+> → 測試案例 `documents/TEST_CASES.md`（12 個回歸集＋8 個系統功能案例，
+> Pass 17／Fail 3）。四份文件的導讀與逐項對照課程規範 8.6 評分項，見
+> `documents/README.md`。主要發現：作業三的主要假設 H1 未獲支持、M8 延遲 p90
+> 超過預先裁定門檻、FR-09/10/12 部分或未做——這些弱點已誠實列於自我評估報告，
+> 未在規劃或技術報告中淡化。
+
 > **作業三（指定作業 3：Agent 功能強化與實驗）評分者請先看這裡**：`ai_progress/ASSIGNMENT3/README.md` 的「繳交入口」→ 精簡實驗報告 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` → 課程規範對照表 `ai_progress/ASSIGNMENT3/COURSE_REQUIREMENTS_MAP.md`。強化功能由環境變數 `RS_ADVICE_VERIFY=on` 開啟（預設關閉，關閉時行為與作業二相同）；主要假設 H1 未獲支持，詳見報告。
 
 > **作業二評分者請先看這裡**：`ai_progress/ASSIGNMENT2/ASSIGNMENT2_SUBMISSION_CHECKLIST.md`——
