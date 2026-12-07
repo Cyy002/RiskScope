@@ -1,0 +1,74 @@
+# RiskScope 安裝與執行說明（草稿；期末規範 8.3）
+
+> 草稿，由 Claude C 整理。內容依 `README.md`、`deploy/README_PODMAN.md`，以及 2026-12-03 老師視角模擬的步驟順序（顧問回報全部 PASS；**該次模擬的原始紀錄目前不在 repo 內**）。版本基準為 `e89ffd9`。
+
+## 1. 系統需求
+- 作業系統：macOS（Apple Silicon 已實機驗證）、Windows 11（Podman Desktop＋WSL2，已實機驗證）、Linux（GitHub Actions 只驗證到容器與確定性部分）。
+- 記憶體建議 16 GB 以上；可用磁碟約 15 GB（模型約 5 GB，另有 Podman 虛擬機與映像）；首次執行需要網路。
+- Podman 4.4 以上；本機 Ollama，模型 `qwen3:8b`。沒有安裝也可以，一鍵啟動檔會詢問並代為安裝。
+
+## 2. 取得程式
+```bash
+git clone https://github.com/Cyy002/RiskScope.git
+cd RiskScope
+```
+沒有 Git 時，可以在 GitHub 按 Code → Download ZIP，解壓縮後使用。
+
+## 3. 一鍵啟動（建議路徑；12/03 老師視角模擬走的就是這條路）
+1. macOS：雙擊 `Start_RiskScope.command`（Linux：`bash Start_RiskScope.command`）；Windows：雙擊 `Start_RiskScope.bat`。
+2. 啟動檔會依序執行：
+   - [0/5] 檢查記憶體與磁碟；
+   - [1/5] 檢查 Podman，需要時初始化並啟動預設虛擬機（最多等 60 秒）；
+   - [2/5] 檢查 Ollama 與 `qwen3:8b`，並預先載入模型；
+   - [3/5] 第一次執行時建置並啟動容器；
+   - [4/5] 健康檢查；
+   - [5/5] 顯示三種角色的登入 Token，並開啟瀏覽器 `http://127.0.0.1:8100`（以 manager 身分自動登入）。
+3. **預期輸出**：每一步都顯示 ✓；終端機最後顯示操作教學。
+
+## 4. 煙霧測試（真實模型）
+- 在「對話式 Agent」輸入：`電源24V，名目額定10A，實際可用8A，馬達11A，輔助3A，電流夠嗎？`
+- **預期**：
+  - 總電流 14A、總功率 336W；
+  - 超出名目額定 40%、超出實際可用 75%；
+  - 方案 A 為 blocked；
+  - 回覆標示「本機 LLM 轉述」。
+- 也可以用指令：`deploy/riskscope.sh smoke`。若實際沒有用到 LLM，這個指令會以非零代碼結束。
+
+## 5. 重啟後資料保留
+- 執行 `deploy/riskscope.sh restart-test`：先建立一筆分析，重啟容器後比對資料與憑證，再重跑 smoke。
+- 手動方式：`podman restart riskscope-portable`，重新整理瀏覽器，原有對話與 Token 都還在（資料存在 volume `riskscope_portable_data`）。
+
+## 6. 手動建置與執行（不用一鍵啟動檔時）
+```bash
+deploy/riskscope.sh build
+deploy/riskscope.sh up        # http://127.0.0.1:8100
+deploy/riskscope.sh creds     # 顯示登入 Token
+deploy/riskscope.sh down      # 停止並移除容器（保留資料）
+```
+Windows 用 `.\deploy\riskscope.ps1 build|up|creds|down`。
+
+## 7. 環境變數
+
+| 名稱 | 預設 | 用途 |
+|---|---|---|
+| `OLLAMA_URL` | `http://host.containers.internal:11434`（容器內） | 本機模型位址，只接受本機位址 |
+| `OLLAMA_MODEL` | `qwen3:8b` | 模型名稱 |
+| `OLLAMA_REPLY_TIMEOUT_SECONDS` | 120 | 模型回覆逾時秒數 |
+| `RS_ADVICE_VERIFY` | 未設定（關閉） | 作業三的建議驗證；設為 `on` 時開啟。只在建立容器時傳入，所以要先 `podman rm -f riskscope-portable` |
+| `RS_PORT`／`RS_NAME`／`RS_VOLUME`／`RS_IMAGE` | 8100／riskscope-portable／riskscope_portable_data／localhost/riskscope-portable:1.0 | 部署腳本的埠號、容器名稱、volume 與映像標籤 |
+| `OLLAMA_HOST` | — | Ollama 端的設定。Windows 與 Linux 要設成 `0.0.0.0`，容器才連得到 |
+| `AGENT_DB_PATH`／`AGENT_CREDENTIALS_PATH` | `runtime/` 底下 | 本機執行或測試用的資料庫與憑證路徑；跑測試時建議指到 `/tmp` |
+
+## 8. 自動測試（不需要模型）
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+AGENT_DB_PATH=/tmp/rs_test.sqlite3 AGENT_CREDENTIALS_PATH=/tmp/rs_test.json \
+  python -m pytest -q -k "not opportunistic"
+```
+**預期**：`e89ffd9` 為 608 passed、2 deselected（2026-12-06 在凍結版 `2be6c15` 的副本上實測，結果相同）。
+
+## 9. 除錯
+- 常見問題見 `deploy/README_PODMAN.md` §4：podman machine 啟動失敗、smoke 逾時、/health 失敗、REFUSED 訊息、Podman Desktop 顯示 No Container Engine。
+- 容器 log：`podman logs riskscope-portable`。
+- 回覆顯示「固定模板」：表示容器連不到 Ollama。請確認 Ollama 已啟動、模型已下載；Windows 與 Linux 還要確認 `OLLAMA_HOST=0.0.0.0`。
