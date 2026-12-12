@@ -47,7 +47,22 @@ deploy/riskscope.sh down      # 停止並移除容器（保留資料）
 ```
 Windows 用 `.\deploy\riskscope.ps1 build|up|creds|down`。
 
-## 7. 環境變數
+## 7. 主要相依套件
+
+以 `requirements.txt`／`requirements-dev.txt`／`requirements-langgraph.txt`
+（本分支版本）為準，本表只列版本與用途，不重複套件清單本身——實際安裝仍以
+`pip install -r requirements-dev.txt` 等指令為準，本節未更動任何 requirements 檔。
+
+| 套件 | 版本 | 所屬檔案 | 用途 |
+|---|---|---|---|
+| `fastapi` | 0.128.2 | `requirements.txt` | REST API 框架，`app/api.py` 的路由與應用物件 |
+| `uvicorn` | 0.48.0 | `requirements.txt` | ASGI 伺服器，實際執行 FastAPI 應用（容器 `CMD` 與本機 `uvicorn app.api:app` 皆用它） |
+| `pydantic` | 2.13.5 | `requirements.txt` | 請求／回應的資料驗證與型別檢查 |
+| `httpx` | 0.28.1 | `requirements.txt` | HTTP client；`app/llm_client.py:call_ollama()` 用它呼叫本機 Ollama `/api/generate` |
+| `pytest` | 9.0.2 | `requirements-dev.txt`（另含 `-r requirements.txt`） | 測試框架；執行 `tests/` 下全部測試，僅開發／測試環境需要 |
+| `langgraph` | 1.0.0 | `requirements-langgraph.txt`（可選） | 多節點工作流程引擎；`app/analyzer.py` 會嘗試匯入，找不到就自動改用內建的 `sequential_fallback`，不裝也能正常運作 |
+
+## 8. 環境變數
 
 | 名稱 | 預設 | 用途 |
 |---|---|---|
@@ -59,7 +74,7 @@ Windows 用 `.\deploy\riskscope.ps1 build|up|creds|down`。
 | `OLLAMA_HOST` | — | Ollama 端的設定。Windows 與 Linux 要設成 `0.0.0.0`，容器才連得到 |
 | `AGENT_DB_PATH`／`AGENT_CREDENTIALS_PATH` | `runtime/` 底下 | 本機執行或測試用的資料庫與憑證路徑；跑測試時建議指到 `/tmp` |
 
-## 8. 自動測試（不需要模型）
+## 9. 自動測試（不需要模型）
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
@@ -68,7 +83,7 @@ AGENT_DB_PATH=/tmp/rs_test.sqlite3 AGENT_CREDENTIALS_PATH=/tmp/rs_test.json \
 ```
 **預期**：`e89ffd9` 為 608 passed、2 deselected（2026-12-06 在凍結版 `2be6c15` 的副本上實測，結果相同）。
 
-## 9. 除錯
+## 10. 除錯
 - 常見問題見 `deploy/README_PODMAN.md` §4：podman machine 啟動失敗、smoke 逾時、/health 失敗、REFUSED 訊息、Podman Desktop 顯示 No Container Engine。
 - 容器 log：`podman logs riskscope-portable`。
 - 回覆顯示「固定模板」：表示容器連不到 Ollama。請確認 Ollama 已啟動、模型已下載；Windows 與 Linux 還要確認 `OLLAMA_HOST=0.0.0.0`。
