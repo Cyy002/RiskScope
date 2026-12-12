@@ -233,7 +233,7 @@ flowchart TD
 
 依 `PREREG_AMENDMENT_1.md` 裁定 15（`a3/runner` `421ef1a`，執行前登記），把第 11.2 節第 2 項「是否投入已排序的改進方向」付諸正式驗證：比較作業三 After（`2be6c15`）與期末 `final/improvements` 分支（`95a2dea`，含 Codex 的 V1–V4 驗證器修正），回歸集 12 題×2 輪＋盲測集 14 題×3 輪，兩位獨立盲化 AI 判定者（Codex、antigravity／Gemini）並列判定。
 
-**結果已解盲**（`a3/runner` `329c04a`，`ai_progress/ASSIGNMENT3/formal_final/FINAL_RULING15_RESULTS.md`，已帶入本分支；完整數字表與逐項揭露見 `documents/SELF_EVALUATION.md` 第 3 節，本節不重複貼）：**主要假設（新臂重大錯誤 M1 少於舊臂）未獲支持**——盲測集兩位判定者的新臂 M1 都沒有減少，回歸集兩位判定者方向相反；新臂另有三項代價：回歸集唯一控制題（BB16）兩輪皆被判過度拒絕、盲測集 M2 保留數下降超過預先登記的 10% 門檻、M8 延遲 p90 比作業三 After 更高。
+**結果已解盲**（`a3/runner` `329c04a`，`ai_progress/ASSIGNMENT3/formal_final/FINAL_RULING15_RESULTS.md`，已帶入本分支；完整數字表與逐項揭露見 `documents/SELF_EVALUATION.md` 第 3 節，本節不重複貼）：**主要假設（新臂重大錯誤 M1 少於舊臂）未獲支持**——盲測集兩位判定者的新臂 M1 都沒有減少，回歸集兩位判定者方向相反；新臂另有四項代價：回歸集唯一控制題（BB16）兩輪皆被判過度拒絕、盲測集 M2 保留數下降超過預先登記的 10% 門檻、M8 延遲 p90 比作業三 After 更高、盲測集另出現舊臂沒有的 `extraction_invalid`（3 列）與 `budget_exceeded`（2 列）管線狀態。
 
 **系統版本決定**：`app/`（即本文件與 `final/submission` 現有的 `e89ffd9`／作業三 After 版本，凍結於 `2be6c15`）**維持不變，作為期末正式繳交版本**。`final/improvements` 上的改進（含已於 `b8eb322` 撤回的 F-A9 context 重用嘗試，見 `documents/TECHNICAL_REPORT.md` §13）正式列為**「已驗證、未採用」的負面結果實驗**——有投入、有正式驗證、驗證結論是不該採用，這本身是誠實的工程結論，不是「沒做」或「做壞了」。
 
