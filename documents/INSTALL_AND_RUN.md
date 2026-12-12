@@ -18,7 +18,8 @@ cd RiskScope
 1. macOS：雙擊 `Start_RiskScope.command`（Linux：`bash Start_RiskScope.command`）；Windows：雙擊 `Start_RiskScope.bat`。
 2. 啟動檔會依序執行：
    - [0/5] 檢查記憶體與磁碟；
-   - [1/5] 檢查 Podman，需要時初始化並啟動預設虛擬機（最多等 60 秒）；
+   - [1/5] 檢查 Podman，需要時初始化並啟動預設虛擬機（**首次**初始化虛擬機本身約需
+     1–3 分鐘；啟動後的健康檢查迴圈最多再等 60 秒）；
    - [2/5] 檢查 Ollama 與 `qwen3:8b`，並預先載入模型；
    - [3/5] 第一次執行時建置並啟動容器；
    - [4/5] 健康檢查；
@@ -26,6 +27,7 @@ cd RiskScope
 3. **預期輸出**：每一步都顯示 ✓；終端機最後顯示操作教學。
 
 ## 4. 煙霧測試（真實模型）
+- 這是手動輸入的情境，與根目錄 `README.md` §3 第 1 點用的預設種子資料（8A＋3A→11A／264W）是不同輸入，算出的數字自然不同，兩者都對。
 - 在「對話式 Agent」輸入：`電源24V，名目額定10A，實際可用8A，馬達11A，輔助3A，電流夠嗎？`
 - **預期**：
   - 總電流 14A、總功率 336W；
@@ -68,7 +70,7 @@ Windows 用 `.\deploy\riskscope.ps1 build|up|creds|down`。
 |---|---|---|
 | `OLLAMA_URL` | `http://host.containers.internal:11434`（容器內） | 本機模型位址，只接受本機位址 |
 | `OLLAMA_MODEL` | `qwen3:8b` | 模型名稱 |
-| `OLLAMA_REPLY_TIMEOUT_SECONDS` | 未設（`qwen3:8b` 結構化呼叫預設 45s；自由格式回覆另有獨立預設 180s，見 `app/config.py`） | 模型回覆逾時秒數；一設定即覆蓋兩者 |
+| `OLLAMA_REPLY_TIMEOUT_SECONDS` | **容器部署**（`deploy/riskscope.sh up`／`.ps1`）：一律帶入 **120s**（`TIMEOUT=${OLLAMA_REPLY_TIMEOUT_SECONDS:-120}`，兩種呼叫都變 120s）。**本機 Python 路徑**：未設時才是結構化呼叫 45s／自由格式回覆 180s（見 `app/config.py`） | 模型回覆逾時秒數；一設定即覆蓋兩者 |
 | `RS_ADVICE_VERIFY` | 未設定（關閉） | 作業三的建議驗證；設為 `on` 時開啟。只在建立容器時傳入，所以要先 `podman rm -f riskscope-portable` |
 | `RS_PORT`／`RS_NAME`／`RS_VOLUME`／`RS_IMAGE` | 8100／riskscope-portable／riskscope_portable_data／localhost/riskscope-portable:1.0 | 部署腳本的埠號、容器名稱、volume 與映像標籤 |
 | `OLLAMA_HOST` | — | Ollama 端的設定。Windows 與 Linux 要設成 `0.0.0.0`，容器才連得到 |
@@ -81,7 +83,7 @@ python -m pip install -r requirements-dev.txt
 AGENT_DB_PATH=/tmp/rs_test.sqlite3 AGENT_CREDENTIALS_PATH=/tmp/rs_test.json \
   python -m pytest -q -k "not opportunistic"
 ```
-**預期**：`e89ffd9` 為 608 passed、2 deselected（2026-12-06 在凍結版 `2be6c15` 的副本上實測，結果相同）。
+**預期**：608 passed、2 deselected（`app/` 凍結於 `2be6c15`，本分支未改 `app/`，故不論目前分支 HEAD 走到哪個 commit，結果應維持相同；最後一次在 `e89ffd9` 與 `2be6c15` 副本上實測皆為此結果，2026-12-06）。
 
 ## 10. 除錯
 - 常見問題見 `deploy/README_PODMAN.md` §4：podman machine 啟動失敗、smoke 逾時、/health 失敗、REFUSED 訊息、Podman Desktop 顯示 No Container Engine。

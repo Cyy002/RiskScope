@@ -53,7 +53,8 @@ WSL2，安裝 WSL2 後需重新開機再執行一次）。沒有 Git 也可以�
 它會依序：檢查 Podman（必要時初始化並啟動 Podman 虛擬機）→ 檢查本機 Ollama 與 `qwen3:8b`
 → 第一次執行時建置並啟動容器（之後直接沿用）→ 健康檢查 → 顯示三種角色的登入 Token
 → 開啟瀏覽器並以 manager 身分自動登入 `http://127.0.0.1:8100`
-（Token 只放在網址 `#` 之後，不會送到伺服器，載入後立即從網址列移除）。
+（Token 只放在網址 `#` 之後，不會送到伺服器，載入後立即從網址列移除；若 8100
+已被其他程式占用，啟動檔會自動改用 8101–8120 其中一個空的埠號並相應調整網址）。
 啟動完成後，終端機視窗會顯示逐步操作教學（固定測資、核准流程、權限驗證與自由測試）。
 
 以下為一鍵啟動背後實際執行的步驟與手動操作方式。
@@ -74,6 +75,8 @@ deploy/riskscope.sh build
 deploy/riskscope.sh up      # http://127.0.0.1:8100
 deploy/demo_run.sh          # 一鍵展示全部六項課程要求能力
 ```
+（`deploy/demo_run.sh` 曾有一個封裝錯誤，已於 commit `b5f30a8` 修正；詳見
+`deploy/README_PODMAN.md` 第 1 節與 `ai_progress/ASSIGNMENT2/DEMO_EVIDENCE.md` 的實測紀錄。）
 
 > Historical (0.1-era) commands using `riskscope`/`riskscope_runtime`/port 8000/`--rm` were removed from this README because they collide with the live production deployment.
 
@@ -100,7 +103,7 @@ Agent 對話邏輯（`app/chat.py`）、文件檢索（`app/retrieval.py`）、�
 需要 Python **3.12 或 3.13**（建議 3.12）。在終端機執行：
 
 ```bash
-cd CrossDomainRiskAgent
+cd RiskScope
 python3 -m venv .venv
 source .venv/bin/activate  # Windows PowerShell 改用 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
@@ -148,7 +151,7 @@ python -m uvicorn app.api:app --host 127.0.0.1 --port 8000
 
 以 `manager` Token 登入 Web 後：
 
-1. **決策推演**：保留預設範例，按「開始分析」。應取得 8 + 3 = **11 A**、24 × 11 = **264 W**，超出 PS-01 額定 10 A / 240 W。方案 A（只換馬達）標為 `blocked`；B、C 仍須驗證。絕不能聲稱設備必然跳脫或精確延誤天數。
+1. **決策推演**：保留預設範例（種子資料 M-02 8A＋輔助負載 3A），按「開始分析」。應取得 8 + 3 = **11 A**、24 × 11 = **264 W**，超出 PS-01 額定 10 A / 240 W。方案 A（只換馬達）標為 `blocked`；B、C 仍須驗證。絕不能聲稱設備必然跳脫或精確延誤天數。（這是預設種子資料的情境；`INSTALL_AND_RUN.md` §4 的煙霧測試用的是手動輸入馬達 11A，算出的是不同的 14A／336W，兩者都對、只是輸入不同，不要混著對照。）
 2. **影響追蹤**：選 `M-02`，應看到 `DRIVER-01 → FIRMWARE-01 → TEST-01` 和 `MECH-01 → THERMAL-01 → TEST-01` 等來源已登錄的路徑，並標示來源 ID 與版本。
 3. **人工審核**：分析下方申請將 `TEST-01` 標記 `blocked`；切到「人工審核」執行核准，然後再按「執行模擬變更」，專案首頁才會變成 `blocked`。注意這只更動 `simulated_tasks`。
 4. **事件監測**：模擬供應商交期由 7 天變成 18 天；系統應建立一次內部提醒並完成新的 `event` 分析。相同來源/事件 ID 重複送出要去重。
@@ -158,9 +161,12 @@ python -m uvicorn app.api:app --host 127.0.0.1 --port 8000
 ## 4. 可重現自動測試與固定案例
 
 ```bash
-python -m pytest -q
+python -m pytest -q -k "not opportunistic"
 python -m scripts.evaluate
 ```
+
+（不加 `-k` 也能跑，但會多跑 2 個會嘗試連本機 Ollama 的機會性測試，較慢也較不穩定；
+`AGENT_DB_PATH`／`AGENT_CREDENTIALS_PATH` 建議指到 `/tmp` 以避免動到 `runtime/`。）
 
 `tests/test_core.py` 涵蓋：越權、來源 ACL、撤權後舊分析不可重讀、舊版文件不可沿用、單位維度/異常數值、Graph 循環與來源失效、未核准寫入、冪等申請、核准後版本變更、事件去重及測試 pass 不誤報。
 
@@ -201,7 +207,7 @@ python -m scripts.evaluate
 ## 7. 檔案結構
 
 ```text
-CrossDomainRiskAgent/
+RiskScope/
 ├── app/
 │   ├── api.py          # REST / 驗證與管理者操作
 │   ├── analyzer.py     # 決策流程 + 可選 LangGraph + 本機 LLM 補充
