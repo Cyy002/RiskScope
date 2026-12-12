@@ -36,7 +36,7 @@ RiskScope 是一個單體 FastAPI 應用（`app/api.py`），對外提供 REST A
 | `app/security.py`（42 行） | 權杖、專案角色、文件 ACL | `role_for()` 是整個系統唯一的權限判定點，`get_context`／`trace_impact`／`power_continuous`／`actions.py` 全部透過它間接取得授權結果，不各自重寫權限邏輯 |
 | `app/retrieval.py`（52 行） | 文件檢索、事實讀取 | `get_context()` 的允許清單過濾**先於**關鍵詞計分（見第 6 章）；`read_facts()` 回傳 `missing`／`unauthorized`／`stale`／`ok` 四態，不是布林值 |
 | `app/engineering.py`（266 行） | 唯一的確定性數值計算 | 全程使用 `Decimal`，不用浮點數；`convert()` 做單位維度檢查；`power_continuous()` 支援使用者對話中聲明的假設情境覆寫（`mode='replace'/'add'`），並保留 `baseline` 供對照 |
-| `app/impact.py`（80 行） | 依賴圖遍歷 | `direct_links()`／`trace_impact()` 共用同一個 `role_for()` 授權檢查；有限深度（9）、有限路徑數（120）、三種抑制計數（`unauthorized`／`stale`／`cycle`） |
+| `app/impact.py`（80 行） | 依賴圖遍歷 | `direct_links()`／`trace_impact()` 共用同一個 `role_for()` 授權檢查；`trace_impact()` 有限深度（9）、有限路徑數（120）、四種抑制計數（`unauthorized`／`stale`／`cycle`／`depth_limit`）；`direct_links()` 只取一跳直接邊，無深度／路徑上限，抑制計數為 `unauthorized`／`stale` 兩種 |
 | `app/ledger.py`（174 行） | 數量與單位的「帳本」 | 把文件與使用者輸入中出現的「數字＋單位」統一登記，供 V1–V5（作業三）與 `power_continuous()` 共用的落地（grounding）機制查詢，避免每個驗證器各自寫一套數字解析 |
 | `app/binding.py`（163 行） | 把抽取出的宣稱綁定回帳本 | 作業三 V1–V4 共用的核心：宣稱的計算/比較/時間角色/關鍵路徑是否能在帳本中找到對應數量，是「確定性驗證」而非「字面比對」的關鍵一層 |
 | `app/analyzer.py`（486 行） | 確定性路徑的流程控制 | `analyze()` 依序呼叫四個工具、組出 `decision_structure`、嘗試 LangGraph（失敗則 `sequential_fallback`）、單一交易寫入 SQLite |
@@ -75,7 +75,7 @@ RiskScope 是一個單體 FastAPI 應用（`app/api.py`），對外提供 REST A
 | 一般結構化呼叫（舊路徑） | `REPLY_TIMEOUT_DEFAULTS_BY_MODEL` | 45.0 秒 |
 | 自由格式草稿／抽取（新路徑，較大輸出） | `FREE_FORM_TIMEOUT_DEFAULTS_BY_MODEL` | 180.0 秒（與原企劃第 7 節「180 秒暫定上限」的數字一致，不是巧合） |
 | 作業三驗證管線整體預算 | `ADVICE_BUDGET_SECONDS` | 420 秒（涵蓋抽取＋最多兩輪修正＋JSON 重試） |
-| 單次呼叫下限 | `ADVICE_MIN_CALL_SECONDS` | 剩餘預算低於此值就不再發起新呼叫，直接降級 |
+| 單次呼叫下限 | `ADVICE_MIN_CALL_SECONDS` | 60 秒（低於此值就不再發起新呼叫，直接降級） |
 | 單輪呼叫次數上限 | `ADVICE_MAX_LLM_CALLS` | 6（涵蓋抽取、修正、JSON 解析重試、5xx 重試） |
 
 優先序：顯式環境變數（`OLLAMA_REPLY_TIMEOUT_SECONDS`／`OLLAMA_FREE_FORM_TIMEOUT_SECONDS`）> 依模型名稱查表 > 寫死的最終預設值；任何一層都可被測試用 `monkeypatch` 覆寫（`llm_client.py` docstring 明確說明這是刻意的設計，確保測試不依賴 import 順序）。
@@ -109,7 +109,7 @@ RiskScope 是一個單體 FastAPI 應用（`app/api.py`），對外提供 REST A
 1. **短期（session 範圍）**：`sessions` 表＋`chat.py` 的 `_load_user_supplied()`／`_save_user_supplied()`，保存使用者在對話中聲明的假設值（例如「電源實際只能用 8A」），供同一 session 後續輪次複用；跨 session／專案／使用者的隔離已由 `tests/test_session_continuity.py`、`tests/test_user_supplied_values.py` 驗證。
 2. **長期（跨分析範圍）**：`analyses`／`tool_calls`／`actions`／`audit` 每輪分析都在**單一 SQLite 交易**內一次寫入（`analyzer.py:analyze()` 結尾），確保一次分析的工具結果、審核狀態與稽核紀錄不會因為中途失敗而只寫入一半。
 
-**已知限制（與 `PROJECT_PLAN_FINAL.md` FR-12 對應，此處只講「為什麼技術上還沒做」）**：長期記憶目前只做到「寫入」，沒有任何程式碼把**過去**的 `analyses` 列重新讀出、餵進新一輪 `analyze()` 的推理輸入——換句話說，schema 與交易安全性已經是「組織記憶」所需的儲存基礎，缺的是檢索端的查詢邏輯與如何把歷史結果轉成新一輪 prompt 或規則輸入的設計，這部分工作量不小（需要決定「哪些歷史算相關」「如何避免舊結論污染新分析」），未排入既有兩次作業的時程。
+**已知限制（與 `PROJECT_PLAN_FINAL.md` FR-12 對應，此處只講「為什麼技術上還沒做」）**：長期記憶目前只做到「寫入」加上同一 session 內的有限讀回——`analyzer.py:_open_session()` 會把同一 session 上一輪的 `unknowns` 讀回成 `prior_unknowns`，供 `synthesis_step` 寫入 `previously_unresolved`／`now_resolved`（`analyzer.py:469-470`），但範圍僅止於「同一 session 內承接未解問題」。**跨 session／跨專案**把「過去」的 `analyses` 列重新讀出、餵進新一輪 `analyze()` 的推理輸入，仍沒有任何程式碼做到——換句話說，schema 與交易安全性已經是「組織記憶」所需的儲存基礎，缺的是跨 session 的檢索端查詢邏輯與如何把歷史結果轉成新一輪 prompt 或規則輸入的設計，這部分工作量不小（需要決定「哪些歷史算相關」「如何避免舊結論污染新分析」），未排入既有兩次作業的時程。
 
 ---
 
@@ -176,7 +176,7 @@ RiskScope 是一個單體 FastAPI 應用（`app/api.py`），對外提供 REST A
 
 ### 11.3 作業三驗證管線層（`advice_verify.py`）
 
-五個驗證器（V1–V5）的判定只分三態：PASS／VIOLATION／UNKNOWN（附原因碼 `MISSING_DATA`／`OUT_OF_SCOPE`／`AMBIGUOUS`）——**沒有第四態「猜一個答案」**。任何不確定（來源無法綁定、單位無法辨識、抽取結構不完整）一律回 UNKNOWN，不默默當 PASS，也不夠格判 VIOLATION 就不判。修正迴圈的「不可回退原則」（第 9 章已提及）本身也是一種錯誤處理設計：漏抽、丟棄、逾時的修正輪一律不解除已確認的違規，避免「因為工具錯誤而誤以為問題已解決」。
+V1–V4 的判定只分三態：PASS／VIOLATION／UNKNOWN（附原因碼 `MISSING_DATA`／`OUT_OF_SCOPE`／`AMBIGUOUS`）——**沒有第四態「猜一個答案」**；V5（限制自我放寬）只做自我宣告的註記，不參與這三態判定、永遠不產生 VIOLATION（`advice_verify.py` 模組 docstring：「V5 constraint self-relaxation -- annotation only, never a verdict trigger」）。任何不確定（來源無法綁定、單位無法辨識、抽取結構不完整）一律回 UNKNOWN，不默默當 PASS，也不夠格判 VIOLATION 就不判。修正迴圈的「不可回退原則」（第 9 章已提及）本身也是一種錯誤處理設計：漏抽、丟棄、逾時的修正輪一律不解除已確認的違規，避免「因為工具錯誤而誤以為問題已解決」。
 
 ### 11.4 真實失敗案例（引自 `ai_progress/ASSIGNMENT2/FAILURE_CASES.md`，實際執行輸出）
 
@@ -258,7 +258,7 @@ RS_ADVICE_VERIFY=on deploy/riskscope.sh up
 
 **離線測試（不需要模型、不需要容器）**：
 ```sh
-python -m pytest -q                              # 全部測試（608 passed, 2 deselected）
+python -m pytest -q -k "not opportunistic"        # 全部測試（608 passed, 2 deselected；不加 -k 則為 610 passed，含 2 個會嘗試連本機 Ollama 的機會性測試）
 python -m pytest -q tests/test_advice_verify*.py  # 只測作業三的驗證管線
 ```
 

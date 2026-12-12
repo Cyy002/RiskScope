@@ -21,7 +21,7 @@ Cross-Domain AI Decision & Risk Advisory Agent — Final Formal Project Plan
 核心問題不變：管理者在研發決策前，如何在資料分散、結果不確定的情況下，提早看見技術限制、連鎖影響與替代方案？五項原始痛點（資訊分散、決策盲點、風險發現過晚、分析成本高、資料安全）在實作後**仍是本系統實際處理的對象**，而非僅停留在企劃敘述：
 
 - **資訊分散**→ 以 SQLite 集中保存合成需求、規格、測試、任務與來源版本（`app/db.py`，17 張表）。
-- **決策盲點**→ `app/analyzer.py:analyze()` 強制呼叫確定性工具（`get_context`／`power_continuous`／`trace_impact`）取得答案，不讓模型憑空作答。
+- **決策盲點**→ `app/analyzer.py:analyze()` 依 focus 決定呼叫哪些確定性工具取得答案，不讓模型憑空作答：`get_context` 無條件執行；工程焦點（`motor_upgrade`／`power`）另呼叫 `power_continuous`；有對應根節點的焦點（見 `FOCUS_ROOTS`）另呼叫 `trace_impact`；通用（`custom`）焦點僅 `get_context`。
 - **風險發現過晚**→ `app/events.py:simulate_event()` 讓資料變更可重新觸發同一套分析管線；但「過晚」問題只解決了「變更後能否重新分析」，未解決「系統能否主動偵測變更」（見 FR-09）。
 - **分析成本高**→ 本學期僅能以開發期與回歸測試的執行時間（作業三 M8 指標，中位數 51–160 秒）佐證單次分析所需時間，**不能**宣稱已證明節省真實人力工時，與原企劃第 5 節的保留態度一致。
 - **資料安全**→ `app/security.py` 的 ACL 在檢索階段前置過濾（`app/retrieval.py:get_context()`），未授權內容確認不會進入模型 prompt；`app/config.py` 的本機 Ollama 端點檢查確保不會外送雲端。
@@ -53,11 +53,11 @@ Cross-Domain AI Decision & Risk Advisory Agent — Final Formal Project Plan
 | FR-05（M）決策分析 | 分開已知事實／合理推論／假設／未知；比較可行方案 | **完成（以範例情境驗證）** | `app/analyzer.py:analyze()` 組出的 `decision_structure`（facts／inferences／assumptions／unknowns／options／risks／next_actions），對應第 4 節方案 A／B／C |
 | FR-06（M）人工審核 | 變更模擬任務或對外通知前需核准；資料版本變更須重新審查 | **完成** | `app/actions.py`：`request_action()`→`review_action()`→`execute_action()`，含冪等鍵與專案版次過期重新檢查；`tests/test_llm_approval_linkage.py` |
 | FR-07（M）決策狀態 | 保存本次分析、工具結果、審核、操作與待追蹤結果 | **完成** | `app/db.py` 的 `analyses`／`tool_calls`／`actions`／`audit` 表；`analyze()` 單一交易內一次寫入 |
-| FR-08（E）影響追蹤 | 沿有來源的依賴圖，找出直接／間接受影響任務及路徑 | **完成（合成圖範圍內）** | `app/impact.py:trace_impact()`／`direct_links()`——限深度（`MAX_IMPACT_DEPTH=9`）、限路徑數（`MAX_IMPACT_PATHS=120`）的 BFS，明確計數去重、防循環、過期／越權邊的排除 |
+| FR-08（E）影響追蹤 | 沿有來源的依賴圖，找出直接／間接受影響任務及路徑 | **完成（合成圖範圍內）** | `app/impact.py:trace_impact()`——限深度（`MAX_IMPACT_DEPTH=9`）、限路徑數（`MAX_IMPACT_PATHS=120`）的 BFS，明確計數去重、防循環、過期／越權邊的排除；`direct_links()` 只取一跳直接邊，不套用深度／路徑上限 |
 | FR-09（F）雙模式入口 | 對話與事件監測共用分析流程，事件可觸發提示 | **部分**——共用管線已驗證，**真正的定期／事件驅動監控未做** | `app/events.py:simulate_event()` 呼叫與對話模式**完全相同**的 `analyze()`；但只能透過人工或腳本呼叫 `POST /events` 觸發，`app/` 內沒有任何排程器或輪詢迴圈 |
-| FR-10（F）時程支援 | 依工期與依賴提示緩衝與優先序變動；資料缺漏不推算延期天數 | **未做（定量部分）；保守原則有遵守** | `simulated_tasks`／`dependencies` 資料表**沒有工期欄位**，直接核對 schema 確認；目前唯一與「工期」相關的程式是作業三 `advice_verify.py` 的 V4 關鍵路徑驗證器，但它驗證的是**模型草稿自己宣稱**的工期數字，不是 FR-10 原本設想的「依系統既有工期資料推算緩衝」 |
+| FR-10（F）時程支援 | 依工期與依賴提示緩衝與優先序變動；資料缺漏不推算延期天數 | **未做（定量部分）；保守原則有遵守** | `simulated_tasks`／`dependencies` 資料表**沒有工期欄位**，直接核對 schema 確認；工期／關鍵路徑的實際計算在 `app/binding.py:critical_path()`，由作業三 `advice_verify.py` 的 V4 驗證器呼叫，但它驗證的是**模型草稿自己宣稱**的工期數字，不是 FR-10 原本設想的「依系統既有工期資料推算緩衝」 |
 | FR-11（V）企業連接器 | 使用者選擇可讀取的 Email／文件／BOM／GitHub／Jira 等來源 | **未做** | `app/` 內未發現任何 Email／Jira／GitHub／BOM 用戶端程式碼 |
-| FR-12（V）組織記憶 | 保存並檢索歷史決策、理由、實際成果及情境差異 | **部分雛形**——儲存有，檢索回推理迴圈沒有 | `analyses`／`actions`／`audit` 每輪皆落地保存，但**沒有任何程式碼把「過去」的分析列重新讀入、餵進新一輪 `analyze()` 的推理**——即「記憶」只做到保存，未做到「回想」 |
+| FR-12（V）組織記憶 | 保存並檢索歷史決策、理由、實際成果及情境差異 | **部分雛形**——儲存有，跨 session／跨專案的檢索回推理迴圈沒有 | `analyses`／`actions`／`audit` 每輪皆落地保存；同一 session 內 `analyzer._open_session()` 會把上一輪未解決的項目（`prior_unknowns`）讀回、寫入本輪 `previously_unresolved`／`now_resolved`，**但這只是同一 session 內承接未解問題，不是跨 session／跨專案的歷史決策檢索**——後者（FR-12 原本設想的「回想」）仍未做 |
 | FR-13（V）領域擴充 | 依新領域文件與專業工具擴充深度，不宣稱模型天然精通所有產業 | **部分（並以額外測試延伸驗證）** | 確定性工程檢核仍只有電源／馬達單一合成硬體領域；但通用（非工程）自由格式問答路徑已用涵蓋軟體可靠度、供應鏈、排程、安全／合規等多領域的 `ai_progress/RISK_INTELLIGENCE_EVALUATION/BENCHMARK_CASES/` 案例做過真實模型測試——**這是答案品質測試，不是「新增一個領域外掛」的機制性擴充**，兩者不可混為一談 |
 
 **小結（驗證企劃書自己的假設）**：企劃書第 6 節把 FR 分成 M（原型）／E（強化）／F（整合）／V（長期擴充）四級，隱含「越晚期越可能做不完」的預期。逐項核對後，這個預期**成立**：M 級 7 項全部完成；E 級 1 項（FR-08）在合成圖範圍內完成；F 級 2 項（FR-09、FR-10）都只完成一半或更少；V 級 3 項（FR-11、FR-12、FR-13）全部停在「未做」或「部分雛形」。這代表原企劃的分級判斷本身是準確的，落差不是規劃失誤，而是分級所預期的、依時程遞減的交付範圍。
