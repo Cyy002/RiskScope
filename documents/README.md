@@ -1,36 +1,46 @@
 # 期末文件導讀（documents/README.md）
 
-> 本檔是期末四份文件的入口，並附兩份**規劃用草案**（不生效、不執行）：(A) 根目錄
-> `README.md` 最上方「期末評分者請先看這裡」段落草稿；(B) repo 呈現整理方案
-> （只提案，本包不搬任何檔案）。依顧問期末包 F-A4「整合規劃（只寫方案不搬檔）」
-> 撰寫。
+> 本檔是期末四份文件的入口。原始版本依顧問期末包 F-A4「整合規劃（只寫方案不搬檔）」
+> 撰寫（當時只有 `final/docs` 分支、尚未合併測試案例、根目錄 README 尚未更新）；
+> **F-A5／F-A8 已將下方描述更新為 `final/submission` 分支的現況**——合併已完成、
+> 根目錄 README 已實際加上第 3 節原本只是草稿的段落、`documents/` 已收齊六份檔案。
+> 第 4 節的 repo 整理仍是**提案**，本檔本身到 F-A8 為止都沒有搬動或刪除任何既有檔案。
 
 ## 1. 期末四份文件與閱讀順序
 
-建議依此順序閱讀，前兩份在本分支（`final/docs`）已提交，第三份同分支，第四份在
-另一尚未合併的分支 `final/tests-c`（本包不執行合併，只標示位置）：
+四份都已在本分支（`final/submission`）的 `documents/` 內：
 
 | 順序 | 文件 | 位置 | 狀態 |
 |---|---|---|---|
-| 1 | `PROJECT_PLAN_FINAL.md` | `documents/PROJECT_PLAN_FINAL.md`（`final/docs` `b5a2318`） | 已提交 |
-| 2 | `TECHNICAL_REPORT.md` | `documents/TECHNICAL_REPORT.md`（`final/docs` `fc4dfb0`） | 已提交 |
-| 3 | `SELF_EVALUATION.md` | `documents/SELF_EVALUATION.md`（`final/docs` `246411b`） | 已提交 |
-| 4 | `TEST_CASES.md` | `ai_progress/FINAL/TEST_CASES.md`（分支 `final/tests-c` `fd336c8`，尚未合併） | 另一分支，待合併 |
+| 1 | `PROJECT_PLAN_FINAL.md` | `documents/PROJECT_PLAN_FINAL.md` | 已提交（`final/docs` `b5a2318`，已合併） |
+| 2 | `TECHNICAL_REPORT.md` | `documents/TECHNICAL_REPORT.md` | 已提交（`final/docs` `fc4dfb0`，已合併） |
+| 3 | `SELF_EVALUATION.md` | `documents/SELF_EVALUATION.md` | 已提交（`final/docs` `246411b`，已合併） |
+| 4 | `TEST_CASES.md` | `documents/TEST_CASES.md` | 已提交（`final/submission` `30d05b3`，由 `ai_progress/FINAL/TEST_CASES.md` 複製；見下方說明） |
 
 讀法：先讀 1 知道「要做什麼、為什麼、怎麼規劃」，再讀 2 知道「實際怎麼做到」，
 3 是對 1、2 的誠實自評（含已知弱點），4 是具體測試證據（12 個回歸集案例 +
 8 個系統功能案例，Pass 17／Fail 3，含 3 個失敗案例的原因分析）。
 
-`final/tests-c` 另有兩份相關草稿，閱讀 4 時可一併參考：
-- `documents/INSTALL_AND_RUN.md`（`5974369`，安裝與執行說明草稿）
-- `ai_progress/FINAL/README_REPRO_CHECKLIST.md`（`5974369`，8.3 可重現性核對表，
-  只列根目錄 README 現有缺口，未改 README）
+`documents/` 也已收錄：
+- `documents/INSTALL_AND_RUN.md`（原作者 Claude C，`final/tests-c` `5974369`，已合併）：
+  安裝與執行說明。
+- `documents/README.md`（本檔）。
+
+`ai_progress/FINAL/README_REPRO_CHECKLIST.md`（Claude C，`5974369`，已合併，但只在
+`ai_progress/FINAL/`、未複製進 `documents/`）：8.3 可重現性核對表，只列根目錄 README
+現有缺口，未改 README。
+
+**`TEST_CASES.md` 有兩份內容相同的檔案**：`ai_progress/FINAL/TEST_CASES.md`（Claude C
+原始撰寫，`fd336c8`）與 `documents/TEST_CASES.md`（F-A5 複製進來的副本，F-A8 已修正
+其中一處數字錯誤）。**`documents/TEST_CASES.md` 是評分者應讀的正本**（因為 `documents/`
+是期末交付的集中位置，且已經過 F-A8 核對修正）；`ai_progress/FINAL/TEST_CASES.md` 維持
+Claude C 的原始版本不變，屬於過程紀錄，兩份內容會因此逐步分歧，不是程式錯誤。
 
 ## 2. 與老師 8.6 評分項對照
 
 | 8.6 評分項 | 權重 | 對應文件／章節 |
 |---|---|---|
-| 專案規劃文件 | 15% | `PROJECT_PLAN_FINAL.md` 全篇（13 章＋8.5 技術選用表） |
+| 專案規劃文件 | 15% | `PROJECT_PLAN_FINAL.md` 全篇（13 章＋§10.2 技術選用表，對應課程規範 8.5） |
 | 技術報告 | 8% | `TECHNICAL_REPORT.md` 全篇（15 章） |
 | 可執行之 AI Agent 系統 | 12% | 系統本身（`app/`，凍結於 `2be6c15`）＋`TECHNICAL_REPORT.md` 第 10 章部署、`TEST_CASES.md` B 節系統功能案例（F01–F08，8 項皆 Pass） |
 | 測試與評估 | 5% | `TEST_CASES.md` 全篇（A 節回歸集、C–G 節統計與分析）；方法論引用作業三 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` |
@@ -40,17 +50,18 @@
 貼大段內容，請見各文件末的交叉引用表。`SELF_EVALUATION.md` 第 1 節對這一致性
 原則有逐項自評（含「可執行之 AI Agent 系統」刻意評為「中」而非「強」的理由）。
 
-## 3.（附錄草稿）根目錄 README 最上方「期末評分者請先看這裡」段落
+## 3.（已採用；原為附錄草稿）根目錄 README 最上方「期末評分者請先看這裡」段落
 
-> **本段僅為草稿，放在本附錄中供審閱；本包未修改根目錄 `README.md`。**
-> 根目錄 README 目前最上方已有作業三與作業二的評分者段落（`> **作業三…評分者請
-> 先看這裡**`、`> **作業二…評分者請先看這裡**`），下列段落是**比照同樣格式**、
-> 建議之後加在最上方（作業三段落之前）的草稿，供使用者或下一包決定是否採用：
+> **F-A4 寫作時這一段只是本檔附錄裡的草稿，未動根目錄 `README.md`；F-A5（`final/
+> submission` `30d05b3`）已經把下方段落實際加到根目錄 README 最上方**（在作業三、
+> 作業二的評分者段落之前），文字與下方一致（`documents/TEST_CASES.md` 路徑已於
+> F-A5 一併更新，不是 `ai_progress/FINAL/TEST_CASES.md`）。保留這段存底是為了記錄
+> 草稿與實際採用文字的對應關係，不代表根目錄 README 還沒改。
 
 ```
 > **期末專題評分者請先看這裡**：專案規劃文件 `documents/PROJECT_PLAN_FINAL.md` →
 > 技術報告 `documents/TECHNICAL_REPORT.md` → 自我評估報告 `documents/SELF_EVALUATION.md`
-> → 測試案例 `ai_progress/FINAL/TEST_CASES.md`（12 個回歸集＋8 個系統功能案例，
+> → 測試案例 `documents/TEST_CASES.md`（12 個回歸集＋8 個系統功能案例，
 > Pass 17／Fail 3）。四份文件的導讀與逐項對照課程規範 8.6 評分項，見
 > `documents/README.md`。主要發現：作業三的主要假設 H1 未獲支持、M8 延遲 p90
 > 超過預先裁定門檻、FR-09/10/12 部分或未做——這些弱點已誠實列於自我評估報告，
@@ -69,8 +80,8 @@ documents），下表列出現況、建議去向與風險。**本包只提案，
 | `tests/` | `tests/` | **不搬。** `pytest.ini` 的 `testpaths = tests` 已對應，命名也已與老師建議一致。 | 若搬動：需同步改 `pytest.ini` 與任何寫死路徑的腳本（如 `scripts/evaluate.py`），且需重新證明 608 passed 數字未變。 |
 | `requirements.txt`／`requirements-dev.txt`／`requirements-langgraph.txt` | `requirements` | **不搬。** 已在根目錄，與老師建議一致；三檔分層（執行／開發／可選）本身是合理設計，不需合併。 | 低風險；若誤合併三檔，會讓「可選依賴」與核心依賴混淆，影響容器映像大小與一鍵啟動腳本的假設。 |
 | `Containerfile`／`compose.yml`／`deploy/` | `Containerfile` | **不搬 `Containerfile`**（老師工具可能直接找根目錄這個檔名）；`deploy/riskscope.sh`、`README_PODMAN.md` 維持現狀，已是容器操作的單一入口。 | 低風險；若把 `Containerfile` 移進子目錄，需同步改 `.github/` CI 設定與使用者操作腳本（`Start_RiskScope.command`/`.bat`）內的相對路徑假設。 |
-| `README.md`（根目錄） | `README` | **不搬，只在最上方加一段**（見第 3 節草稿），其餘不動。 | 低風險，前提是確實只加段落、不動既有章節順序（已有的作業二/三評分者入口段落需保留在期末段落之後或之前，需使用者決定順序）。 |
-| `documents/`（本次新增） | `documents` | 已依老師建議新建於根目錄，放 4 份期末文件（本檔＋規劃＋技術報告＋自評）＋草稿（`INSTALL_AND_RUN.md`）。 | 低風險；`TEST_CASES.md` 目前在 `ai_progress/FINAL/`、尚未搬進 `documents/`——是否搬入由後續包決定，搬動前需先合併 `final/tests-c`。 |
+| `README.md`（根目錄） | `README` | **不搬；已於 F-A5（`30d05b3`）在最上方加一段**（見第 3 節），其餘章節未動，作業二/三評分者入口段落保留在期末段落之後。 | 已完成，低風險；後續若再加其他段落，同樣只用「新增」而非「改寫既有段落」的方式。 |
+| `documents/`（本次新增） | `documents` | 已依老師建議新建於根目錄；`final/submission` 現況已收齊 6 份：本檔、規劃、技術報告、自評、安裝說明（`INSTALL_AND_RUN.md`）、測試案例（`TEST_CASES.md`，複製自 `ai_progress/FINAL/`，見第 1 節說明）。 | 低風險，已完成；唯一殘留的小問題是 `TEST_CASES.md` 與 `ai_progress/FINAL/TEST_CASES.md` 重複（見第 1 節），建議之後決定是否讓 `ai_progress/FINAL/` 那份改為指向 `documents/` 的連結，而非維持兩份獨立內容。 |
 | `ARCHITECTURE_AND_HANDOFF.md`（根目錄，初始 commit 即有） | 可併入 `documents/` | **建議搬**：內容是工程交接說明，性質上更接近 `documents/TECHNICAL_REPORT.md` 的前身，可考慮以附錄或歷史文件形式移入 `documents/`，或在 `TECHNICAL_REPORT.md` 加一行指向它而不搬動。 | 中風險：若直接搬動，根目錄 README 或其他文件若有連結會斷；且其內容部分已被 `TECHNICAL_REPORT.md`/`PROJECT_PLAN_FINAL.md` 取代，搬動前需先確認沒有過時矛盾（例如此檔第 70–75 行仍寫「LangGraph 未完成安裝驗證」，與現況已不符）。 |
 | `VALIDATION_SUMMARY.md`（根目錄，2026-11-09 作業二時期） | 可併入 `ai_progress/ASSIGNMENT2/` 或 `documents/` 附錄 | **建議搬**：內容與日期明確屬於作業二（「v0.1 實作驗證摘要」），現況已被作業三/期末文件取代，留在根目錄容易被誤認為最新狀態。 | 中風險：數字（如「302 passed」）已過時（現為 608 passed），若保留在根目錄顯著位置，評分者可能誤讀為現況；搬動本身風險低，但要避免搬動時被誤判為「刪除證據」——建議搬而非刪，並在新位置加註「作業二時期歷史快照」。 |
 | `EVALUATION_REPORT.json` | 可併入 `ai_progress/` 附錄 | **建議搬**：是 `VALIDATION_SUMMARY.md` 引用的合成圖 recall/precision 原始數據（T01–T12），應與其敘述文件放在一起，不需留在根目錄。 | 低風險，純資料檔，搬動不影響程式讀取（未見程式碼讀取此路徑，但搬動前應先 grep 確認無程式依賴此根目錄路徑）。 |
@@ -84,19 +95,27 @@ documents），下表列出現況、建議去向與風險。**本包只提案，
   內容或路徑。
 - **`tests/` 路徑與 `pytest.ini`**：`testpaths = tests` 是 CI／本機測試唯一依據，
   搬動需同步更新且重新驗證通過數。
-- **根目錄 `README.md` 現有內容**：本包只在附錄草擬新增段落的文字，未執行任何
-  修改；即便未來真要加上，也應以「新增段落」而非「改寫既有段落」的方式進行，
-  以保留既有的作業二/三評分者入口。
+- **根目錄 `README.md` 既有章節內容**：F-A5 加入第 3 節的段落時，只在最上方新增，
+  未改寫既有的作業二/三評分者入口與其他章節；之後若再加其他段落，同樣只能用
+  「新增」而非「改寫既有段落」的方式進行。
 
-## 5. 本包範圍聲明
+## 5. 範圍聲明與修訂記錄
 
-本檔（`documents/README.md`）為期末包 F-A4 的全部交付內容。本包：
-- 未搬移、刪除或重新命名任何既有檔案；
-- 未修改根目錄 `README.md`、`app/`、`tests/`；
-- 未合併 `final/tests-c`（`TEST_CASES.md`／`INSTALL_AND_RUN.md`／
-  `README_REPRO_CHECKLIST.md` 仍留在該分支，本檔只讀取並引用其內容與
-  commit hash，供下一包決定是否合併）；
-- 未讀取 `~/Developer/claude-c`；
-- 未呼叫任何模型。
+**F-A4（`final/docs`，本檔初版）**：只新增本檔，未搬移／刪除／改名任何既有檔案、
+未改根目錄 `README.md`／`app/`／`tests/`、未合併 `final/tests-c`、未讀取
+`~/Developer/claude-c`、未呼叫任何模型。
 
-第 4 節的整理方案全部是**提案**，是否執行、何時執行、由誰執行，待使用者裁決。
+**F-A5（`final/submission` `30d05b3`）**：合併 `final/tests-c`；把
+`ai_progress/FINAL/TEST_CASES.md` 複製一份到 `documents/TEST_CASES.md`（原檔保留）；
+在根目錄 README 最上方實際加上第 3 節草稿的段落。同樣未改 `app/`、未搬動既有檔、
+未讀 `~/Developer/claude-c`、未跑模型。
+
+**F-A8（`final/submission`，本次修訂）**：依 deepseek-oc 的唯讀檢查
+（`runtime/D1_DOC_CHECK.md`，13 條）逐條核對後，把本檔第 1、3、4 節更新為反映
+F-A5 之後的實際狀態（原文停在 F-A4 時點，分支／合併狀態已過時），並修正第 1
+節的 `TEST_CASES.md` 重複說明。本次修訂同樣只改文字，未搬動或刪除任何檔案、
+未改 `app/`、未跑模型、未讀 `~/Developer/claude-c`；逐條處理結果見
+`ai_progress/FINAL/D1_RESPONSE.md`。
+
+第 4 節的 repo 整理仍全部是**提案**（除 `documents/` 本身已依此提案建立外），
+是否執行其餘項目、何時執行、由誰執行，待使用者裁決。

@@ -53,7 +53,7 @@ Windows 用 `.\deploy\riskscope.ps1 build|up|creds|down`。
 |---|---|---|
 | `OLLAMA_URL` | `http://host.containers.internal:11434`（容器內） | 本機模型位址，只接受本機位址 |
 | `OLLAMA_MODEL` | `qwen3:8b` | 模型名稱 |
-| `OLLAMA_REPLY_TIMEOUT_SECONDS` | 120 | 模型回覆逾時秒數 |
+| `OLLAMA_REPLY_TIMEOUT_SECONDS` | 未設（`qwen3:8b` 結構化呼叫預設 45s；自由格式回覆另有獨立預設 180s，見 `app/config.py`） | 模型回覆逾時秒數；一設定即覆蓋兩者 |
 | `RS_ADVICE_VERIFY` | 未設定（關閉） | 作業三的建議驗證；設為 `on` 時開啟。只在建立容器時傳入，所以要先 `podman rm -f riskscope-portable` |
 | `RS_PORT`／`RS_NAME`／`RS_VOLUME`／`RS_IMAGE` | 8100／riskscope-portable／riskscope_portable_data／localhost/riskscope-portable:1.0 | 部署腳本的埠號、容器名稱、volume 與映像標籤 |
 | `OLLAMA_HOST` | — | Ollama 端的設定。Windows 與 Linux 要設成 `0.0.0.0`，容器才連得到 |

@@ -78,7 +78,7 @@ RiskScope 是一個單體 FastAPI 應用（`app/api.py`），對外提供 REST A
 | 單次呼叫下限 | `ADVICE_MIN_CALL_SECONDS` | 剩餘預算低於此值就不再發起新呼叫，直接降級 |
 | 單輪呼叫次數上限 | `ADVICE_MAX_LLM_CALLS` | 6（涵蓋抽取、修正、JSON 解析重試、5xx 重試） |
 
-優先序：顯式環境變數（`OLLAMA_REPLY_TIMEOUT_SECONDS`／`OLLAMA_FREE_FORM_TIMEOUT_SECONDS`）> 依模型名稱查表 > 寫死的最終預設值；任何一層都可被測試用 `monkeypatch` 覆寫（`llm_client.py` docstring明確說明這是刻意的設計，確保測試不依賴 import 順序）。
+優先序：顯式環境變數（`OLLAMA_REPLY_TIMEOUT_SECONDS`／`OLLAMA_FREE_FORM_TIMEOUT_SECONDS`）> 依模型名稱查表 > 寫死的最終預設值；任何一層都可被測試用 `monkeypatch` 覆寫（`llm_client.py` docstring 明確說明這是刻意的設計，確保測試不依賴 import 順序）。
 
 **生成參數**：`llm_client.py:call_ollama()` 呼叫 `/api/generate` 時固定帶 `"think": false`（關閉 `qwen3:8b` 的隱藏推理階段，實測可把暖機後單次呼叫從 17–20 秒壓到 2 秒內，且未觀察到正確性下降）、`keep_alive='10m'`（避免同一輪對話內兩次連續呼叫之間模型被換出記憶體）。作業三的抽取呼叫額外測試過覆寫 `num_ctx`（`options` 參數），但 `NUM_CTX_STUDY.md` 的 A/B 對照顯示改變 `num_ctx` 反而會迫使 Ollama 重新載入模型、拖慢速度且無偵測率提升，因此凍結版維持 `ADVICE_OLLAMA_NUM_CTX = None`（不傳送 `options`，形狀與一般呼叫相同）。**系統不設定／不調整 temperature 等取樣參數**——使用 Ollama `/api/generate` 的預設取樣行為，這是刻意的選擇：本專案的正確性保證機制設計在「LLM 之後的確定性驗證層」，不依賴控制模型取樣來源的隨機性。
 
@@ -95,7 +95,7 @@ RiskScope 是一個單體 FastAPI 應用（`app/api.py`），對外提供 REST A
 - **`get_direct_links`（`app/impact.py:direct_links()`）**：只被 `trace_impact()` 內部呼叫，沒有獨立送進 `tool_calls` 稽核表（與企劃原始設想的「獨立 Tool」不完全一致，見 `PROJECT_PLAN_FINAL.md` §8.2 的落差揭露）。
 - **`trace_impact`（`app/impact.py:trace_impact()`）**：有限深度 BFS（`MAX_IMPACT_DEPTH=9`）、有限路徑數（`MAX_IMPACT_PATHS=120`，超過則提早停止並標 `truncated`），對未授權或來源已過期的邊不是丟例外，而是靜默計入 `suppressed['unauthorized']`／`suppressed['stale']` 後從結果剔除；偵測到循環同樣計入 `suppressed['cycle']` 並跳過，不會無限遍歷。
 - **`submit_action`（`app/actions.py` 的三段式狀態機）**：`request_action()`（建立 `pending`）→`review_action()`（manager 核准／拒絕）→`execute_action()`（僅模擬寫入 `simulated_tasks`）。冪等鍵防止同一動作重複執行；專案版次在核准後若又變更，執行前會重新檢查版次，版次不符則拒絕執行（避免「核准時看到的資料」與「執行時的實際資料」不一致）。
-- **`watch_changes`（`app/events.py:simulate_event()`）**：以 `event_source`＋`external_event_id` 去重，觸發與對話模式完全相同的 `analyze()`；`analyze()` 若拋例外，失敗結果不會留下半成品的提醒（fail-closed，不產生看起來完成但內容是垂的 `alerts` 列）。
+- **`watch_changes`（`app/events.py:simulate_event()`）**：以 `event_source`＋`external_event_id` 去重，觸發與對話模式完全相同的 `analyze()`；`analyze()` 若拋例外，失敗結果不會留下半成品的提醒（fail-closed，不產生看起來完成但內容是壞的／殘缺的 `alerts` 列）。
 
 **設計原則小結**：六個工具沒有一個把「無法確定」偽裝成「確定」——不是回 `unknown`，就是 fail-closed 直接拒絕；這條原則貫穿 FR-01、FR-04、FR-08、NFR 可靠度，也是作業三 V1–V5 驗證器（第 9、11 章）延續的同一套哲學，不是另起一套規則。
 
@@ -109,7 +109,7 @@ RiskScope 是一個單體 FastAPI 應用（`app/api.py`），對外提供 REST A
 1. **短期（session 範圍）**：`sessions` 表＋`chat.py` 的 `_load_user_supplied()`／`_save_user_supplied()`，保存使用者在對話中聲明的假設值（例如「電源實際只能用 8A」），供同一 session 後續輪次複用；跨 session／專案／使用者的隔離已由 `tests/test_session_continuity.py`、`tests/test_user_supplied_values.py` 驗證。
 2. **長期（跨分析範圍）**：`analyses`／`tool_calls`／`actions`／`audit` 每輪分析都在**單一 SQLite 交易**內一次寫入（`analyzer.py:analyze()` 結尾），確保一次分析的工具結果、審核狀態與稽核紀錄不會因為中途失敗而只寫入一半。
 
-**已知限制（與 `PROJECT_PLAN_FINAL.md` FR-12 對應，此處只講「為什麼技術上還沒做」）**：長期記憶目前只做到「寫入」，沒有任何程式碼把**過去**的 `analyses` 列重新讀出、餵進新一輪 `analyze()` 的推理輸入——換句話說，schema 與交易安全性已經是「组織記憶」所需的儲存基礎，缺的是檢索端的查詢邏輯與如何把歷史結果轉成新一輪 prompt 或規則輸入的設計，這部分工作量不小（需要決定「哪些歷史算相關」「如何避免舊結論污染新分析」），未排入既有兩次作業的時程。
+**已知限制（與 `PROJECT_PLAN_FINAL.md` FR-12 對應，此處只講「為什麼技術上還沒做」）**：長期記憶目前只做到「寫入」，沒有任何程式碼把**過去**的 `analyses` 列重新讀出、餵進新一輪 `analyze()` 的推理輸入——換句話說，schema 與交易安全性已經是「組織記憶」所需的儲存基礎，缺的是檢索端的查詢邏輯與如何把歷史結果轉成新一輪 prompt 或規則輸入的設計，這部分工作量不小（需要決定「哪些歷史算相關」「如何避免舊結論污染新分析」），未排入既有兩次作業的時程。
 
 ---
 
@@ -196,7 +196,7 @@ RiskScope 是一個單體 FastAPI 應用（`app/api.py`），對外提供 REST A
 **開發期評估**（作業二，4 個開發案例調整提示與工具＋獨立複驗）與**正式評估**（作業三，預先登記＋回歸集 12 題＋盲測集 14 題＋雙判定者）的完整方法論已在 `PROJECT_PLAN_FINAL.md` §12 詳述，本章不重複，只補充**技術報告視角**該強調的幾點：
 
 - 評估方法本身是系統設計的一部分，不是事後才想的：`app/db.py` 的 `tool_calls`／`audit` 表、`advice_verify.py` 的 `match_key` 穩定識別機制，都是**為了讓每一筆判定可逐筆稽核**而設計的資料結構，不是為了跑起來方便。
-- M6（驗證器誤判）要求逐筆檢查、不抽樣——這對應到系統設計上「每個 VIOLATION 都帶原始引文與重算值」，technically 是可行的，因為 V1–V5 的設計本身就要求每個判定都可追溯回具體的輸入與公式。
+- M6（驗證器誤判）要求逐筆檢查、不抽樣——這對應到系統設計上「每個 VIOLATION 都帶原始引文與重算值」，技術上是可行的，因為 V1–V5 的設計本身就要求每個判定都可追溯回具體的輸入與公式。
 - 固定案例＋獨立測試的技術前提：Before／After 比較靠**同一份程式碼、一個環境變數旗標**切換，而不是兩個不同版本的程式——這個設計選擇（第 5 章已提及）本身就是為了讓評估在技術上可行、可重現，不需要維護兩套程式碼。
 
 ---

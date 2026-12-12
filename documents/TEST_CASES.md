@@ -35,7 +35,7 @@
 
 ## B. 系統功能案例（確定性程式，不依賴模型）
 
-實際輸出欄除 F07 另註外，都是 2026-12-06 在 `e89ffd9` 上實跑 pytest 的結果。指令為 `AGENT_DB_PATH=/tmp/… AGENT_CREDENTIALS_PATH=/tmp/… python -m pytest <下列測試>`，共 11 passed。
+實際輸出欄除 F07 另註外，都是 2026-12-06 在 `e89ffd9` 上實跑 pytest 的結果。指令為 `AGENT_DB_PATH=/tmp/… AGENT_CREDENTIALS_PATH=/tmp/… python -m pytest <下列測試>`，共 10 passed（F01 與 F05 各列 2 個測試節點，其餘各 1 個，合計 10）。
 
 | Test ID | 功能 | 輸入 | 預期輸出 | 實際輸出（可追溯的測試／紀錄） | 結果 |
 |---|---|---|---|---|---|
