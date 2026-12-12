@@ -1,0 +1,23 @@
+{
+  "purpose": "F-A16 / F11: re-verify ai_progress/FINAL D5_RESPONSE.md's prompt_eval_cached_count claim with a saved, real artifact (the original F-A12 run was not saved to a file).",
+  "captured_at_utc": "2026-12-12T12:10:15.545725Z",
+  "model": "qwen3:8b",
+  "endpoint": "http://127.0.0.1:11434/api/generate",
+  "method": "Two sequential /api/generate calls sharing a literal prompt prefix (call 2 = call 1's full prompt text + an appended tail), NEITHER call passes a context field. Demonstrates Ollama's own automatic prefix-cache reuse requires zero application code.",
+  "call_1": {
+    "prompt_chars": 46,
+    "prompt_eval_count": 61,
+    "prompt_eval_cached_count": 0,
+    "eval_count": 74,
+    "total_duration_ns": 4548625833,
+    "response_text": "1+1等於2。測試前綴快取測試前綴快取測試前綴快取。測試前綴快取測試前綴快取測試前綴快取。測試前綴快取測試前綴快取測試前綴快取。"
+  },
+  "call_2": {
+    "prompt_chars": 82,
+    "prompt_eval_count": 89,
+    "prompt_eval_cached_count": 48,
+    "eval_count": 96,
+    "total_duration_ns": 4504551000,
+    "response_text": "1+1等於2。測試前綴快取測試前綴快取測試前綴快取。測試前綴快取測試前綴快取測試前綴快取。測試前綴快取測試前綴快取測試前綴快取。這是第二次呼叫的額外尾段文字，用於測試前綴快取是否命中。"
+  }
+}

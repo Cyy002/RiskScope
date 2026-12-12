@@ -10,7 +10,10 @@
 > Pass 17／Fail 3）。四份文件的導讀與逐項對照課程規範 8.6 評分項，見
 > `documents/README.md`。主要發現：作業三的主要假設 H1 未獲支持、M8 延遲 p90
 > 超過預先裁定門檻、FR-09/10/12 部分或未做——這些弱點已誠實列於自我評估報告，
-> 未在規劃或技術報告中淡化。
+> 未在規劃或技術報告中淡化。**期末系統版本決定**：本 repo 現有 `app/`（即
+> `e89ffd9`／作業三 After，凍結於 `2be6c15`）維持不變為正式繳交版本；期末曾
+> 正式驗證過的改進（`final/improvements` 分支）結論為不採用，詳見
+> `documents/PROJECT_PLAN_FINAL.md` §12.4 與 `documents/SELF_EVALUATION.md` 第 3 節。
 
 > **作業三（指定作業 3：Agent 功能強化與實驗）評分者請先看這裡**：`ai_progress/ASSIGNMENT3/README.md` 的「繳交入口」→ 精簡實驗報告 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` → 課程規範對照表 `ai_progress/ASSIGNMENT3/COURSE_REQUIREMENTS_MAP.md`。強化功能由環境變數 `RS_ADVICE_VERIFY=on` 開啟（預設關閉，關閉時行為與作業二相同）；主要假設 H1 未獲支持，詳見報告。
 

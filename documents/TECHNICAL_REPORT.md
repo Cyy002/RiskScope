@@ -214,7 +214,7 @@ V1–V4 的判定只分三態：PASS／VIOLATION／UNKNOWN（附原因碼 `MISSI
 
 **效能瓶頸的技術歸因**：延遲上升**不是**來自修正迴圈輪數（兩個資料集的 M7 都是 0，代表這批次完全沒有觸發修正），而是「自由格式草稿＋結構化抽取」這兩次循序 LLM 呼叫本身就慢——抽取呼叫要求模型同時輸出 `calculations[]`／`comparisons[]`／`quantities[]`／`tasks[]` 等多個結構化欄位，schema 大、輸出 token 數多（見第 5 章）。開發期已驗證過調整 `num_ctx` 無助於改善（反而更慢），下一步可壓縮的空間在呼叫結構本身與次數，相關方向已排入 `ai_progress/ASSIGNMENT3/report/POST_FREEZE_IMPROVEMENTS.md`（例如輕量先篩是否需要完整抽取、模型選擇），本檔不重複其內容。
 
-**期末提速嘗試與撤回（F-A9／F-A12）**：期末曾依 `ai_progress/FINAL/LATENCY_ANALYSIS.md` 方案 1，在 `final/improvements-ctx-cache` 分支讓驗證管線的抽取呼叫重用 Ollama `/api/generate` 回傳的 `context` 欄位，試圖縮短延遲。經 deepseek-oc 的 D-5 審查與本專案對 Ollama 官方文件、本機真機的獨立查證確認：`context` 是官方標示為已棄用的「對話延續」機制，把上一輪的 `context` 連同下一輪完整的新提示詞一起送出，會把上一輪的提示詞與生成輸出實質混進下一輪的模型輸入，與原方案宣稱的「只重用運算、不改變送進模型的文字」不符，屬同回合內的跨輪污染風險。**該實作已於 `b8eb322` 完整撤回**，`app/llm_client.py`／`app/chat.py`／`app/config.py` 還原到與 `95a2dea` 位元組相同。真機驗證同時確認：Ollama 本身就有自動前綴快取（同一次真機測試中，兩次呼叫共用提示詞前綴、完全不傳 `context` 時，回應的 `prompt_eval_cached_count` 從 0 升到 48/89）——這個機制真實存在且不需要任何應用層程式碼，只是不該用已棄用的 `context` 參數去觸發它。
+**期末提速嘗試與撤回（F-A9／F-A12）**：期末曾依 `ai_progress/FINAL/LATENCY_ANALYSIS.md` 方案 1，在 `final/improvements-ctx-cache` 分支讓驗證管線的抽取呼叫重用 Ollama `/api/generate` 回傳的 `context` 欄位，試圖縮短延遲。經 deepseek-oc 的 D-5 審查與本專案對 Ollama 官方文件、本機真機的獨立查證確認：`context` 是官方標示為已棄用的「對話延續」機制，把上一輪的 `context` 連同下一輪完整的新提示詞一起送出，會把上一輪的提示詞與生成輸出實質混進下一輪的模型輸入，與原方案宣稱的「只重用運算、不改變送進模型的文字」不符，屬同回合內的跨輪污染風險。**該實作已於 `b8eb322` 完整撤回**，`app/llm_client.py`／`app/chat.py`／`app/config.py` 還原到與 `95a2dea` 位元組相同。真機驗證同時確認：Ollama 本身就有自動前綴快取（兩次呼叫共用提示詞前綴、完全不傳 `context` 時，回應的 `prompt_eval_cached_count` 從 0 升到 48/89）——這個機制真實存在且不需要任何應用層程式碼，只是不該用已棄用的 `context` 參數去觸發它。查證過程見 `ai_progress/FINAL/D5_RESPONSE.md`；原始真機輸出已另存為 `ai_progress/FINAL/ollama_prefix_cache_check.json`（2026-12-12 重新查證，數字與原查證一致）。
 
 **系統效能與正確性的連動後果（裁定 15）**：`final/improvements` 分支（`95a2dea`，含 Codex 的 V1–V4 驗證器修正，不含已撤回的 context 重用）經正式事後驗證（裁定 15）比較其與作業三 After（`2be6c15`）的 M1–M3 與 M8：主要假設（新臂重大錯誤減少）**未獲支持**，且新臂的 M8 延遲 p90 反而更高（回歸 222.4 秒、盲測 347.4 秒，皆高於上表 After 的 193.9／245.86 秒），同時多了回歸集控制題過度拒絕與盲測集有用建議保留下降的代價。**系統版本因此維持 `app/` 現狀不變**（即本表引用的 After／`2be6c15` 版本），完整數字與揭露見 `PROJECT_PLAN_FINAL.md` §12.4、`SELF_EVALUATION.md` 第 3 節，本章不重複貼表。
 
@@ -262,7 +262,7 @@ RS_ADVICE_VERIFY=on deploy/riskscope.sh up
 
 **離線測試（不需要模型、不需要容器）**：
 ```sh
-python -m pytest -q -k "not opportunistic"        # 全部測試（608 passed, 2 deselected；不加 -k 則為 610 passed，含 2 個會嘗試連本機 Ollama 的機會性測試）
+python -m pytest -q -k "not opportunistic"        # 全部測試（608 passed, 2 deselected；不加 -k 時，若本機可連 Ollama 且 2 個機會性測試都成功連上並通過，則為 610 passed；若連不上，這 2 個測試會乾淨地 skip，變成 608 passed＋2 skipped，不是失敗）
 python -m pytest -q tests/test_advice_verify*.py  # 只測作業三的驗證管線
 ```
 

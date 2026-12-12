@@ -73,7 +73,7 @@ Open http://127.0.0.1:8100, paste the `engineer` token from `creds`, ask e.g. "�
     `podman.binary.path`（UI 上顯示名稱是「**Path to Podman Binary**」，在 Settings → Preferences
     的「Podman」分類底下）。原始碼（`getPodmanCli()`）會**優先**使用這個自訂路徑，PATH 搜尋只是
     找不到時的備援。只要把它設成實際安裝路徑（這台機器是
-    `/Users/haochenglin/.local/podman/bin/podman`），理論上不需要重新安裝、不需要碰任何 machine，
+    `~/.local/podman/bin/podman`），理論上不需要重新安裝、不需要碰任何 machine，
     Podman Desktop 就會直接用現有這一套 CLI，連帶原本就在 `~/.config/containers/podman-connections.json`
     裡的 3 台 machine（含正式機）也應該會被正常偵測到（純讀取，不會自動建立或修改）。
   - **沒有能完成最後一步**：Podman Desktop 的介面是用沒有標準無障礙標籤的元件畫的（整個視窗用
@@ -83,7 +83,8 @@ Open http://127.0.0.1:8100, paste the `engineer` token from `creds`, ask e.g. "�
     有風險（旁邊可能就是會動到 machine 的按鈕），所以沒有進一步嘗試。
   - **需要你親自做的 30 秒操作**：開啟 Podman Desktop → 左側齒輪圖示「Settings」→「Preferences」
     → 找到「Podman」分類 → 「Path to Podman Binary」欄位填入
-    `/Users/haochenglin/.local/podman/bin/podman` → 存檔。完成後回報，我可以立刻重新檢查
+    `~/.local/podman/bin/podman`（依實際安裝路徑填寫完整展開後的路徑，部分欄位不支援 `~` 縮寫時可用
+    `echo $HOME/.local/podman/bin/podman` 查出完整路徑）→ 存檔。完成後回報，我可以立刻重新檢查
     Containers/Images/Volumes/Logs 是否正確顯示。
   - **這與本專案程式碼完全無關**；`podman ps`/`podman logs`/`podman machine list` 在 Terminal 裡
     一律正確顯示容器與機器狀態（已多次驗證），在你設定上面那個欄位之前，教師可持續改用 Terminal
