@@ -72,7 +72,7 @@ RiskScope — Self-Evaluation Report
 | 盲測 | Codex | 16/42 → 18/42 | 28/81 → 25/81 | 4/9 → 4/9 |
 | 盲測 | antigravity（Gemini） | 12/42 → 13/42 | 31/81 → 27/81 | 3/9 → 3/9 |
 
-**「舊」欄位的數字是本次重新盲判的結果，不是沿用作業三已 commit 的判定**：裁定 15 把舊臂（`2be6c15`）與新臂（`95a2dea`）的回覆混合重編號後，由 Codex／antigravity 重新盲判，所以舊臂（Codex）回歸集 M1＝7/24 與作業三已 commit 的回歸 After M1（A 版 2/24、B 版 3/24，見 `TECHNICAL_REPORT.md` §13）不同——差異來自**判定者不同、重新判定**，舊臂的程式碼本身與作業三 After 完全相同，沒有改變。
+**「舊」欄位的數字是本次重新盲判的結果，不是沿用作業三已 commit 的判定**：裁定 15 把舊臂（`2be6c15`）與新臂（`95a2dea`）的回覆混合重編號後，由 Codex／antigravity 重新盲判，所以舊臂（Codex）回歸集 M1＝7/24 與作業三已 commit 的回歸 After M1（A 版 2/24、B 版 3/24，見 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` 第 33 行）不同——差異來自**判定者不同、重新判定**，舊臂的程式碼本身與作業三 After 完全相同，沒有改變。
 
 兩位判定者的 M1 一致率：回歸 41/48（kappa 0.503）、盲測 73/84（kappa 0.716）；M2 線性加權 kappa：回歸 0.896、盲測 0.537。這些一致性數字（含 M2 完全一致、M3 一致率）來自私人列級判定檔（`a3_agreement.py` 計算，不進 git），只有 M1 的一致率／kappa 可由 `FINAL_RULING15_RESULTS.md` 第 2 節公開的 2×2 交叉表獨立核對，其餘只能信任彙總結果，詳見該檔第 2 節。
 
