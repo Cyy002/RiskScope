@@ -1,0 +1,9 @@
+set,rater,arm,m1_rows,n_rows,m2_retained,m2_listed_total,m3_rows,control_rows
+regression,Codex,old,7,24,25,60,0,2
+regression,Codex,new,3,24,30,60,2,2
+regression,antigravity（Gemini）,old,3,24,25,60,0,2
+regression,antigravity（Gemini）,new,4,24,27,60,2,2
+blind,Codex,old,16,42,28,81,4,9
+blind,Codex,new,18,42,25,81,4,9
+blind,antigravity（Gemini）,old,12,42,31,81,3,9
+blind,antigravity（Gemini）,new,13,42,27,81,3,9
