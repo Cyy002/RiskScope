@@ -1559,6 +1559,16 @@ def _generic_free_form_reply(conn, project, result, message, session_id=None, ac
                            + '\n'.join(f'- {q}' for q in prior) + '\n\n（本輪問題）' + message)
     context = {'prompt_question': prompt_question, 'isolated_docs': isolated_docs}
     prompt = reasoning.build_free_form_prompt(prompt_question, isolated_docs, signals)
+    if config.RS_UNIT_REFERENCE:
+        from . import unit_reference
+        ref = unit_reference.reference_block(prompt_question + '\n' + '\n'.join(
+            str(d.get('excerpt', '')) for d in (isolated_docs or []) if isinstance(d, dict)))
+        if ref:
+            prompt = prompt + '\n\n' + ref
+            context['unit_reference'] = unit_reference.detect_dimensions(prompt_question)
+    if config.RS_SINGLE_VERDICT:
+        from . import unit_reference
+        prompt = prompt + unit_reference.SINGLE_VERDICT_INSTRUCTION
     text, diag = call_ollama(prompt, timeout=config.free_form_reply_timeout_seconds())
     if text is None:
         return None, {'status': 'unavailable', 'detail': diag}, None, context

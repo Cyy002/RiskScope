@@ -1,0 +1,69 @@
+"""Package U-1: exact unit-conversion reference for the answer prompt.
+
+Evidence (40 generated unseen questions, 2026-12-14): the baseline's wrong or
+missing key values were mostly unit-conversion slips (坪 vs m², byte vs bit,
+°F vs °C, kVA vs kW). Earlier attempts to have the 8B model write a
+calculation plan made things worse because the plan's own numbers were wrong.
+This module adds no numbers computed by a model: it only states exact,
+textbook conversion factors for the units that actually appear in the user's
+text, like the unit table of a calculator. It is generic (a fixed table of
+dimensions), never specific to a question.
+"""
+import re
+
+# (dimension, regex that detects the unit in user text, reference lines)
+_TABLE = [
+    ('area', r'(坪|平方公尺|平方米|m²|m2|㎡|平方英尺|ft²|公頃|甲地)',
+     ['1 坪 = 400/121 平方公尺 ≈ 3.305785 m²（1 m² ≈ 0.3025 坪）',
+      '1 公頃 = 10,000 m²；1 平方英尺 = 0.09290304 m²',
+      '單價「每坪」時，面積須先換成坪；單價「每平方公尺」時，面積須先換成 m²']),
+    ('data', r'(\d\s*(TB|GB|MB|KB|TiB|GiB|MiB|Tb|Gb|Mb|Kb|位元組|byte|bit)\b|[KMGT]bps|[KMGT]B/s|頻寬|位元)',
+     ['1 byte（位元組，B）= 8 bit（位元，b）；大寫 B 是 byte，小寫 b 是 bit',
+      '十進位：1 KB = 10^3 B，1 MB = 10^6 B，1 GB = 10^9 B，1 TB = 10^12 B（GiB/TiB 才是 2^30、2^40）',
+      '1 Mbps = 10^6 bit/s，1 Gbps = 10^9 bit/s；傳輸時間 = 資料量（換成 bit）÷ 頻寬（bit/s）',
+      '1 小時 = 3,600 秒']),
+    ('temperature', r'(°F|℉|華氏|°C|℃|攝氏)',
+     ['°C = (°F − 32) × 5/9；°F = °C × 9/5 + 32',
+      '比較溫度前，兩個數值必須先換成同一種溫標']),
+    ('power', r'(kVA|KVA|MVA|kW|KW|MW|功率因數|瓩)',
+     ['有效功率 kW = 視在功率 kVA × 功率因數（PF）；kVA 與 kW 不能直接比較',
+      '1 MW = 1,000 kW；1 MVA = 1,000 kVA']),
+    ('length', r'(公里|英里|英哩|mile|km\b|英尺|ft\b|英吋|吋|inch)',
+     ['1 英里 = 1.609344 公里；1 英尺 = 0.3048 公尺；1 英吋 = 2.54 公分']),
+    ('mass', r'(磅|lb\b|lbs|盎司|oz\b|台斤|公斤|kg\b|公噸)',
+     ['1 磅 = 0.45359237 公斤；1 盎司 = 28.349523 公克；1 台斤 = 600 公克；1 公噸 = 1,000 公斤']),
+    ('volume', r'(加侖|gallon|公升|L\b|毫升|立方公尺|m³)',
+     ['1 美制加侖 = 3.785411784 公升；1 立方公尺 = 1,000 公升']),
+    ('time', r'(工作天|工時|人天|人時|小時|分鐘|週|個月)',
+     ['1 天 = 24 小時，1 小時 = 60 分鐘；「工作天 × 每日工時 × 人數」= 總人時',
+      '年費 ÷ 12 = 月費；月費 × 12 = 年費']),
+]
+
+_HEADER = ('【單位換算參考（標準定義，與題目無關的固定資料；只在題目確實用到時引用）】')
+_RULE = ('計算前先確認每個數字的單位，換成同一單位後再相加、相乘或比較；'
+         '若使用者給的數字或結論與你依上述定義重算的結果不同，以重算結果為準並指出差異。')
+
+
+def detect_dimensions(text):
+    text = text or ''
+    return [dim for dim, pat, _ in _TABLE if re.search(pat, text)]
+
+
+def reference_block(text):
+    """Returns the reference text for the units found in `text`, or '' when
+    no listed unit appears (then the prompt is left exactly unchanged)."""
+    dims = detect_dimensions(text)
+    if not dims:
+        return ''
+    lines = [_HEADER]
+    for dim, _pat, refs in _TABLE:
+        if dim in dims:
+            lines.extend('- ' + r for r in refs)
+    lines.append(_RULE)
+    return '\n'.join(lines)
+
+
+SINGLE_VERDICT_INSTRUCTION = (
+    '\n\n【結論格式】全文只能有一個最終結論，放在最後一段，第一行寫「最終結論：」加上明確判斷'
+    '（例如可行／不可行、合格／不合格、來得及／來不及）。前文推演中不要先寫出暫定結論；'
+    '若計算過程中發現與開頭理解不同，以最後的計算為準。')

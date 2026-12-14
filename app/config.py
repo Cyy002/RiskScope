@@ -170,3 +170,10 @@ ADVICE_OLLAMA_NUM_CTX = None
 #: (its own transient/server-side failure, distinct from this project's
 #: timeout/connection-error paths) -- see app/chat.py's do_call().
 ADVICE_HTTP_5XX_RETRY_BACKOFF_SECONDS = 2.0
+
+
+# ---------------------------------------------------------------------------
+# Package U-1 (final/unit-reference): both default off, so the baseline
+# (tag baseline-v1) behaves exactly as before unless explicitly enabled.
+RS_UNIT_REFERENCE = os.getenv('RS_UNIT_REFERENCE', '').strip().lower() in ('1', 'true', 'yes', 'on')
+RS_SINGLE_VERDICT = os.getenv('RS_SINGLE_VERDICT', '').strip().lower() in ('1', 'true', 'yes', 'on')
