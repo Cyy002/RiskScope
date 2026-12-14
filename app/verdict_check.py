@@ -83,3 +83,53 @@ def repair_prompt(question, reply_paragraph, wrong):
             f'{facts}。\n\n使用者問題：{question}\n\n原本的最終結論段落：\n{reply_paragraph}\n\n'
             '請依正確的大小關係重新判斷，只輸出改正後的最終結論段落，第一行以「最終結論：」開頭，'
             '寫出明確判斷與支持判斷的關鍵數字；不要重複分析過程，也不要提到程式核對。')
+
+
+# ---------------------------------------------------------------------------
+# Package U-2b: the first sentence of the final verdict must not assert both
+# a positive and a negative judgement (real case: "最終結論：不可行，…需要約
+# 10.67 小時，小於 14 小時的時窗，因此夠。"). Conditional sentences are skipped.
+_POS_NEGATED = ('不會超支', '未超支', '沒有超支', '不會過載', '未過載', '不會超過', '未超過', '不超過')
+_NEG_WORDS = ('不可行', '不合格', '來不及', '趕不上', '不夠', '不足', '撐不住', '無法', '不能', '超支', '過載')
+_POS_WORDS = ('可行', '合格', '來得及', '趕得上', '足夠', '夠', '撐得住')
+_CONDITIONAL = re.compile(r'(若|如果|假設|除非|條件|前提|否則|但若|一旦)')
+
+
+def first_verdict_sentence(paragraph):
+    p = re.sub(r'^\W*最終結論\W*', '', paragraph or '')
+    m = re.search(r'[。！\n]', p.strip())
+    return p.strip()[:m.start()] if m else p.strip()
+
+
+def polarity_conflict(paragraph):
+    """(positive_word, negative_word) when the first verdict sentence says
+    both, else None."""
+    s = first_verdict_sentence(paragraph).replace('*', '')
+    if not s or _CONDITIONAL.search(s):
+        return None
+    masked = s
+    pos = neg = None
+    for w in _POS_NEGATED:
+        if w in masked:
+            pos = pos or w
+            masked = masked.replace(w, '＿' * len(w))
+    for w in _NEG_WORDS:
+        if w in masked:
+            neg = neg or w
+            masked = masked.replace(w, '＿' * len(w))
+    for w in _POS_WORDS:
+        for m in re.finditer(re.escape(w), masked):
+            before = s[max(0, m.start() - 4):m.start()]
+            if re.search(r'(是否|無法|不會|不能|不)$', before) or re.search(r'(是否|無法)', before):
+                continue  # "無法足夠" / "是否可行" / "不會撐得住": not a positive claim
+            pos = pos or w
+        masked = masked.replace(w, '＿' * len(w))
+    return (pos, neg) if pos and neg else None
+
+
+def conflict_prompt(question, reply_paragraph, conflict):
+    pos, neg = conflict
+    return ('以下是你對使用者問題的回答中「最終結論」段落。程式發現這段的第一句同時寫了相反的判斷'
+            f'（「{neg}」與「{pos}」）。\n\n使用者問題：{question}\n\n原本的最終結論段落：\n{reply_paragraph}\n\n'
+            '請依你在這段中寫出的數字與大小關係，給出一個一致的判斷；只輸出改正後的最終結論段落，'
+            '第一行以「最終結論：」開頭，寫出明確判斷與支持判斷的關鍵數字；不要提到程式核對。')

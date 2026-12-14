@@ -1495,11 +1495,17 @@ def _verdict_check_repair(question, text, context):
     try:
         para = verdict_check.verdict_paragraph(text)
         wrong = verdict_check.wrong_relations(para)
-        if not wrong:
+        conflict = None if wrong else verdict_check.polarity_conflict(para)
+        if not wrong and not conflict:
             return text
         context['verdict_check'] = {'wrong': [w[3] for w in wrong], 'repaired': False}
-        fixed, _d = call_ollama(verdict_check.repair_prompt(question, para, wrong),
-                                timeout=config.free_form_reply_timeout_seconds())
+        if conflict:
+            # package U-2b: one verdict sentence asserting opposite judgements
+            context['verdict_check']['conflict'] = list(conflict)
+            rp = verdict_check.conflict_prompt(question, para, conflict)
+        else:
+            rp = verdict_check.repair_prompt(question, para, wrong)
+        fixed, _d = call_ollama(rp, timeout=config.free_form_reply_timeout_seconds())
         # A32 review: re-check only the repaired reply's OWN verdict paragraph
         # (from its last 最終結論, footer stripped), not the whole raw reply --
         # matters when the repair echoes the original's own footnote verbatim
@@ -1513,7 +1519,8 @@ def _verdict_check_repair(question, text, context):
         # as asked. Falling back is safe (never corrupts); it is simply not
         # maximally effective in that one case.
         fixed_para = verdict_check.verdict_paragraph(fixed) if fixed else ''
-        if fixed_para and not verdict_check.wrong_relations(fixed_para):
+        if fixed_para and not verdict_check.wrong_relations(fixed_para) and \
+                not verdict_check.polarity_conflict(fixed_para):
             context['verdict_check']['repaired'] = True
             start = text.rfind('最終結論')
             tail = text[start:]

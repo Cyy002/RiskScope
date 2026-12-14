@@ -122,3 +122,27 @@ def test_repair_with_unrelated_trailing_remark_safely_falls_back(monkeypatch):
              '順帶一提，上次的案子37天超過客戶要求的47天。')
     text, ctx, calls = _run(monkeypatch, [BAD, noisy])
     assert text == BAD and ctx['verdict_check']['repaired'] is False
+
+
+def test_polarity_conflict_detected_and_negations_respected():
+    assert v.polarity_conflict('最終結論：不可行，需要約 10.67 小時，小於 14 小時的時窗，因此 **夠**。') == ('夠', '不可行')
+    for t in ['最終結論：可行，總費用 72,000 元，未超過預算，不會超支。',
+              '最終結論：不可行，2人×6小時僅 60 人時，無法足夠支持需求',
+              '最終結論：不會撐得住，變壓器過載',
+              '最終結論：若 14:36 前出發則來得及，否則來不及。',
+              '最終結論：不可行，自付金額不足。']:
+        assert v.polarity_conflict(t) is None, t
+
+
+CONFLICT = '計算：10.67 小時。\n\n最終結論：不可行，需要約 10.67 小時，小於 14 小時的時窗，因此夠。'
+
+
+def test_conflict_repaired(monkeypatch):
+    text, ctx, calls = _run(monkeypatch, [CONFLICT, '最終結論：可行，約 10.67 小時，小於 14 小時的時窗。'])
+    assert len(calls) == 2 and '相反的判斷' in calls[1]
+    assert text.endswith('最終結論：可行，約 10.67 小時，小於 14 小時的時窗。') and ctx['verdict_check']['conflict'] == ['夠', '不可行']
+
+
+def test_conflicting_repair_rejected(monkeypatch):
+    text, ctx, calls = _run(monkeypatch, [CONFLICT, '最終結論：不可行，但時間足夠'])
+    assert text == CONFLICT and ctx['verdict_check']['repaired'] is False

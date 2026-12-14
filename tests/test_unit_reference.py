@@ -122,3 +122,7 @@ def test_trimmed_placeholder_block_keeps_verdict_when_single_verdict_on(monkeypa
     monkeypatch.setattr(config, 'RS_SINGLE_VERDICT', False)
     off = chat._generic_free_form_reply(None, 'p', {'documents': []}, '設計18天後安裝5天，22天內可行嗎？')[0]
     assert '最終結論' not in off  # baseline behaviour unchanged
+
+
+def test_single_verdict_allows_insufficient_info_and_out_of_scope():
+    assert '資訊不足，無法判斷' in ur.SINGLE_VERDICT_INSTRUCTION and '超出本系統範圍' in ur.SINGLE_VERDICT_INSTRUCTION
