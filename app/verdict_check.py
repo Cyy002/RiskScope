@@ -20,6 +20,18 @@ _PAIR = re.compile(_NUM + _UNIT + r'[^。；;\n0-9０-９]{0,12}?(' + _GT + '|' 
 _MULT = {'萬': Decimal(10000), '億': Decimal(100000000), '千': Decimal(1000)}
 _FW = str.maketrans('０１２３４５６７８９．，', '0123456789.,')
 
+# "不到"/"未超過"/"未達" are already complete, self-contained negated phrases in
+# _LT above. The bare words (超過/大於/高於/多於/超出/小於/低於/少於) are not --
+# "不超過"/"不大於"/"不高於"/"不多於"/"不超出"/"不少於"/"不低於" are all common,
+# correct ways to state the OPPOSITE relation, but the regex above matches just
+# "超過"/... starting right after the "不", silently dropping the negation and
+# reporting a real "68,587.5 不超過 80,000" (true, 68,587.5 <= 80,000) as a
+# false "backwards comparison". Checked once by looking at the character(s)
+# immediately before the matched word, never applied twice to the
+# already-negated compounds above.
+_NEGATABLE = {'超過', '大於', '高於', '多於', '超出', '小於', '低於', '少於'}
+_NEG_PREFIX_RE = re.compile(r'(?:不|未|沒有|沒)$')
+
 
 def _val(num, mult):
     neg = num.startswith(('-', '−', '－', '零下'))
@@ -56,6 +68,8 @@ def wrong_relations(paragraph):
         if va is None or vb is None:
             continue
         claims_gt = re.fullmatch(_GT, word) is not None
+        if word in _NEGATABLE and _NEG_PREFIX_RE.search(paragraph[:m.start(4)]):
+            claims_gt = not claims_gt
         ok = va > vb if claims_gt else va < vb
         if not ok:
             rel = '>' if va > vb else ('<' if va < vb else '=')

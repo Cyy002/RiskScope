@@ -20,6 +20,32 @@ def test_only_final_paragraph_is_checked():
     assert v.verdict_paragraph('37天超過47天。沒有結論段') == ''
 
 
+def test_negated_comparisons_are_not_falsely_flagged():
+    # A32 review: '不超過'/'不大於'/'不高於'/'不多於'/'不超出'/'不少於'/'不低於' are all
+    # common, CORRECT ways to state the opposite relation, but the bare GT/LT
+    # words they're built from (超過/大於/...) have no leading negation check,
+    # so e.g. "68,587.5 不超過 80,000" (true, 68,587.5 <= 80,000) was read as a
+    # bare "超過" claim and flagged as a false "backwards comparison" -- which
+    # would have triggered a pointless (at best) or corrupting (at worst)
+    # repair call on an already-correct answer.
+    for t in ['最終結論：可行，總價68,587.5元，不超過預算80,000元。',
+              '最終結論：可行，65元不大於100元。',
+              '最終結論：可行，60元不高於100元。',
+              '最終結論：可行，60元不多於100元。',
+              '最終結論：可行，65天不超出100天上限。',
+              '最終結論：可行，150元不少於100元。',
+              '最終結論：可行，150元不低於100元。',
+              '最終結論：可行，65元沒有超過100元。',
+              '最終結論：可行，65元沒超過100元。']:
+        assert v.wrong_relations(v.verdict_paragraph(t)) == [], t
+
+
+def test_negated_comparisons_that_are_genuinely_wrong_are_still_caught():
+    # the negation check must flip the claimed direction, not just silence it
+    w = v.wrong_relations(v.verdict_paragraph('最終結論：可行，總價100元不超過預算50元。'))
+    assert w and w[0][3] == '100 > 50'
+
+
 def _run(monkeypatch, replies, flag=True):
     calls = []
 
@@ -54,3 +80,45 @@ def test_failed_repair_keeps_original(monkeypatch):
 def test_flag_off_single_call(monkeypatch):
     text, ctx, calls = _run(monkeypatch, [BAD], flag=False)
     assert len(calls) == 1 and text == BAD and 'verdict_check' not in ctx
+
+
+def test_repair_uses_the_last_verdict_when_the_model_restates_it(monkeypatch):
+    # A32 review: a repair reply that echoes the still-wrong line before
+    # giving the corrected one ("最終結論：超支...\n\n最終結論：未超支...") used
+    # to be spliced in from its FIRST occurrence (find(), not rfind()),
+    # reintroducing both the old wrong statement and the new correct one --
+    # the exact multi-verdict self-contradiction U-1b's keep_final_verdict
+    # exists to prevent, just reintroduced one call later.
+    restated = ('最終結論：超支，2,939,543.75元超過328萬元。\n\n'
+                '最終結論：未超支，總價2,939,543.75元，小於預算328萬元。')
+    text, ctx, calls = _run(monkeypatch, [BAD, restated])
+    assert ctx['verdict_check']['repaired'] is True
+    assert text.count('最終結論') == 1 and '超過328萬元' not in text and '未超支' in text
+
+
+def test_repair_echoing_the_original_footnote_is_not_rejected_by_its_own_stray_figures(monkeypatch):
+    # A32 review: validating against the whole raw `fixed` string (instead of
+    # just its own verdict paragraph) meant that if the repair echoed the
+    # original reply's "（以上部分數字…)" footnote verbatim, any stray digit
+    # pattern in there could in principle trip a spurious comparison and veto
+    # an otherwise-correct repair. Scoping to verdict_paragraph(fixed) (which
+    # strips that same footnote, like the very first check on `text` does)
+    # removes that risk.
+    good_with_echoed_footer = ('最終結論：未超支，總價2,939,543.75元，小於預算328萬元。\n\n'
+                                '（以上部分數字為系統分析時推算，包括：328萬元、低於54萬元，請自行核實後採用。）')
+    text, ctx, calls = _run(monkeypatch, [BAD, good_with_echoed_footer])
+    assert ctx['verdict_check']['repaired'] is True and '未超支' in text
+
+
+def test_repair_with_unrelated_trailing_remark_safely_falls_back(monkeypatch):
+    # Known, documented limitation (see _verdict_check_repair's comment): a
+    # repair whose correct verdict is followed, in the SAME paragraph with no
+    # footer/blank-line boundary, by unrelated prose containing its own bad
+    # comparison has no reliable cut point -- the repair is discarded and the
+    # ORIGINAL (still wrong) text is kept. This asserts that fallback stays
+    # safe (the original, not some spliced-together mix) rather than silently
+    # claiming the broader case is fixed.
+    noisy = ('最終結論：未超支，總價2,939,543.75元，小於預算328萬元。'
+             '順帶一提，上次的案子37天超過客戶要求的47天。')
+    text, ctx, calls = _run(monkeypatch, [BAD, noisy])
+    assert text == BAD and ctx['verdict_check']['repaired'] is False

@@ -1500,13 +1500,35 @@ def _verdict_check_repair(question, text, context):
         context['verdict_check'] = {'wrong': [w[3] for w in wrong], 'repaired': False}
         fixed, _d = call_ollama(verdict_check.repair_prompt(question, para, wrong),
                                 timeout=config.free_form_reply_timeout_seconds())
-        if fixed and '最終結論' in fixed and not verdict_check.wrong_relations(fixed):
+        # A32 review: re-check only the repaired reply's OWN verdict paragraph
+        # (from its last 最終結論, footer stripped), not the whole raw reply --
+        # matters when the repair echoes the original's own footnote verbatim
+        # (its stray figures could otherwise trip a comparison check). Note
+        # this does NOT rescue a repair whose correct verdict is followed, in
+        # the SAME paragraph with no footer/blank-line boundary, by unrelated
+        # prose that happens to contain its own bad comparison -- there is no
+        # reliable boundary to cut at there, so that case still conservatively
+        # falls back to the original (unrepaired, still-wrong) text rather
+        # than risk splicing in only part of a reply the model didn't format
+        # as asked. Falling back is safe (never corrupts); it is simply not
+        # maximally effective in that one case.
+        fixed_para = verdict_check.verdict_paragraph(fixed) if fixed else ''
+        if fixed_para and not verdict_check.wrong_relations(fixed_para):
             context['verdict_check']['repaired'] = True
             start = text.rfind('最終結論')
             tail = text[start:]
             j = tail.find('（以上部分數字')
             footer = tail[j:] if j >= 0 else ''
-            return text[:start] + fixed.strip()[fixed.strip().find('最終結論'):] + ('\n\n' + footer if footer else '')
+            # A32 review: use the LAST 最終結論 in `fixed` (fixed_para, already
+            # rfind-based and already the exact text just validated above),
+            # not the FIRST -- the original code sliced from `fixed`'s first
+            # occurrence, so a repair reply that merely restates the verdict
+            # (e.g. echoes the old wrong line before giving the corrected
+            # one) spliced BOTH the still-wrong first statement and the
+            # corrected second one into the final answer, reintroducing the
+            # exact multi-verdict self-contradiction U-1b's keep_final_verdict
+            # exists to prevent.
+            return text[:start] + fixed_para.strip() + ('\n\n' + footer if footer else '')
         return text
     except Exception:  # noqa: BLE001 -- never break the answer path
         return text
