@@ -14,6 +14,12 @@
 > `e89ffd9`／作業三 After，凍結於 `2be6c15`）維持不變為正式繳交版本；期末曾
 > 正式驗證過的改進（`final/improvements` 分支）結論為不採用，詳見
 > `documents/PROJECT_PLAN_FINAL.md` §12.4 與 `documents/SELF_EVALUATION.md` 第 3 節。
+> **候選包（尚未採用，準備中）**：分支 `final/submission-v2`／`final/submission-v2-on`
+> 整合了單位換算參考、單一結論格式、結論數字比較核對與誠實結論類型（資訊不足／
+> 超出範圍）四項改進，已通過程式碼審查與多輪真機評估（60 題全新驗證集結論正確率
+> 66.7%→93.3%、控制題誤判 11/30→1/30），但第三輪驗證集（s15）仍在執行中，**尚未
+> 決定是否切換、`final/submission` 本身未變動**。現況、數據與切換流程見
+> `ai_progress/FINAL/U1_SERIES_CANDIDATE.md`。
 
 > **作業三（指定作業 3：Agent 功能強化與實驗）評分者請先看這裡**：`ai_progress/ASSIGNMENT3/README.md` 的「繳交入口」→ 精簡實驗報告 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` → 課程規範對照表 `ai_progress/ASSIGNMENT3/COURSE_REQUIREMENTS_MAP.md`。強化功能由環境變數 `RS_ADVICE_VERIFY=on` 開啟（預設關閉，關閉時行為與作業二相同）；主要假設 H1 未獲支持，詳見報告。
 
