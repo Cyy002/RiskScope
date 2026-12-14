@@ -1486,6 +1486,32 @@ def _llm_reply(result, deterministic_text, newly_accepted, unclaimed=(), fresh_c
 _FEASIBILITY_CLAIM_RE = re.compile(r'(可以如期|能夠如期|能如期|如期完成|如期上線|如期達成|沒有問題|可以達成|可以完成)')
 
 
+def _verdict_check_repair(question, text, context):
+    """Package U-2 (RS_VERDICT_CHECK): if the final-verdict paragraph states a
+    numeric comparison backwards, ask once for a corrected paragraph and keep
+    it only if it passes the same check; otherwise leave the reply unchanged
+    and record the finding. Never raises."""
+    from . import verdict_check
+    try:
+        para = verdict_check.verdict_paragraph(text)
+        wrong = verdict_check.wrong_relations(para)
+        if not wrong:
+            return text
+        context['verdict_check'] = {'wrong': [w[3] for w in wrong], 'repaired': False}
+        fixed, _d = call_ollama(verdict_check.repair_prompt(question, para, wrong),
+                                timeout=config.free_form_reply_timeout_seconds())
+        if fixed and '最終結論' in fixed and not verdict_check.wrong_relations(fixed):
+            context['verdict_check']['repaired'] = True
+            start = text.rfind('最終結論')
+            tail = text[start:]
+            j = tail.find('（以上部分數字')
+            footer = tail[j:] if j >= 0 else ''
+            return text[:start] + fixed.strip()[fixed.strip().find('最終結論'):] + ('\n\n' + footer if footer else '')
+        return text
+    except Exception:  # noqa: BLE001 -- never break the answer path
+        return text
+
+
 def _generic_free_form_reply(conn, project, result, message, session_id=None, actor=None):
     """Architecture revision 2026-11-04 (user-authorized; see app/reasoning.py's
     FREE_FORM_DISCIPLINE_PROMPT docstring for the full rationale and Batch F
@@ -1570,6 +1596,8 @@ def _generic_free_form_reply(conn, project, result, message, session_id=None, ac
         from . import unit_reference
         prompt = prompt + unit_reference.SINGLE_VERDICT_INSTRUCTION
     text, diag = call_ollama(prompt, timeout=config.free_form_reply_timeout_seconds())
+    if config.RS_VERDICT_CHECK and text:
+        text = _verdict_check_repair(prompt_question, text, context)
     if text is None:
         return None, {'status': 'unavailable', 'detail': diag}, None, context
     schedule = reasoning.parse_schedule_block(text, ldg)
