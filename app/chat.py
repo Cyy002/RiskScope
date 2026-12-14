@@ -1588,6 +1588,13 @@ def _generic_free_form_reply(conn, project, result, message, session_id=None, ac
         # parse_schedule_block() return None, which already triggers this).
         trimmed = text.split('【排程計算】', 1)[0].rstrip()
         if trimmed:
+            if config.RS_SINGLE_VERDICT:
+                # package U-1b: a final verdict written after the discarded
+                # block must survive the trim (it is the answer itself)
+                from . import unit_reference
+                kept = unit_reference.keep_final_verdict(text.split('【排程計算】', 1)[1])
+                if kept and '最終結論' not in trimmed:
+                    trimmed = trimmed + '\n\n' + kept
             text = trimmed
     if schedule and schedule.get('deadline') is not None and schedule['total'] > schedule['deadline']:
         if _affirms_without_negation(text, _FEASIBILITY_CLAIM_RE):

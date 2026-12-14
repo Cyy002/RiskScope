@@ -64,6 +64,18 @@ def reference_block(text):
 
 
 SINGLE_VERDICT_INSTRUCTION = (
-    '\n\n【結論格式】全文只能有一個最終結論，放在最後一段，第一行寫「最終結論：」加上明確判斷'
-    '（例如可行／不可行、合格／不合格、來得及／來不及）。前文推演中不要先寫出暫定結論；'
+    '\n\n【結論格式】全文只能有一個最終結論，放在分析的最後一段（若有【排程計算】區塊，放在該區塊之前），'
+    '該段第一行寫「最終結論：」加上明確判斷（例如可行／不可行、合格／不合格、來得及／來不及），'
+    '並寫出支持判斷的關鍵數字。前文推演中不要先寫出暫定結論；'
     '若計算過程中發現與開頭理解不同，以最後的計算為準。')
+
+
+def keep_final_verdict(removed_tail):
+    """Lines starting with 最終結論 inside text that is about to be trimmed
+    (e.g. after a discarded 【排程計算】 block) -- returned so the verdict is
+    not lost together with the discarded block."""
+    out = []
+    for line in (removed_tail or '').splitlines():
+        if line.strip().lstrip('*#> ').startswith('最終結論'):
+            out.append(line.strip())
+    return '\n'.join(out)

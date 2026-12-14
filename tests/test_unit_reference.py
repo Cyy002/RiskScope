@@ -51,3 +51,25 @@ def test_unit_flag_without_units_leaves_prompt_unchanged(monkeypatch):
 def test_single_verdict_instruction(monkeypatch):
     a, _ = _run(monkeypatch, '這個方案好不好？', single=True)
     assert '最終結論：' in a[0]
+
+
+def test_keep_final_verdict_lines():
+    tail = '\n任務id=A 工期=數字\n\n**最終結論：不可行**，總工期 23 天超過 22 天。\n'
+    assert ur.keep_final_verdict(tail) == '**最終結論：不可行**，總工期 23 天超過 22 天。'
+    assert ur.keep_final_verdict('任務id=A 工期=數字') == ''
+
+
+def test_trimmed_placeholder_block_keeps_verdict_when_single_verdict_on(monkeypatch):
+    reply = '分析……總工期 23 天。\n\n【排程計算】\n任務id=A 工期=數字\n\n最終結論：不可行，23 天超過 22 天。'
+
+    def fake(prompt, timeout=None, **kw):
+        return reply, {'status': 'success'}
+
+    monkeypatch.setattr(chat, 'call_ollama', fake)
+    monkeypatch.setattr(chat, '_read_project_signals', lambda conn, project: {})
+    monkeypatch.setattr(config, 'RS_SINGLE_VERDICT', True)
+    on = chat._generic_free_form_reply(None, 'p', {'documents': []}, '設計18天後安裝5天，22天內可行嗎？')[0]
+    assert '【排程計算】' not in on and '最終結論：不可行' in on
+    monkeypatch.setattr(config, 'RS_SINGLE_VERDICT', False)
+    off = chat._generic_free_form_reply(None, 'p', {'documents': []}, '設計18天後安裝5天，22天內可行嗎？')[0]
+    assert '最終結論' not in off  # baseline behaviour unchanged
