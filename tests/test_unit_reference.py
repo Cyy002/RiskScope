@@ -16,6 +16,32 @@ def test_reference_block_contains_exact_factors_and_nothing_when_no_units():
     assert ur.reference_block('這個方案好不好？') == ''
 
 
+def test_does_not_false_trigger_on_english_loanwords_or_bare_calendar_references():
+    # A30 review: 'ft\\b'/'lb\\b'/'L\\b' had no LEADING boundary, so they
+    # matched as a bare SUBSTRING at the end of any English word ending in
+    # those letters -- common loanwords in Chinese business text ("night
+    # shift", "draft", "soft launch", "light bulb", clothing size "XL",
+    # brand name "DELL") all falsely triggered length/mass/volume. Likewise
+    # bare "週" fired on "本週"/"下週"/"週期", which have no day/hour quantity
+    # to convert at all.
+    for text in ('請排 night shift 班表', '這是 draft 版本', 'soft launch 先上線',
+                 'bulb 燈泡要換', '這件外套要訂 XL 尺寸', 'DELL 的型號要確認',
+                 '本週要交報告', '下週一前完成', '這個方案週期要抓'):
+        assert ur.detect_dimensions(text) == [], text
+
+
+def test_still_triggers_on_real_quantities_with_those_units():
+    # The fix must not lose the legitimate cases: a digit directly
+    # attached to ft/lb/L(/mL), and a counted 週 (數字或中文數詞+週).
+    assert ur.detect_dimensions('身高 5.5ft 高嗎') == ['length']
+    assert ur.detect_dimensions('重量 150lb 可以嗎') == ['mass']
+    assert ur.detect_dimensions('要帶 5L 水') == ['volume']
+    assert ur.detect_dimensions('500mL 夠不夠') == ['volume']
+    assert ur.detect_dimensions('3週內完成') == ['time']
+    assert ur.detect_dimensions('兩週後交付') == ['time']
+    assert '1 週 = 7 天' in ur.reference_block('兩週後交付')
+
+
 def _run(monkeypatch, msg, unit=False, single=False):
     calls = []
 
@@ -57,6 +83,29 @@ def test_keep_final_verdict_lines():
     tail = '\n任務id=A 工期=數字\n\n**最終結論：不可行**，總工期 23 天超過 22 天。\n'
     assert ur.keep_final_verdict(tail) == '**最終結論：不可行**，總工期 23 天超過 22 天。'
     assert ur.keep_final_verdict('任務id=A 工期=數字') == ''
+
+
+def test_keep_final_verdict_recognizes_list_and_numbered_prefixes():
+    # A28/A29's real 14B replies routinely prefix a verdict line with a
+    # bullet dash or numbering ("- **結論**：...", "1. 最終結論：...") -- the
+    # bare lstrip('*#> ') in the original version did not strip '-', digits,
+    # or full-width indentation, so this exact, very common LLM formatting
+    # style silently defeated the whole point of U-1b (the verdict would be
+    # dropped along with the discarded schedule block, same bug it existed
+    # to fix).
+    assert ur.keep_final_verdict('- 最終結論：可行，總工期 10 天') == '- 最終結論：可行，總工期 10 天'
+    assert ur.keep_final_verdict('1. 最終結論：可行') == '1. 最終結論：可行'
+    assert ur.keep_final_verdict('　最終結論：可行') == '最終結論：可行'
+
+
+def test_keep_final_verdict_keeps_only_the_last_line():
+    # If the model states 最終結論 more than once in the discarded tail
+    # (restating/revising it), keeping every match would hand back two
+    # (possibly conflicting) 最終結論 lines -- defeating RS_SINGLE_VERDICT's
+    # entire purpose. Only the last one is kept, consistent with the
+    # instruction's own "以最後的計算為準" rule.
+    tail = '最終結論：可行\n再檢查一次後\n最終結論：不可行'
+    assert ur.keep_final_verdict(tail) == '最終結論：不可行'
 
 
 def test_trimmed_placeholder_block_keeps_verdict_when_single_verdict_on(monkeypatch):

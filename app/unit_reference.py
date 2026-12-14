@@ -28,14 +28,14 @@ _TABLE = [
     ('power', r'(kVA|KVA|MVA|kW|KW|MW|功率因數|瓩)',
      ['有效功率 kW = 視在功率 kVA × 功率因數（PF）；kVA 與 kW 不能直接比較',
       '1 MW = 1,000 kW；1 MVA = 1,000 kVA']),
-    ('length', r'(公里|英里|英哩|mile|km\b|英尺|ft\b|英吋|吋|inch)',
+    ('length', r'(公里|英里|英哩|mile|km\b|英尺|\d\s*ft\b|英吋|吋|inch)',
      ['1 英里 = 1.609344 公里；1 英尺 = 0.3048 公尺；1 英吋 = 2.54 公分']),
-    ('mass', r'(磅|lb\b|lbs|盎司|oz\b|台斤|公斤|kg\b|公噸)',
+    ('mass', r'(磅|\d\s*lbs?\b|盎司|oz\b|台斤|公斤|kg\b|公噸)',
      ['1 磅 = 0.45359237 公斤；1 盎司 = 28.349523 公克；1 台斤 = 600 公克；1 公噸 = 1,000 公斤']),
-    ('volume', r'(加侖|gallon|公升|L\b|毫升|立方公尺|m³)',
+    ('volume', r'(加侖|gallon|公升|\d\s*m?[Ll]\b|毫升|立方公尺|m³)',
      ['1 美制加侖 = 3.785411784 公升；1 立方公尺 = 1,000 公升']),
-    ('time', r'(工作天|工時|人天|人時|小時|分鐘|週|個月)',
-     ['1 天 = 24 小時，1 小時 = 60 分鐘；「工作天 × 每日工時 × 人數」= 總人時',
+    ('time', r'(工作天|工時|人天|人時|小時|分鐘|\d\s*週|[一二兩三四五六七八九十幾半]\s*週|個月)',
+     ['1 天 = 24 小時，1 小時 = 60 分鐘；1 週 = 7 天；「工作天 × 每日工時 × 人數」= 總人時',
       '年費 ÷ 12 = 月費；月費 × 12 = 年費']),
 ]
 
@@ -70,12 +70,24 @@ SINGLE_VERDICT_INSTRUCTION = (
     '若計算過程中發現與開頭理解不同，以最後的計算為準。')
 
 
+_LIST_PREFIX_RE = re.compile(r'^[\s*#>\-•　]*(?:[0-9]+|[一二三四五六七八九十]+)?[.、)）]?\s*')
+
+
 def keep_final_verdict(removed_tail):
-    """Lines starting with 最終結論 inside text that is about to be trimmed
-    (e.g. after a discarded 【排程計算】 block) -- returned so the verdict is
-    not lost together with the discarded block."""
-    out = []
+    """The (single) line starting with 最終結論 inside text that is about to
+    be trimmed (e.g. after a discarded 【排程計算】 block) -- returned so the
+    verdict is not lost together with the discarded block.
+
+    Only the LAST such line is kept: if the model wrote more than one
+    (restating or revising it after the garbage schedule block), the single-
+    verdict instruction's own rule is "以最後的計算為準" -- keeping every match
+    would instead hand back two (possibly conflicting) 最終結論 lines, defeating
+    the one-verdict guarantee this function exists to preserve. The prefix
+    strip covers common list/heading decoration (-, *, #, >, full-width
+    indent, numbered/bulleted list markers) a model may put before the label,
+    not just a bare line."""
+    found = None
     for line in (removed_tail or '').splitlines():
-        if line.strip().lstrip('*#> ').startswith('最終結論'):
-            out.append(line.strip())
-    return '\n'.join(out)
+        if _LIST_PREFIX_RE.sub('', line.strip()).startswith('最終結論'):
+            found = line.strip()
+    return found or ''
