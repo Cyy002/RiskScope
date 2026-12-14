@@ -146,3 +146,45 @@ def test_conflict_repaired(monkeypatch):
 def test_conflicting_repair_rejected(monkeypatch):
     text, ctx, calls = _run(monkeypatch, [CONFLICT, '最終結論：不可行，但時間足夠'])
     assert text == CONFLICT and ctx['verdict_check']['repaired'] is False
+
+
+def test_polarity_conflict_handles_double_negation_quotes_and_hedges():
+    # A33 review: each of these is a real, correct (internally consistent)
+    # sentence pattern that the original word-list scan would have
+    # misjudged as a polarity conflict and sent off for a pointless (or
+    # risky) repair call.
+    for t in [
+        '最終結論：並非不可行，而是可行。',                           # double negation ("並非X")
+        '最終結論：並非不可行，雖然有些風險但可以執行。',
+        '最終結論：可行，並非來不及，時間充裕。',
+        '最終結論：可行，雖然同事說『不可行』但其實數字是夠的。',      # quoting someone else's claim
+        '最終結論：視情況而定，資料齊全時可行，資料不足則不可行。',    # conditional wording not in the original trigger list
+        '最終結論：可行，資料齊全時夠用，資料不全時則不足，需視情況而定。',
+        '最終結論：可行，雖然無法確定確切的稅後金額，但保守估計仍在預算內。',  # 無法+確定: a numeric hedge, not infeasibility
+        '最終結論：不合格，因為溫度超過規範且未達到最低合格線。',      # 合格線 is a noun, not a repeated positive claim
+        '最終結論：可行，本方案不至於超支。',                         # 不至於超支: same family as 不會超支/未超支
+    ]:
+        assert v.polarity_conflict(t) is None, t
+    # negation must flip/suppress the claim, not just silence the whole check:
+    # a genuine conflict elsewhere in the same sentence is still caught.
+    assert v.polarity_conflict(
+        '最終結論：不可行，需要約 10.67 小時，小於 14 小時的時窗，因此 **夠**。') == ('夠', '不可行')
+
+
+def test_polarity_conflict_and_wrong_relation_together_safely_falls_back(monkeypatch):
+    # Known, documented limitation: when a verdict paragraph has BOTH a
+    # backwards numeric comparison AND a polarity conflict, only one repair
+    # call is made (wrong_relations takes priority; its prompt only
+    # mentions the numeric issue), but the repair result is validated
+    # against BOTH checks. A repair that correctly fixes just the numeric
+    # issue it was asked about, while leaving the untouched polarity
+    # conflict exactly as before, is therefore rejected as a whole. This is
+    # safe (falls back to the original, not a partial splice) but not
+    # maximally effective -- same trade-off as A32's unrelated-trailing-
+    # remark case, not silently claimed as fixed here.
+    both = ('計算：10.67 小時。\n\n最終結論：不可行，需要約 10.67 小時，小於 14 小時的時窗，因此夠，'
+            '總價293.95萬元超過預算3,280,000元。\n\n（以上部分數字為系統分析時推算）')
+    numeric_only_repair = ('最終結論：不可行，需要約10.67小時，小於14小時的時窗，因此夠，'
+                            '總價293.95萬元小於預算3,280,000元。')
+    text, ctx, calls = _run(monkeypatch, [both, numeric_only_repair])
+    assert text == both and ctx['verdict_check']['repaired'] is False

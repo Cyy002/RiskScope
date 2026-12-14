@@ -89,10 +89,23 @@ def repair_prompt(question, reply_paragraph, wrong):
 # Package U-2b: the first sentence of the final verdict must not assert both
 # a positive and a negative judgement (real case: "最終結論：不可行，…需要約
 # 10.67 小時，小於 14 小時的時窗，因此夠。"). Conditional sentences are skipped.
-_POS_NEGATED = ('不會超支', '未超支', '沒有超支', '不會過載', '未過載', '不會超過', '未超過', '不超過')
+_POS_NEGATED = ('不會超支', '未超支', '沒有超支', '不至於超支', '不會過載', '未過載', '不至於過載',
+                '不會超過', '未超過', '不超過')
 _NEG_WORDS = ('不可行', '不合格', '來不及', '趕不上', '不夠', '不足', '撐不住', '無法', '不能', '超支', '過載')
 _POS_WORDS = ('可行', '合格', '來得及', '趕得上', '足夠', '夠', '撐得住')
-_CONDITIONAL = re.compile(r'(若|如果|假設|除非|條件|前提|否則|但若|一旦)')
+_CONDITIONAL = re.compile(r'(若|如果|假設|除非|條件|前提|否則|但若|一旦|視.{0,6}而定|視情況|端看|取決於|分情況)')
+# A28–A31 review (double negation): "並非不可行"/"並非來不及" asserts the OPPOSITE
+# of the bare word that follows -- counting it as that word's own polarity is
+# exactly backwards.
+_DOUBLE_NEG_RE = re.compile(r'(並非|並不是|絕非|從不|從來不)$')
+# A28 review: a reply routinely quotes the user's/colleague's original (often
+# wrong) claim before refuting it ("同事說『不可行』但其實夠的") -- a quoted
+# mention is not the system's own assertion.
+_QUOTE_RE = re.compile(r'[『「"“][^』」"”]{0,12}[』」"”]')
+# "無法"/"不能" are the two bare NEG words generic enough to prefix almost any
+# verb, not just a feasibility claim -- "無法確定/確認/得知/保證/估計…" hedges
+# about NUMERIC certainty, not about whether the plan itself works.
+_EPISTEMIC_HEDGE_RE = re.compile(r'(確定|確認|得知|保證|估計|算出|預測|排除)')
 
 
 def first_verdict_sentence(paragraph):
@@ -101,27 +114,46 @@ def first_verdict_sentence(paragraph):
     return p.strip()[:m.start()] if m else p.strip()
 
 
+def _strip_quotes(s):
+    return _QUOTE_RE.sub(lambda m: '＿' * len(m.group()), s)
+
+
 def polarity_conflict(paragraph):
     """(positive_word, negative_word) when the first verdict sentence says
     both, else None."""
     s = first_verdict_sentence(paragraph).replace('*', '')
     if not s or _CONDITIONAL.search(s):
         return None
-    masked = s
+    masked = _strip_quotes(s)
     pos = neg = None
     for w in _POS_NEGATED:
         if w in masked:
             pos = pos or w
             masked = masked.replace(w, '＿' * len(w))
     for w in _NEG_WORDS:
-        if w in masked:
+        for m in re.finditer(re.escape(w), masked):
+            # Context is read from `s` (the real, pre-mask text), not
+            # `masked` -- every substitution above preserves length, so
+            # positions still line up, but by now `masked` may have already
+            # blanked out an earlier NEG_WORDS match (e.g. 無法 immediately
+            # before 足夠, checked in the POS_WORDS pass below) that the
+            # exclusion checks still need to see.
+            before = s[max(0, m.start() - 4):m.start()]
+            if _DOUBLE_NEG_RE.search(before):
+                continue  # "並非不可行": asserts the opposite, not a NEG claim
+            if w in ('無法', '不能') and _EPISTEMIC_HEDGE_RE.match(s[m.end():m.end() + 2]):
+                continue  # "無法確定/確認/...": a numeric hedge, not infeasibility
             neg = neg or w
-            masked = masked.replace(w, '＿' * len(w))
+        masked = masked.replace(w, '＿' * len(w))
     for w in _POS_WORDS:
         for m in re.finditer(re.escape(w), masked):
             before = s[max(0, m.start() - 4):m.start()]
-            if re.search(r'(是否|無法|不會|不能|不)$', before) or re.search(r'(是否|無法)', before):
-                continue  # "無法足夠" / "是否可行" / "不會撐得住": not a positive claim
+            after = s[m.end():m.end() + 2]
+            if re.search(r'(是否|無法|不會|不能|不)$', before) or re.search(r'(是否|無法)', before) \
+                    or _DOUBLE_NEG_RE.search(before):
+                continue  # "無法足夠" / "是否可行" / "不會撐得住" / "並非不可行": not a positive claim
+            if w == '合格' and re.match(r'(線|證|率|標準|者)', after):
+                continue  # "合格線/合格證/合格率": a noun, not an assertion
             pos = pos or w
         masked = masked.replace(w, '＿' * len(w))
     return (pos, neg) if pos and neg else None
