@@ -173,8 +173,12 @@ ADVICE_HTTP_5XX_RETRY_BACKOFF_SECONDS = 2.0
 
 
 # ---------------------------------------------------------------------------
-# Package U-1 (final/unit-reference): both default off, so the baseline
-# (tag baseline-v1) behaves exactly as before unless explicitly enabled.
-RS_UNIT_REFERENCE = os.getenv('RS_UNIT_REFERENCE', '').strip().lower() in ('1', 'true', 'yes', 'on')
-RS_SINGLE_VERDICT = os.getenv('RS_SINGLE_VERDICT', '').strip().lower() in ('1', 'true', 'yes', 'on')
-RS_VERDICT_CHECK = os.getenv('RS_VERDICT_CHECK', '').strip().lower() in ('1', 'true', 'yes', 'on')
+# final/submission-v2-on (branch-only default-flip, package A34): U-1/U-2/U-2b
+# default ON here -- reviewed in ai_progress/FINAL/A30_UNIT_REFERENCE_REVIEW.md,
+# A32_U2_REVIEW.md, A33_U2B_REVIEW.md. Still override-able per flag via env
+# var (e.g. RS_VERDICT_CHECK=0) for anyone who wants to turn one back off
+# without rebuilding. final/submission-v2 (no "-on" suffix) keeps the
+# baseline-v1 off-by-default values this branch is otherwise identical to.
+RS_UNIT_REFERENCE = os.getenv('RS_UNIT_REFERENCE', '1').strip().lower() not in ('0', 'false', 'no', 'off')
+RS_SINGLE_VERDICT = os.getenv('RS_SINGLE_VERDICT', '1').strip().lower() not in ('0', 'false', 'no', 'off')
+RS_VERDICT_CHECK = os.getenv('RS_VERDICT_CHECK', '1').strip().lower() not in ('0', 'false', 'no', 'off')
