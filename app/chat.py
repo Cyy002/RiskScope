@@ -1496,10 +1496,15 @@ def _verdict_check_repair(question, text, context):
         para = verdict_check.verdict_paragraph(text)
         wrong = verdict_check.wrong_relations(para)
         conflict = None if wrong else verdict_check.polarity_conflict(para)
-        if not wrong and not conflict:
+        unsupported = bool(para) and not wrong and not conflict and verdict_check.lacks_support(para)
+        if not wrong and not conflict and not unsupported:
             return text
         context['verdict_check'] = {'wrong': [w[3] for w in wrong], 'repaired': False}
-        if conflict:
+        if unsupported:
+            # package U-3: a verdict with no number behind it
+            context['verdict_check']['unsupported'] = True
+            rp = verdict_check.support_prompt(question, text, para)
+        elif conflict:
             # package U-2b: one verdict sentence asserting opposite judgements
             context['verdict_check']['conflict'] = list(conflict)
             rp = verdict_check.conflict_prompt(question, para, conflict)
@@ -1520,7 +1525,8 @@ def _verdict_check_repair(question, text, context):
         # maximally effective in that one case.
         fixed_para = verdict_check.verdict_paragraph(fixed) if fixed else ''
         if fixed_para and not verdict_check.wrong_relations(fixed_para) and \
-                not verdict_check.polarity_conflict(fixed_para):
+                not verdict_check.polarity_conflict(fixed_para) and \
+                not (unsupported and verdict_check.lacks_support(fixed_para)):
             context['verdict_check']['repaired'] = True
             start = text.rfind('最終結論')
             tail = text[start:]

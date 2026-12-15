@@ -165,3 +165,35 @@ def conflict_prompt(question, reply_paragraph, conflict):
             f'（「{neg}」與「{pos}」）。\n\n使用者問題：{question}\n\n原本的最終結論段落：\n{reply_paragraph}\n\n'
             '請依你在這段中寫出的數字與大小關係，給出一個一致的判斷；只輸出改正後的最終結論段落，'
             '第一行以「最終結論：」開頭，寫出明確判斷與支持判斷的關鍵數字；不要提到程式核對。')
+
+
+# ---------------------------------------------------------------------------
+# Package U-3: a final verdict must carry the number(s) it rests on.
+# Real U-2b run (seed 20261215): 7 of 13 imperfect replies ended with a bare
+# "最終結論：可行。" (or an empty verdict) although the analysis above had
+# computed the deciding figure; a user cannot check such a verdict, and the
+# missing figure is also where wrong verdicts hide. The repair asks the model
+# to restate the verdict from ITS OWN analysis (no number from the program),
+# with both sides of the comparison in the threshold's unit.
+_NO_NUMBER_OK = re.compile(r'(資訊不足|無法判斷|超出本系統範圍|超出系統範圍)')
+_DIGIT = re.compile(r'[0-9０-９]')
+
+
+def lacks_support(paragraph):
+    """True when the verdict paragraph states a judgement without any number
+    (or is empty). Verdicts that are explicitly 'information missing' or
+    'out of scope' need no number."""
+    body = re.sub(r'^\W*最終結論\W*', '', paragraph or '').strip()
+    if _NO_NUMBER_OK.search(body):
+        return False
+    return not _DIGIT.search(body)
+
+
+def support_prompt(question, reply_text, reply_paragraph):
+    analysis = (reply_text or '')[-3000:]
+    return ('以下是你對使用者問題的完整回答（節錄最後部分），其中「最終結論」只寫了判斷、沒有寫出支持判斷的數字。'
+            f'\n\n使用者問題：{question}\n\n你的回答：\n{analysis}\n\n原本的最終結論段落：\n{reply_paragraph}\n\n'
+            '請只根據你在上面分析中已經算出的數字，重寫最終結論段落：第一行以「最終結論：」開頭並給出明確判斷，'
+            '接著寫出決定判斷的關鍵數字，並把計算結果換成與題目門檻（期限、預算、上限或規範值）相同的單位，'
+            '以「A ＞ B」或「A ＜ B」的形式和門檻比較；若比較結果與原判斷不同，以數字為準。'
+            '不要新增分析中沒有的數字，不要提到程式核對。')

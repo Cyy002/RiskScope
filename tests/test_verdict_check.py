@@ -188,3 +188,27 @@ def test_polarity_conflict_and_wrong_relation_together_safely_falls_back(monkeyp
                             '總價293.95萬元小於預算3,280,000元。')
     text, ctx, calls = _run(monkeypatch, [both, numeric_only_repair])
     assert text == both and ctx['verdict_check']['repaired'] is False
+
+
+def test_lacks_support():
+    assert v.lacks_support('最終結論：可行。')
+    assert v.lacks_support('最終結論：')
+    assert not v.lacks_support('最終結論：可行，總費用 72,000 元 ＜ 預算 80,000 元。')
+    assert not v.lacks_support('最終結論：資訊不足，無法判斷（缺少出發時間）。')
+    assert not v.lacks_support('最終結論：超出本系統範圍，本系統不代為下單。')
+
+
+BARE = '計算：總費用 72,000 元，預算 80,000 元。\n\n最終結論：可行。\n\n（以上部分數字為系統分析時推算）'
+
+
+def test_bare_verdict_gets_supported(monkeypatch):
+    good = '最終結論：可行，總費用 72,000 元 ＜ 預算 80,000 元。'
+    text, ctx, calls = _run(monkeypatch, [BARE, good])
+    assert len(calls) == 2 and '沒有寫出支持判斷的數字' in calls[1] and '72,000' in calls[1]
+    assert '72,000 元 ＜ 預算 80,000 元' in text and text.rstrip().endswith('（以上部分數字為系統分析時推算）')
+    assert ctx['verdict_check']['unsupported'] is True and ctx['verdict_check']['repaired'] is True
+
+
+def test_still_bare_repair_rejected(monkeypatch):
+    text, ctx, calls = _run(monkeypatch, [BARE, '最終結論：可行。'])
+    assert text == BARE and ctx['verdict_check']['repaired'] is False
