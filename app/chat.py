@@ -1486,6 +1486,31 @@ def _llm_reply(result, deterministic_text, newly_accepted, unclaimed=(), fresh_c
 _FEASIBILITY_CLAIM_RE = re.compile(r'(可以如期|能夠如期|能如期|如期完成|如期上線|如期達成|沒有問題|可以達成|可以完成)')
 
 
+def _verdict_vote(prompt, first, context):
+    """Package U-6 (RS_VERDICT_VOTE): sample one more answer; if the two final
+    verdicts disagree in direction, sample a third and keep the first reply on
+    the majority side. Never raises; on any failure keeps `first`."""
+    from . import verdict_check
+    try:
+        texts = [first]
+        second, _d = call_ollama(prompt, timeout=config.free_form_reply_timeout_seconds(),
+                                 options={'temperature': 0.7})
+        if not second:
+            return first
+        texts.append(second)
+        p1, p2 = verdict_check.polarity_of(first), verdict_check.polarity_of(second)
+        if p1 and p2 and p1 != p2:
+            third, _d = call_ollama(prompt, timeout=config.free_form_reply_timeout_seconds(),
+                                    options={'temperature': 0.7})
+            if third:
+                texts.append(third)
+        idx = verdict_check.majority_index(texts)
+        context['verdict_vote'] = {'polarities': [verdict_check.polarity_of(t) for t in texts], 'kept': idx}
+        return texts[idx]
+    except Exception:  # noqa: BLE001 -- never break the answer path
+        return first
+
+
 def _verdict_check_repair(question, text, context):
     """Package U-2 (RS_VERDICT_CHECK): if the final-verdict paragraph states a
     numeric comparison backwards, ask once for a corrected paragraph and keep
@@ -1637,6 +1662,8 @@ def _generic_free_form_reply(conn, project, result, message, session_id=None, ac
         from . import unit_reference
         prompt = prompt + unit_reference.SINGLE_VERDICT_INSTRUCTION
     text, diag = call_ollama(prompt, timeout=config.free_form_reply_timeout_seconds())
+    if config.RS_VERDICT_VOTE and text:
+        text = _verdict_vote(prompt, text, context)
     if config.RS_VERDICT_CHECK and text:
         text = _verdict_check_repair(prompt_question, text, context)
     if text is None:

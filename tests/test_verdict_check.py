@@ -249,3 +249,50 @@ def test_claim_repair_end_to_end(monkeypatch):
     text, status, _s, ctx = chat._generic_free_form_reply(None, 'p', {'documents': []}, Q_CLAIM)
     assert len(calls) == 2 and '自己算出的數字 428966' in calls[1]
     assert '687,300' in text and ctx['verdict_check']['user_claim'] == '428966' and ctx['verdict_check']['repaired']
+
+
+# --- package U-6 -----------------------------------------------------------
+def test_polarity_of_and_majority():
+    assert v.polarity_of('x\n最終結論：可行，72,000 元 ＜ 80,000 元。') == '+'
+    assert v.polarity_of('x\n最終結論：不可行，23 天 ＞ 22 天。') == '-'
+    assert v.polarity_of('x\n最終結論：資訊不足，無法判斷。') is None
+    assert v.polarity_of('x\n最終結論：若 14:36 前出發則來得及，否則來不及。') is None
+    a, b, c = '最終結論：可行。', '最終結論：不可行。', '最終結論：不可行，超過。'
+    assert v.majority_index([a, b, c]) == 1
+    assert v.majority_index([a, b]) == 0
+    assert v.majority_index([b, a, a]) == 1
+
+
+def _vote_run(monkeypatch, replies):
+    calls = []
+
+    def fake(prompt, timeout=None, options=None, **kw):
+        calls.append(options)
+        return replies[len(calls) - 1], {'status': 'success'}
+
+    monkeypatch.setattr(config, 'RS_VERDICT_VOTE', True)
+    monkeypatch.setattr(config, 'RS_VERDICT_CHECK', False)
+    monkeypatch.setattr(chat, 'call_ollama', fake)
+    monkeypatch.setattr(chat, '_read_project_signals', lambda conn, project: {})
+    text, status, _s, ctx = chat._generic_free_form_reply(None, 'p', {'documents': []}, '這個方案可行嗎？')
+    return text, ctx, calls
+
+
+def test_vote_agree_two_calls(monkeypatch):
+    text, ctx, calls = _vote_run(monkeypatch, ['A\n最終結論：可行，1 元 ＜ 2 元。', 'B\n最終結論：可行，1 元 ＜ 2 元。'])
+    assert len(calls) == 2 and text.startswith('A') and ctx['verdict_vote']['kept'] == 0
+
+
+def test_vote_disagree_takes_majority(monkeypatch):
+    text, ctx, calls = _vote_run(monkeypatch, ['A\n最終結論：可行。', 'B\n最終結論：不可行。', 'C\n最終結論：不可行，超過。'])
+    assert len(calls) == 3 and text.startswith('B') and ctx['verdict_vote']['polarities'] == ['+', '-', '-']
+
+
+def test_vote_flag_off_single_call(monkeypatch):
+    monkeypatch.setattr(config, 'RS_VERDICT_VOTE', False)
+    calls = []
+    monkeypatch.setattr(chat, 'call_ollama', lambda p, timeout=None, options=None, **kw: (calls.append(1) or ('最終結論：可行。', {'status': 'success'})))
+    monkeypatch.setattr(chat, '_read_project_signals', lambda conn, project: {})
+    monkeypatch.setattr(config, 'RS_VERDICT_CHECK', False)
+    chat._generic_free_form_reply(None, 'p', {'documents': []}, '可行嗎？')
+    assert len(calls) == 1

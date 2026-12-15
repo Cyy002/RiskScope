@@ -251,3 +251,46 @@ def claim_prompt(question, reply_text, reply_paragraph, claim):
             '然後重寫最終結論段落：第一行以「最終結論：」開頭並給出明確判斷，寫出你自己算出的關鍵數字，'
             '換成與門檻相同的單位，以「A ＞ B」或「A ＜ B」和門檻比較；若你算出的數字與使用者的不同，'
             '指出使用者的數字有誤。只輸出最終結論段落，不要提到程式核對。')
+
+
+# ---------------------------------------------------------------------------
+# Package U-6: answer-level self-consistency on the final verdict.
+def polarity_of(text):
+    """'+', '-', or None (no verdict, conditional, mixed, missing info, out of
+    scope) for the final-verdict paragraph of `text`."""
+    para = verdict_paragraph(text or '')
+    if not para:
+        return None
+    s = first_verdict_sentence(para).replace('*', '')
+    if not s or _CONDITIONAL.search(s) or _NO_NUMBER_OK.search(s) or polarity_conflict(para):
+        return None
+    masked = _strip_quotes(s)
+    for w in _POS_NEGATED:
+        if w in masked:
+            return '+'
+    for w in _NEG_WORDS:
+        for m in re.finditer(re.escape(w), masked):
+            before = s[max(0, m.start() - 4):m.start()]
+            if _DOUBLE_NEG_RE.search(before) or re.search(r'(避免|防止|預防|以免|降低|減少)\S{0,2}$', before):
+                continue
+            if w in ('無法', '不能') and _EPISTEMIC_HEDGE_RE.match(s[m.end():m.end() + 2]):
+                continue
+            return '-'
+    for w in _POS_WORDS:
+        if w in masked:
+            return '+'
+    return None
+
+
+def majority_index(texts):
+    """Index of the reply to keep: the first reply whose verdict polarity is
+    the majority among replies that have one; 0 when there is no majority."""
+    pols = [polarity_of(t) for t in texts]
+    votes = [p for p in pols if p]
+    if not votes:
+        return 0
+    plus, minus = votes.count('+'), votes.count('-')
+    if plus == minus:
+        return 0
+    win = '+' if plus > minus else '-'
+    return pols.index(win)
