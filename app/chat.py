@@ -1497,10 +1497,15 @@ def _verdict_check_repair(question, text, context):
         wrong = verdict_check.wrong_relations(para)
         conflict = None if wrong else verdict_check.polarity_conflict(para)
         unsupported = bool(para) and not wrong and not conflict and verdict_check.lacks_support(para)
-        if not wrong and not conflict and not unsupported:
+        claim = None if (wrong or conflict or unsupported) else verdict_check.repeats_user_claim(question, para)
+        if not wrong and not conflict and not unsupported and not claim:
             return text
         context['verdict_check'] = {'wrong': [w[3] for w in wrong], 'repaired': False}
-        if unsupported:
+        if claim:
+            # package U-5: verdict rests on the user's own (unverified) figure
+            context['verdict_check']['user_claim'] = claim
+            rp = verdict_check.claim_prompt(question, text, para, claim)
+        elif unsupported:
             # package U-3: a verdict with no number behind it
             context['verdict_check']['unsupported'] = True
             rp = verdict_check.support_prompt(question, text, para)
@@ -1526,7 +1531,8 @@ def _verdict_check_repair(question, text, context):
         fixed_para = verdict_check.verdict_paragraph(fixed) if fixed else ''
         if fixed_para and not verdict_check.wrong_relations(fixed_para) and \
                 not verdict_check.polarity_conflict(fixed_para) and \
-                not (unsupported and verdict_check.lacks_support(fixed_para)):
+                not (unsupported and verdict_check.lacks_support(fixed_para)) and \
+                not (claim and verdict_check.repeats_user_claim(question, fixed_para)):
             context['verdict_check']['repaired'] = True
             start = text.rfind('最終結論')
             tail = text[start:]

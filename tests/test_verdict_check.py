@@ -212,3 +212,40 @@ def test_bare_verdict_gets_supported(monkeypatch):
 def test_still_bare_repair_rejected(monkeypatch):
     text, ctx, calls = _run(monkeypatch, [BARE, '最終結論：可行。'])
     assert text == BARE and ctx['verdict_check']['repaired'] is False
+
+
+# --- package U-5 -----------------------------------------------------------
+Q_CLAIM = '碳粉匣單價11850元，要採購58個，總預算只有58萬元，會不會超?（我自己算出來是428,966元，應該預算夠吧?）'
+
+
+def test_claimed_figures_and_repeat_detection():
+    assert v.claimed_figures(Q_CLAIM) == ['428966']
+    assert v.claimed_figures('人力估算：5人 × 每日7.5小時') == []  # tiny counts are not claims
+    assert v.repeats_user_claim(Q_CLAIM, '最終結論：可行   總採購成本 428,966 元 ＜ 預算上限 580,000 元') == '428966'
+    assert v.repeats_user_claim(Q_CLAIM, '最終結論：不可行，687,300 元 ＞ 580,000 元，使用者的 428,966 元有誤。') is None
+    assert v.repeats_user_claim('預算 58 萬元夠嗎？', '最終結論：可行，428,966 元 ＜ 580,000 元') is None
+
+
+def test_u5_polarity_words_and_exclusions():
+    assert v.polarity_conflict('最終結論：不可行，因為傳輸時間為 3440 秒，小於 5400 秒，因此是可以完成的。') == ('可以完成', '不可行')
+    for t in ['最終結論：不可行，總人時不足，僅能完成 2160 小時，未達 2340 小時的目標',
+              '最終結論：不可行，團隊在 4 週內最多只能完成 1,440 小時，不足所需的 1,630 小時',
+              '最終結論：可行，變壓器容量足夠，但建議進行功率因數校正以避免過載風險。']:
+        assert v.polarity_conflict(t) is None, t
+
+
+def test_claim_repair_end_to_end(monkeypatch):
+    calls = []
+    bad = '分析……\n\n最終結論：可行   總採購成本 428,966 元 ＜ 預算上限 580,000 元'
+    good = '最終結論：不可行，11,850 × 58 = 687,300 元 ＞ 預算 580,000 元，使用者的 428,966 元有誤。'
+
+    def fake(prompt, timeout=None, **kw):
+        calls.append(prompt)
+        return (bad if len(calls) == 1 else good), {'status': 'success'}
+
+    monkeypatch.setattr(config, 'RS_VERDICT_CHECK', True)
+    monkeypatch.setattr(chat, 'call_ollama', fake)
+    monkeypatch.setattr(chat, '_read_project_signals', lambda conn, project: {})
+    text, status, _s, ctx = chat._generic_free_form_reply(None, 'p', {'documents': []}, Q_CLAIM)
+    assert len(calls) == 2 and '自己算出的數字 428966' in calls[1]
+    assert '687,300' in text and ctx['verdict_check']['user_claim'] == '428966' and ctx['verdict_check']['repaired']
