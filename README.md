@@ -19,9 +19,14 @@
 > 超出範圍）四項改進，已通過程式碼審查與多輪真機評估（60 題全新驗證集結論正確率
 > 66.7%→93.3%、控制題誤判 11/30→1/30），但第三輪驗證集（s15）仍在執行中，**尚未
 > 決定是否切換、`final/submission` 本身未變動**。現況、數據與切換流程見
-> `ai_progress/FINAL/U1_SERIES_CANDIDATE.md`。
+> `ai_progress/FINAL/U1_SERIES_CANDIDATE.md`。**此分支（`final/submission-v2-on`）額外把
+> `RS_ADVICE_VERIFY`（下方作業三段落所述、過去預設關閉的那個旗標）也改成預設開啟，
+> 並讓 `deploy/riskscope.sh`／`riskscope.ps1` 把全部四個旗標都傳入容器**——理由與
+> 細節見 `ai_progress/FINAL/A34_SUBMISSION_V2_PREP.md` 的 A35 段落：目前所有真機評估
+> 都是在這四個旗標開啟下跑的，容器預設行為應該等於驗證過的設定，而不是作業三時代
+> 的舊預設。
 
-> **作業三（指定作業 3：Agent 功能強化與實驗）評分者請先看這裡**：`ai_progress/ASSIGNMENT3/README.md` 的「繳交入口」→ 精簡實驗報告 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` → 課程規範對照表 `ai_progress/ASSIGNMENT3/COURSE_REQUIREMENTS_MAP.md`。強化功能由環境變數 `RS_ADVICE_VERIFY=on` 開啟（預設關閉，關閉時行為與作業二相同）；主要假設 H1 未獲支持，詳見報告。
+> **作業三（指定作業 3：Agent 功能強化與實驗）評分者請先看這裡**：`ai_progress/ASSIGNMENT3/README.md` 的「繳交入口」→ 精簡實驗報告 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` → 課程規範對照表 `ai_progress/ASSIGNMENT3/COURSE_REQUIREMENTS_MAP.md`。強化功能由環境變數 `RS_ADVICE_VERIFY=on` 開啟（預設關閉，關閉時行為與作業二相同）；主要假設 H1 未獲支持，詳見報告。（以上是作業三繳交當時的狀態；**此分支**把這個預設改成開啟，見上方「候選包」段落與 `ai_progress/FINAL/U1_SERIES_CANDIDATE.md`，作業三報告本身未改寫。）
 
 > **作業二評分者請先看這裡**：`ai_progress/ASSIGNMENT2/ASSIGNMENT2_SUBMISSION_CHECKLIST.md`——
 > 區分「已完成且實測通過」「已完成但未跨平台驗證」「仍需使用者親自操作」「不影響繳交的已知限制」

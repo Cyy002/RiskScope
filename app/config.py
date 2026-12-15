@@ -114,11 +114,21 @@ def free_form_reply_timeout_seconds() -> float:
 # ASSIGNMENT3/day0/CALL_CHAIN.md's approved insertion point); a later
 # package wires the flag and budgets into the actual call path.
 # ---------------------------------------------------------------------------
-#: Off by default; set RS_ADVICE_VERIFY=1/true/yes/on to enable. A plain
+#: Was off by default at the time of this comment (Assignment 3); a plain
 #: module-level constant (same pattern as OLLAMA_URL/OLLAMA_MODEL above) so
 #: a test can monkeypatch.setattr(config, 'RS_ADVICE_VERIFY', True) exactly
-#: like existing tests already patch those.
-RS_ADVICE_VERIFY = os.getenv('RS_ADVICE_VERIFY', '').strip().lower() in ('1', 'true', 'yes', 'on')
+#: like existing tests already patch those. That historical default is left
+#: as-is in final/submission (the graded Assignment 3 record).
+#:
+#: final/submission-v2-on only (package A35): every real-machine evaluation
+#: in ai_progress/FINAL/U1_SERIES_CANDIDATE.md -- the 40/60-question
+#: comparisons, the heldout and real-user-question runs -- was run with
+#: RS_ADVICE_VERIFY=1. Leaving the shipped default at off meant the config a
+#: grader gets by running deploy/riskscope.sh differs from the one actually
+#: validated. Default flipped to on here so "what ran in evaluation" and
+#: "what runs by default" are the same config; still overridable with
+#: RS_ADVICE_VERIFY=0/false/no/off.
+RS_ADVICE_VERIFY = os.getenv('RS_ADVICE_VERIFY', '1').strip().lower() not in ('0', 'false', 'no', 'off')
 #: Maximum number of "verify -> limited repair -> re-verify" rounds before
 #: giving up and entering the program-generated downgrade note (a
 #: deterministic 【系統驗證註記】 block listing the still-unresolved

@@ -23,7 +23,15 @@ walkthrough steps 1-10 (approval flow, engineer/outsider permissions) PASS.
 The app only accepts `localhost`, `127.0.0.1`, `::1`, `host.containers.internal` as model host (by design, no cloud).
 - macOS: nothing extra (`ollama serve`; `ollama pull qwen3:8b`).
 - Windows (Podman Desktop/WSL2) & Linux: set `OLLAMA_HOST=0.0.0.0` for Ollama so the container can reach it via `host.containers.internal`. On Windows, `host-gateway` resolves to the podman machine itself (169.254.1.2 under pasta), so `riskscope.ps1 up` maps `host.containers.internal` to the machine's default gateway (= the Windows host) instead, and the launcher recreates the container if that address changed after a reboot. (`deploy/riskscope.sh` refuses `RS_HOST_NETWORK` -- the app binds the production port 8000 inside the container and that cannot be remapped in host-network mode -- so this is not an available alternative on Linux.)
-- Variables: `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_REPLY_TIMEOUT_SECONDS` (default 120), `RS_ADVICE_VERIFY` (Assignment 3 advice verification; `on`/`1`/`true`/`yes` enables it, empty or unset = off = Assignment 2 behaviour; passed into the container by `riskscope.sh up` / `riskscope.ps1 up` only when the container is created, so remove an existing container first).
+- Variables: `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_REPLY_TIMEOUT_SECONDS` (default 120). Four feature
+  flags -- `RS_ADVICE_VERIFY` (Assignment 3 advice verification), `RS_UNIT_REFERENCE`, `RS_SINGLE_VERDICT`,
+  `RS_VERDICT_CHECK` (all three package U-1/U-2/U-2b, see `ai_progress/FINAL/U1_SERIES_CANDIDATE.md`) --
+  **default ON on this branch** (`final/submission-v2-on`; `RS_ADVICE_VERIFY` was off by default at
+  Assignment 2/3 time, which `final/submission` still is -- see `app/config.py`'s comment on that
+  constant for the historical record). Set any of them to `0`/`false`/`no`/`off` in your shell before
+  calling `riskscope.sh up` / `riskscope.ps1 up` to turn that one back off (unset/empty = on, not off,
+  on this branch). All four are only read when the container is *created*, so remove an existing
+  container first if you change one.
 
 ## 1. Linux / macOS
 ```

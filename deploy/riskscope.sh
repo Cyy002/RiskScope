@@ -17,6 +17,11 @@ die() { echo "REFUSED: $*" >&2; exit 3; }
 [ "${RS_HOST_NETWORK:-0}" = 0 ] || die "RS_HOST_NETWORK is not supported; set OLLAMA_HOST=0.0.0.0 for Ollama and use the default gateway URL"
 export OLLAMA_URL=${OLLAMA_URL:-http://host.containers.internal:11434}
 OLLAMA_MODEL=${OLLAMA_MODEL:-qwen3:8b}; TIMEOUT=${OLLAMA_REPLY_TIMEOUT_SECONDS:-120}
+# package A35: these four default to on (matching every real-machine evaluation
+# this build was validated with, see ai_progress/FINAL/U1_SERIES_CANDIDATE.md) --
+# set e.g. RS_ADVICE_VERIFY=0 before calling this script to turn one back off.
+ADVICE_VERIFY=${RS_ADVICE_VERIFY:-1}; UNIT_REFERENCE=${RS_UNIT_REFERENCE:-1}
+SINGLE_VERDICT=${RS_SINGLE_VERDICT:-1}; VERDICT_CHECK=${RS_VERDICT_CHECK:-1}
 
 owned() { # $1=container|volume $2=name : ok if absent OR labeled ours
   if [ "$1" = container ]; then podman container exists "$2" 2>/dev/null || return 0
@@ -41,7 +46,9 @@ case "${1:-}" in
      podman container exists "$NAME" && podman rm -f "$NAME" >/dev/null
      podman run -d --name "$NAME" --label "$LABEL" --restart=unless-stopped -p 127.0.0.1:$PORT:8000 \
        --add-host=host.containers.internal:host-gateway -v "$VOL:/app/runtime" \
-       -e OLLAMA_URL="$OLLAMA_URL" -e OLLAMA_MODEL="$OLLAMA_MODEL" -e OLLAMA_REPLY_TIMEOUT_SECONDS="$TIMEOUT" -e RS_ADVICE_VERIFY="${RS_ADVICE_VERIFY:-}" "$IMAGE" >/dev/null
+       -e OLLAMA_URL="$OLLAMA_URL" -e OLLAMA_MODEL="$OLLAMA_MODEL" -e OLLAMA_REPLY_TIMEOUT_SECONDS="$TIMEOUT" \
+       -e RS_ADVICE_VERIFY="$ADVICE_VERIFY" -e RS_UNIT_REFERENCE="$UNIT_REFERENCE" \
+       -e RS_SINGLE_VERDICT="$SINGLE_VERDICT" -e RS_VERDICT_CHECK="$VERDICT_CHECK" "$IMAGE" >/dev/null
      for i in $(seq 1 30); do
        [ "$(podman container inspect "$NAME" --format '{{.State.Running}}')" = true ] && curl -fs "http://127.0.0.1:$PORT/health" && echo && exit 0; sleep 2; done
      echo "health check failed"; podman logs "$NAME"; exit 1 ;;

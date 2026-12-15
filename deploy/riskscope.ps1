@@ -13,6 +13,13 @@ $Image = if ($env:RS_IMAGE) { $env:RS_IMAGE } else { 'localhost/riskscope-portab
 $Url   = if ($env:OLLAMA_URL) { $env:OLLAMA_URL } else { 'http://host.containers.internal:11434' }
 $Model = if ($env:OLLAMA_MODEL) { $env:OLLAMA_MODEL } else { 'qwen3:8b' }
 $To    = if ($env:OLLAMA_REPLY_TIMEOUT_SECONDS) { $env:OLLAMA_REPLY_TIMEOUT_SECONDS } else { '120' }
+# package A35: these four default to on (matching every real-machine evaluation
+# this build was validated with, see ai_progress/FINAL/U1_SERIES_CANDIDATE.md) --
+# set e.g. $env:RS_ADVICE_VERIFY = '0' before calling this script to turn one back off.
+$AdviceVerify  = if ($env:RS_ADVICE_VERIFY)  { $env:RS_ADVICE_VERIFY }  else { '1' }
+$UnitReference = if ($env:RS_UNIT_REFERENCE) { $env:RS_UNIT_REFERENCE } else { '1' }
+$SingleVerdict = if ($env:RS_SINGLE_VERDICT) { $env:RS_SINGLE_VERDICT } else { '1' }
+$VerdictCheck  = if ($env:RS_VERDICT_CHECK)  { $env:RS_VERDICT_CHECK }  else { '1' }
 if ($Name -notmatch '^riskscope-portable[a-z0-9_.-]*$') { throw 'REFUSED: container name must match riskscope-portable*' }
 if ($Vol -notmatch '^riskscope_portable[a-z0-9_.-]*$') { throw 'REFUSED: volume name must match riskscope_portable*' }
 if ($Image -notmatch '^localhost/riskscope-portable:[A-Za-z0-9_.-]+$') { throw 'REFUSED: image must be localhost/riskscope-portable:<tag>' }
@@ -36,7 +43,7 @@ switch ($Action) {
    $route = try { podman machine ssh 'ip route show default' 2>$null } catch { '' }
    $m = [regex]::Match("$route", 'via (\d+\.\d+\.\d+\.\d+)')
    if ($m.Success) { $HostGw = $m.Groups[1].Value }
-   Pod run -d --name $Name --label $Label --restart=unless-stopped -p "127.0.0.1:${Port}:8000" "--add-host=host.containers.internal:$HostGw" -v "${Vol}:/app/runtime" -e "OLLAMA_URL=$Url" -e "OLLAMA_MODEL=$Model" -e "OLLAMA_REPLY_TIMEOUT_SECONDS=$To" -e "RS_ADVICE_VERIFY=$env:RS_ADVICE_VERIFY" $Image | Out-Null
+   Pod run -d --name $Name --label $Label --restart=unless-stopped -p "127.0.0.1:${Port}:8000" "--add-host=host.containers.internal:$HostGw" -v "${Vol}:/app/runtime" -e "OLLAMA_URL=$Url" -e "OLLAMA_MODEL=$Model" -e "OLLAMA_REPLY_TIMEOUT_SECONDS=$To" -e "RS_ADVICE_VERIFY=$AdviceVerify" -e "RS_UNIT_REFERENCE=$UnitReference" -e "RS_SINGLE_VERDICT=$SingleVerdict" -e "RS_VERDICT_CHECK=$VerdictCheck" $Image | Out-Null
    $ok = $false
    for ($i=0; $i -lt 30; $i++) { try { (Invoke-WebRequest "http://127.0.0.1:$Port/health" -UseBasicParsing).Content; $ok = $true; break } catch { Start-Sleep 2 } }
    if (-not $ok) { podman logs $Name; throw 'health check failed' } }
