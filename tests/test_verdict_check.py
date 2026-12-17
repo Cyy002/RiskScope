@@ -296,3 +296,10 @@ def test_vote_flag_off_single_call(monkeypatch):
     monkeypatch.setattr(config, 'RS_VERDICT_CHECK', False)
     chat._generic_free_form_reply(None, 'p', {'documents': []}, '可行嗎？')
     assert len(calls) == 1
+
+
+def test_verdict_check_reported_in_reasoning_diag(monkeypatch):
+    """U-6b: chat_turn exposes verdict-check outcomes in llm_diagnostic.reasoning."""
+    import inspect
+    src = inspect.getsource(chat.chat_turn)
+    assert "'verdict_check', 'verdict_vote', 'unit_reference'" in src

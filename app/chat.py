@@ -2668,6 +2668,13 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
     generic_free_form_text, generic_schedule, generic_context = None, None, None
     if use_local_llm and not check and not suppress_synthesis:
         generic_free_form_text, reasoning_diag, generic_schedule, generic_context = _generic_free_form_reply(conn, project, result, message, session_id, actor)
+        # package U-6b: expose the final-verdict checks (non-sensitive: flags and
+        # relation strings only, never prompt text) so evaluations can count how
+        # often each check fired and whether its repair was kept.
+        if isinstance(reasoning_diag, dict) and isinstance(generic_context, dict):
+            for _k in ('verdict_check', 'verdict_vote', 'unit_reference'):
+                if _k in generic_context:
+                    reasoning_diag = {**reasoning_diag, _k: generic_context[_k]}
     unclaimed = _unclaimed_change_intents(message, newly_accepted, check, merged_supplied)
     # M12.5.1 (Codex independent review, P1-03): only report a previous-vs-
     # current PLAN comparison when something engineering-related genuinely
