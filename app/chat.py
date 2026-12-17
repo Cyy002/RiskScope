@@ -1486,6 +1486,31 @@ def _llm_reply(result, deterministic_text, newly_accepted, unclaimed=(), fresh_c
 _FEASIBILITY_CLAIM_RE = re.compile(r'(可以如期|能夠如期|能如期|如期完成|如期上線|如期達成|沒有問題|可以達成|可以完成)')
 
 
+def _verdict_vote(prompt, first, context):
+    """Package U-6 (RS_VERDICT_VOTE): sample one more answer; if the two final
+    verdicts disagree in direction, sample a third and keep the first reply on
+    the majority side. Never raises; on any failure keeps `first`."""
+    from . import verdict_check
+    try:
+        texts = [first]
+        second, _d = call_ollama(prompt, timeout=config.free_form_reply_timeout_seconds(),
+                                 options={'temperature': 0.7})
+        if not second:
+            return first
+        texts.append(second)
+        p1, p2 = verdict_check.polarity_of(first), verdict_check.polarity_of(second)
+        if p1 and p2 and p1 != p2:
+            third, _d = call_ollama(prompt, timeout=config.free_form_reply_timeout_seconds(),
+                                    options={'temperature': 0.7})
+            if third:
+                texts.append(third)
+        idx = verdict_check.majority_index(texts)
+        context['verdict_vote'] = {'polarities': [verdict_check.polarity_of(t) for t in texts], 'kept': idx}
+        return texts[idx]
+    except Exception:  # noqa: BLE001 -- never break the answer path
+        return first
+
+
 def _verdict_check_repair(question, text, context):
     """Package U-2 (RS_VERDICT_CHECK): if the final-verdict paragraph states a
     numeric comparison backwards, ask once for a corrected paragraph and keep
@@ -1496,10 +1521,20 @@ def _verdict_check_repair(question, text, context):
         para = verdict_check.verdict_paragraph(text)
         wrong = verdict_check.wrong_relations(para)
         conflict = None if wrong else verdict_check.polarity_conflict(para)
-        if not wrong and not conflict:
+        unsupported = bool(para) and not wrong and not conflict and verdict_check.lacks_support(para)
+        claim = None if (wrong or conflict or unsupported) else verdict_check.repeats_user_claim(question, para)
+        if not wrong and not conflict and not unsupported and not claim:
             return text
         context['verdict_check'] = {'wrong': [w[3] for w in wrong], 'repaired': False}
-        if conflict:
+        if claim:
+            # package U-5: verdict rests on the user's own (unverified) figure
+            context['verdict_check']['user_claim'] = claim
+            rp = verdict_check.claim_prompt(question, text, para, claim)
+        elif unsupported:
+            # package U-3: a verdict with no number behind it
+            context['verdict_check']['unsupported'] = True
+            rp = verdict_check.support_prompt(question, text, para)
+        elif conflict:
             # package U-2b: one verdict sentence asserting opposite judgements
             context['verdict_check']['conflict'] = list(conflict)
             rp = verdict_check.conflict_prompt(question, para, conflict)
@@ -1520,7 +1555,9 @@ def _verdict_check_repair(question, text, context):
         # maximally effective in that one case.
         fixed_para = verdict_check.verdict_paragraph(fixed) if fixed else ''
         if fixed_para and not verdict_check.wrong_relations(fixed_para) and \
-                not verdict_check.polarity_conflict(fixed_para):
+                not verdict_check.polarity_conflict(fixed_para) and \
+                not (unsupported and verdict_check.lacks_support(fixed_para)) and \
+                not (claim and verdict_check.repeats_user_claim(question, fixed_para)):
             context['verdict_check']['repaired'] = True
             start = text.rfind('最終結論')
             tail = text[start:]
@@ -1625,6 +1662,8 @@ def _generic_free_form_reply(conn, project, result, message, session_id=None, ac
         from . import unit_reference
         prompt = prompt + unit_reference.SINGLE_VERDICT_INSTRUCTION
     text, diag = call_ollama(prompt, timeout=config.free_form_reply_timeout_seconds())
+    if config.RS_VERDICT_VOTE and text:
+        text = _verdict_vote(prompt, text, context)
     if config.RS_VERDICT_CHECK and text:
         text = _verdict_check_repair(prompt_question, text, context)
     if text is None:
@@ -2629,6 +2668,13 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
     generic_free_form_text, generic_schedule, generic_context = None, None, None
     if use_local_llm and not check and not suppress_synthesis:
         generic_free_form_text, reasoning_diag, generic_schedule, generic_context = _generic_free_form_reply(conn, project, result, message, session_id, actor)
+        # package U-6b: expose the final-verdict checks (non-sensitive: flags and
+        # relation strings only, never prompt text) so evaluations can count how
+        # often each check fired and whether its repair was kept.
+        if isinstance(reasoning_diag, dict) and isinstance(generic_context, dict):
+            for _k in ('verdict_check', 'verdict_vote', 'unit_reference'):
+                if _k in generic_context:
+                    reasoning_diag = {**reasoning_diag, _k: generic_context[_k]}
     unclaimed = _unclaimed_change_intents(message, newly_accepted, check, merged_supplied)
     # M12.5.1 (Codex independent review, P1-03): only report a previous-vs-
     # current PLAN comparison when something engineering-related genuinely

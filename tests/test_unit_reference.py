@@ -51,6 +51,7 @@ def _run(monkeypatch, msg, unit=False, single=False):
 
     monkeypatch.setattr(config, 'RS_UNIT_REFERENCE', unit)
     monkeypatch.setattr(config, 'RS_SINGLE_VERDICT', single)
+    monkeypatch.setattr(config, 'RS_VERDICT_CHECK', False)  # isolate the prompt flags under test
     monkeypatch.setattr(chat, 'call_ollama', fake)
     monkeypatch.setattr(chat, '_read_project_signals', lambda conn, project: {})
     text, status, _s, ctx = chat._generic_free_form_reply(None, 'p', {'documents': []}, msg)
@@ -126,3 +127,12 @@ def test_trimmed_placeholder_block_keeps_verdict_when_single_verdict_on(monkeypa
 
 def test_single_verdict_allows_insufficient_info_and_out_of_scope():
     assert '資訊不足，無法判斷' in ur.SINGLE_VERDICT_INSTRUCTION and '超出本系統範圍' in ur.SINGLE_VERDICT_INSTRUCTION
+
+
+def test_verdict_rules_structure_u4():
+    s = ur.SINGLE_VERDICT_INSTRUCTION
+    # the supporting-number rule belongs to the ordinary verdict, not to the special cases
+    assert s.index('支持判斷的關鍵數字') < s.index('兩種特殊結論')
+    # out-of-scope takes precedence over missing information
+    assert s.index('超出本系統範圍') < s.index('資訊不足，無法判斷')
+    assert '不要再列出待補資料' in s and '若時間允許' in s

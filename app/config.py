@@ -183,12 +183,12 @@ ADVICE_HTTP_5XX_RETRY_BACKOFF_SECONDS = 2.0
 
 
 # ---------------------------------------------------------------------------
-# final/submission-v2-on (branch-only default-flip, package A34): U-1/U-2/U-2b
-# default ON here -- reviewed in ai_progress/FINAL/A30_UNIT_REFERENCE_REVIEW.md,
-# A32_U2_REVIEW.md, A33_U2B_REVIEW.md. Still override-able per flag via env
-# var (e.g. RS_VERDICT_CHECK=0) for anyone who wants to turn one back off
-# without rebuilding. final/submission-v2 (no "-on" suffix) keeps the
-# baseline-v1 off-by-default values this branch is otherwise identical to.
+# final/submission-v3: every final-verdict flag defaults ON (the configuration
+# that was validated); each can still be turned off per flag via its env var
+# (e.g. RS_VERDICT_VOTE=0), which restores the earlier behaviour without a
+# rebuild. RS_VERDICT_VOTE (package U-6) costs about one extra model call per
+# question (median latency 41 s -> 51 s on the seed-20261216 validation set).
 RS_UNIT_REFERENCE = os.getenv('RS_UNIT_REFERENCE', '1').strip().lower() not in ('0', 'false', 'no', 'off')
 RS_SINGLE_VERDICT = os.getenv('RS_SINGLE_VERDICT', '1').strip().lower() not in ('0', 'false', 'no', 'off')
 RS_VERDICT_CHECK = os.getenv('RS_VERDICT_CHECK', '1').strip().lower() not in ('0', 'false', 'no', 'off')
+RS_VERDICT_VOTE = os.getenv('RS_VERDICT_VOTE', '1').strip().lower() not in ('0', 'false', 'no', 'off')

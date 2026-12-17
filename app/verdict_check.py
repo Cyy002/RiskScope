@@ -92,7 +92,8 @@ def repair_prompt(question, reply_paragraph, wrong):
 _POS_NEGATED = ('不會超支', '未超支', '沒有超支', '不至於超支', '不會過載', '未過載', '不至於過載',
                 '不會超過', '未超過', '不超過')
 _NEG_WORDS = ('不可行', '不合格', '來不及', '趕不上', '不夠', '不足', '撐不住', '無法', '不能', '超支', '過載')
-_POS_WORDS = ('可行', '合格', '來得及', '趕得上', '足夠', '夠', '撐得住')
+_POS_WORDS = ('可行', '合格', '來得及', '趕得上', '足夠', '夠', '撐得住', '可以完成', '能夠完成', '能完成', '可完成', '傳得完')
+_LIMITING_RE = re.compile(r'(僅|只|最多|才|頂多)\S{0,2}$')
 _CONDITIONAL = re.compile(r'(若|如果|假設|除非|條件|前提|否則|但若|一旦|視.{0,6}而定|視情況|端看|取決於|分情況)')
 # A28–A31 review (double negation): "並非不可行"/"並非來不及" asserts the OPPOSITE
 # of the bare word that follows -- counting it as that word's own polarity is
@@ -141,6 +142,8 @@ def polarity_conflict(paragraph):
             before = s[max(0, m.start() - 4):m.start()]
             if _DOUBLE_NEG_RE.search(before):
                 continue  # "並非不可行": asserts the opposite, not a NEG claim
+            if re.search(r'(避免|防止|預防|以免|降低|減少)\S{0,2}$', before):
+                continue  # "避免過載風險": a precaution, not a negative verdict (U-5)
             if w in ('無法', '不能') and _EPISTEMIC_HEDGE_RE.match(s[m.end():m.end() + 2]):
                 continue  # "無法確定/確認/...": a numeric hedge, not infeasibility
             neg = neg or w
@@ -150,7 +153,7 @@ def polarity_conflict(paragraph):
             before = s[max(0, m.start() - 4):m.start()]
             after = s[m.end():m.end() + 2]
             if re.search(r'(是否|無法|不會|不能|不)$', before) or re.search(r'(是否|無法)', before) \
-                    or _DOUBLE_NEG_RE.search(before):
+                    or _DOUBLE_NEG_RE.search(before) or _LIMITING_RE.search(before):
                 continue  # "無法足夠" / "是否可行" / "不會撐得住" / "並非不可行": not a positive claim
             if w == '合格' and re.match(r'(線|證|率|標準|者)', after):
                 continue  # "合格線/合格證/合格率": a noun, not an assertion
@@ -165,3 +168,129 @@ def conflict_prompt(question, reply_paragraph, conflict):
             f'（「{neg}」與「{pos}」）。\n\n使用者問題：{question}\n\n原本的最終結論段落：\n{reply_paragraph}\n\n'
             '請依你在這段中寫出的數字與大小關係，給出一個一致的判斷；只輸出改正後的最終結論段落，'
             '第一行以「最終結論：」開頭，寫出明確判斷與支持判斷的關鍵數字；不要提到程式核對。')
+
+
+# ---------------------------------------------------------------------------
+# Package U-3: a final verdict must carry the number(s) it rests on.
+# Real U-2b run (seed 20261215): 7 of 13 imperfect replies ended with a bare
+# "最終結論：可行。" (or an empty verdict) although the analysis above had
+# computed the deciding figure; a user cannot check such a verdict, and the
+# missing figure is also where wrong verdicts hide. The repair asks the model
+# to restate the verdict from ITS OWN analysis (no number from the program),
+# with both sides of the comparison in the threshold's unit.
+_NO_NUMBER_OK = re.compile(r'(資訊不足|無法判斷|超出本系統範圍|超出系統範圍)')
+_DIGIT = re.compile(r'[0-9０-９]')
+
+
+def lacks_support(paragraph):
+    """True when the verdict paragraph states a judgement without any number
+    (or is empty). Verdicts that are explicitly 'information missing' or
+    'out of scope' need no number."""
+    body = re.sub(r'^\W*最終結論\W*', '', paragraph or '').strip()
+    if _NO_NUMBER_OK.search(body):
+        return False
+    return not _DIGIT.search(body)
+
+
+def support_prompt(question, reply_text, reply_paragraph):
+    analysis = (reply_text or '')[-3000:]
+    return ('以下是你對使用者問題的完整回答（節錄最後部分），其中「最終結論」只寫了判斷、沒有寫出支持判斷的數字。'
+            f'\n\n使用者問題：{question}\n\n你的回答：\n{analysis}\n\n原本的最終結論段落：\n{reply_paragraph}\n\n'
+            '請只根據你在上面分析中已經算出的數字，重寫最終結論段落：第一行以「最終結論：」開頭並給出明確判斷，'
+            '接著寫出決定判斷的關鍵數字，並把計算結果換成與題目門檻（期限、預算、上限或規範值）相同的單位，'
+            '以「A ＞ B」或「A ＜ B」的形式和門檻比較；若比較結果與原判斷不同，以數字為準。'
+            '不要新增分析中沒有的數字，不要提到程式核對。')
+
+
+# ---------------------------------------------------------------------------
+# Package U-5: the final verdict must not rest on a figure the USER computed.
+# Real U-3 run (seed 20261215, 00028): the user wrote "我自己算出來是428,966元"
+# (wrong; the right total is 687,300) and the verdict compared exactly that
+# figure with the budget. Whether a user's own arithmetic is right is unknown,
+# so when the verdict paragraph repeats such a claimed figure without calling
+# it wrong, one repair call asks for an independent recomputation from the
+# question's original data.
+_CLAIM_RE = re.compile(r'(算出來|算出|算起來|算是|粗算|估算|估計|試算|算了一下|說是|說|認為|結果是|大概是)'
+                       r'[^0-9０-９。？?！!\n]{0,6}' + _NUM)
+_DISMISSED = re.compile(r'(有誤|錯誤|不正確|算錯|不對|誤算|並非|不是正確)')
+
+
+def _norm(num):
+    return num.translate(_FW).replace(',', '').lstrip('-−－').rstrip('.')
+
+
+def claimed_figures(question):
+    """Numbers the user presents as their own (or a colleague's) result."""
+    out = []
+    for m in _CLAIM_RE.finditer(question or ''):
+        n = _norm(m.group(2))
+        if n and len(n.replace('.', '')) >= 3 and n not in out:  # skip tiny counts like "5人"
+            out.append(n)
+    return out
+
+
+def repeats_user_claim(question, paragraph):
+    """The claimed figure the verdict paragraph relies on, or None. A
+    paragraph that explicitly calls the user's figure wrong is fine."""
+    claims = claimed_figures(question)
+    if not claims or not paragraph or _DISMISSED.search(paragraph):
+        return None
+    nums = {_norm(m.group(1)) for m in re.finditer(_NUM, paragraph)}
+    for c in claims:
+        if c in nums:
+            return c
+    return None
+
+
+def claim_prompt(question, reply_text, reply_paragraph, claim):
+    analysis = (reply_text or '')[-3000:]
+    return (f'以下是你對使用者問題的回答。你的最終結論直接採用了使用者（或其同事）自己算出的數字 {claim}，'
+            '但這個數字是否正確尚未經過驗證。\n\n'
+            f'使用者問題：{question}\n\n你的回答（節錄）：\n{analysis}\n\n原本的最終結論段落：\n{reply_paragraph}\n\n'
+            '請只用題目給的原始數據（不要用使用者算出的結果）一步一步重新計算決定判斷的數字，'
+            '然後重寫最終結論段落：第一行以「最終結論：」開頭並給出明確判斷，寫出你自己算出的關鍵數字，'
+            '換成與門檻相同的單位，以「A ＞ B」或「A ＜ B」和門檻比較；若你算出的數字與使用者的不同，'
+            '指出使用者的數字有誤。只輸出最終結論段落，不要提到程式核對。')
+
+
+# ---------------------------------------------------------------------------
+# Package U-6: answer-level self-consistency on the final verdict.
+def polarity_of(text):
+    """'+', '-', or None (no verdict, conditional, mixed, missing info, out of
+    scope) for the final-verdict paragraph of `text`."""
+    para = verdict_paragraph(text or '')
+    if not para:
+        return None
+    s = first_verdict_sentence(para).replace('*', '')
+    if not s or _CONDITIONAL.search(s) or _NO_NUMBER_OK.search(s) or polarity_conflict(para):
+        return None
+    masked = _strip_quotes(s)
+    for w in _POS_NEGATED:
+        if w in masked:
+            return '+'
+    for w in _NEG_WORDS:
+        for m in re.finditer(re.escape(w), masked):
+            before = s[max(0, m.start() - 4):m.start()]
+            if _DOUBLE_NEG_RE.search(before) or re.search(r'(避免|防止|預防|以免|降低|減少)\S{0,2}$', before):
+                continue
+            if w in ('無法', '不能') and _EPISTEMIC_HEDGE_RE.match(s[m.end():m.end() + 2]):
+                continue
+            return '-'
+    for w in _POS_WORDS:
+        if w in masked:
+            return '+'
+    return None
+
+
+def majority_index(texts):
+    """Index of the reply to keep: the first reply whose verdict polarity is
+    the majority among replies that have one; 0 when there is no majority."""
+    pols = [polarity_of(t) for t in texts]
+    votes = [p for p in pols if p]
+    if not votes:
+        return 0
+    plus, minus = votes.count('+'), votes.count('-')
+    if plus == minus:
+        return 0
+    win = '+' if plus > minus else '-'
+    return pols.index(win)

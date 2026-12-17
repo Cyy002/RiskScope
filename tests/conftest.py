@@ -26,3 +26,13 @@ def outsider(env):return env[1]('outsider')
 def c(env):return env[0]
 
 ROOT='/api/projects/demo-chamber'
+
+
+@pytest.fixture(autouse=True)
+def _no_verdict_vote_by_default(monkeypatch):
+    """RS_VERDICT_VOTE defaults ON in the shipped config (it was validated that
+    way), but it adds a sampled extra model call to every answer. Unit tests
+    script call_ollama call-by-call, so they run with the vote off unless a
+    test turns it on explicitly (tests/test_verdict_check.py does)."""
+    from app import config
+    monkeypatch.setattr(config, 'RS_VERDICT_VOTE', False)
