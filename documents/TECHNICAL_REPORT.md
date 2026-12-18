@@ -231,6 +231,49 @@ V1–V4 的判定只分三態：PASS／VIOLATION／UNKNOWN（附原因碼 `MISSI
 
 ---
 
+## 15 安裝與操作
+
+**最快路徑（課程指定的 Podman 容器化，第一次拿到專案應從這裡開始）**：
+
+```bash
+git clone https://github.com/Cyy002/RiskScope.git
+```
+- macOS／Linux：雙擊（或 `bash`）`Start_RiskScope.command`。
+- Windows：雙擊 `Start_RiskScope.bat`（需 Podman Desktop＋WSL2）。
+
+啟動腳本會依序：檢查／安裝 Podman（含初始化虛擬機）→檢查本機 Ollama 與 `qwen3:8b`（沒裝會協助安裝）→首次執行建置並啟動容器→健康檢查→印出三種角色（manager／engineer／outsider）的登入 Token→開啟瀏覽器自動以 manager 身分登入。沒有 Git 也可以在 GitHub 頁面下載 ZIP 解壓後雙擊啟動檔。電腦需求：記憶體建議 16 GB 以上，磁碟約 15 GB，首次執行需網路（下載 Podman／Ollama／`qwen3:8b` 約 5 GB）。
+
+**手動／進階操作**（`deploy/README_PODMAN.md`，Linux／macOS 範例）：
+```sh
+deploy/riskscope.sh build          # 建置映像
+deploy/riskscope.sh up             # 啟動，http://127.0.0.1:8100
+deploy/riskscope.sh smoke          # 真實 Agent 測試（會真的呼叫一次 LLM）
+deploy/riskscope.sh demo           # 六項課程要求能力完整走一遍
+deploy/riskscope.sh restart-test   # 重啟並確認資料/憑證存活
+deploy/riskscope.sh creds          # 印出三種角色的登入 Token
+deploy/riskscope.sh down / purge   # 停止（保留 volume）／完整重置（含 volume）
+```
+Windows 對應：`.\deploy\riskscope.ps1 build|up|smoke|demo|restart-test|creds|down|purge`。
+
+**開啟作業三強化功能**（預設關閉，行為與作業二相同）：
+```sh
+podman rm -f riskscope-portable
+RS_ADVICE_VERIFY=on deploy/riskscope.sh up
+```
+（旗標只在建立容器時生效，切換前需先移除舊容器；資料在獨立 volume 裡不會因此遺失。）
+
+**離線測試（不需要模型、不需要容器）**：
+```sh
+python -m pytest -q -k "not opportunistic"        # 全部測試（608 passed, 2 deselected；不加 -k 時，若本機可連 Ollama 且 2 個機會性測試都成功連上並通過，則為 610 passed；若連不上，這 2 個測試會乾淨地 skip，變成 608 passed＋2 skipped，不是失敗）
+python -m pytest -q tests/test_advice_verify*.py  # 只測作業三的驗證管線
+```
+
+**本機 Python 開發路徑**（非必要，僅供需要直接改程式的開發者）：見根目錄 `README.md` 第 2 節，本檔不重複。
+
+**重現作業三正式實驗結果**：見 `ai_progress/ASSIGNMENT3/report/APPENDIX_REPRODUCIBILITY.md`（版本清單、環境、逐步重跑指令），本檔不重複。
+
+---
+
 ## 16 期末改進：最終建議的事實核對（U-1 到 U-7）
 
 作業二人工審查指出，模型的最終建議裡有數值判斷錯誤和未經證實的假設。期末因此不再擴充作業三的驗證器（它在非數值題目上大多判 UNKNOWN，第 14 章），改在「最終結論」這一層加入確定性核對。這一層的設計原則有兩個：
@@ -277,49 +320,6 @@ V1–V4 的判定只分三態：PASS／VIOLATION／UNKNOWN（附原因碼 `MISSI
   - 報銷上限讀成全額；
   - 平行排程算錯；
   - 資訊不足時仍自行假設，例如真實使用者題 Q1 沒給出發時間仍判斷來得及。
-
----
-
-## 15 安裝與操作
-
-**最快路徑（課程指定的 Podman 容器化，第一次拿到專案應從這裡開始）**：
-
-```bash
-git clone https://github.com/Cyy002/RiskScope.git
-```
-- macOS／Linux：雙擊（或 `bash`）`Start_RiskScope.command`。
-- Windows：雙擊 `Start_RiskScope.bat`（需 Podman Desktop＋WSL2）。
-
-啟動腳本會依序：檢查／安裝 Podman（含初始化虛擬機）→檢查本機 Ollama 與 `qwen3:8b`（沒裝會協助安裝）→首次執行建置並啟動容器→健康檢查→印出三種角色（manager／engineer／outsider）的登入 Token→開啟瀏覽器自動以 manager 身分登入。沒有 Git 也可以在 GitHub 頁面下載 ZIP 解壓後雙擊啟動檔。電腦需求：記憶體建議 16 GB 以上，磁碟約 15 GB，首次執行需網路（下載 Podman／Ollama／`qwen3:8b` 約 5 GB）。
-
-**手動／進階操作**（`deploy/README_PODMAN.md`，Linux／macOS 範例）：
-```sh
-deploy/riskscope.sh build          # 建置映像
-deploy/riskscope.sh up             # 啟動，http://127.0.0.1:8100
-deploy/riskscope.sh smoke          # 真實 Agent 測試（會真的呼叫一次 LLM）
-deploy/riskscope.sh demo           # 六項課程要求能力完整走一遍
-deploy/riskscope.sh restart-test   # 重啟並確認資料/憑證存活
-deploy/riskscope.sh creds          # 印出三種角色的登入 Token
-deploy/riskscope.sh down / purge   # 停止（保留 volume）／完整重置（含 volume）
-```
-Windows 對應：`.\deploy\riskscope.ps1 build|up|smoke|demo|restart-test|creds|down|purge`。
-
-**開啟作業三強化功能**（預設關閉，行為與作業二相同）：
-```sh
-podman rm -f riskscope-portable
-RS_ADVICE_VERIFY=on deploy/riskscope.sh up
-```
-（旗標只在建立容器時生效，切換前需先移除舊容器；資料在獨立 volume 裡不會因此遺失。）
-
-**離線測試（不需要模型、不需要容器）**：
-```sh
-python -m pytest -q -k "not opportunistic"        # 全部測試（608 passed, 2 deselected；不加 -k 時，若本機可連 Ollama 且 2 個機會性測試都成功連上並通過，則為 610 passed；若連不上，這 2 個測試會乾淨地 skip，變成 608 passed＋2 skipped，不是失敗）
-python -m pytest -q tests/test_advice_verify*.py  # 只測作業三的驗證管線
-```
-
-**本機 Python 開發路徑**（非必要，僅供需要直接改程式的開發者）：見根目錄 `README.md` 第 2 節，本檔不重複。
-
-**重現作業三正式實驗結果**：見 `ai_progress/ASSIGNMENT3/report/APPENDIX_REPRODUCIBILITY.md`（版本清單、環境、逐步重跑指令），本檔不重複。
 
 ---
 
