@@ -2485,6 +2485,10 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
         note = None
         if status != 'repaired' and unresolved:
             note = _advice_verify_note(list(unresolved.values()))
+            if not config.RS_ADVICE_NOTE:
+                # package U-8e: keep the note for diagnostics only
+                diag_state['note_suppressed'] = note
+                note = None
         if status == 'repaired':
             # Package 8 fix (consultant item 3): distinguish a genuine
             # correction from an explicit withdrawal -- a 'repaired'
@@ -2659,6 +2663,9 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
             note = None
             try:
                 note = _advice_verify_note(list(unresolved.values())) if unresolved else None
+                if note and not config.RS_ADVICE_NOTE:
+                    diag_state['note_suppressed'] = note
+                    note = None
             except Exception:  # noqa: BLE001
                 note = None
             return {'status': 'pipeline_error', 'final_text': (note + '\n\n' + draft_text) if note else draft_text,
@@ -2847,6 +2854,8 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
             advice_verify_meta = {k: advice_outcome[k] for k in
                                    ('status', 'rounds', 'llm_calls', 'elapsed_s', 'per_round', 'final_candidate')}
             advice_verify_meta['m7_passed'] = trustworthy
+            if advice_outcome.get('note_suppressed'):
+                advice_verify_meta['note_suppressed'] = advice_outcome['note_suppressed']
             advice_verify_meta_stored = {**advice_verify_meta, **_advice_verify_diag_fields(advice_outcome, True)}
             advice_verify_meta.update(_advice_verify_diag_fields(advice_outcome, False))
         if trustworthy:
