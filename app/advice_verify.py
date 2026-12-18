@@ -1368,6 +1368,47 @@ def _recompute_from_inputs(calc):
     return recomputed_display, recomputed_canonical, calc_dim
 
 
+_NUMERIC_FORMULA_RE = re.compile(r'^[0-9.,\s+\-*/×÷x()（）]+$')
+
+
+def _norm_expr(t):
+    t = (t or '').replace('\\times', '*').replace('\\cdot', '*').replace('\\div', '/')
+    t = t.replace('×', '*').replace('＊', '*').replace('·', '*').replace('÷', '/').replace('＋', '+') \
+         .replace('－', '-').replace('（', '(').replace('）', ')').replace('＝', '=')
+    return re.sub(r'[\s,$\\{}]', '', t)
+
+
+def _user_formula_not_claimed(formula, claimed, question, draft_text):
+    """Package U-8b (HO08_2, A3 blind 【系統驗證註記】 errors): True when a
+    purely numeric `formula` is copied verbatim from the USER's question
+    ("我算 4 + 3 + 2 = 9 天") and the draft never writes that formula with
+    the claimed result as the very next number. The extractor then paired
+    the user's own (wrong) formula with the draft's corrected total, and the
+    self-recompute would 'correct' a right answer into the user's wrong one.
+    Formulas the user never wrote (RC1/RC2: the draft's own mistake) and
+    variable-based formulas are never affected (returns False)."""
+    if not formula or not _NUMERIC_FORMULA_RE.match(formula) or not re.search(r'[+\-*/×÷x]', formula):
+        return False
+    f = _norm_expr(formula)
+    if not f or f not in _norm_expr(question):
+        return False
+    c = _norm_expr(str(claimed))
+    if '.' in c:
+        c = c.rstrip('0').rstrip('.')
+    d = _norm_expr(draft_text)
+    start = d.find(f)
+    while start >= 0:
+        m = re.match(r'[=≈約為是]{0,3}([0-9.]+)', d[start + len(f):])
+        if m:
+            n = m.group(1)
+            if '.' in n:
+                n = n.rstrip('0').rstrip('.')
+            if n == c:
+                return False
+        start = d.find(f, start + 1)
+    return True
+
+
 def _self_recompute_check(calc, draft_text=''):
     """Package 5 fix (consultant item 1, recall-smoke RC1/RC2), extended in
     package 6 (consultant item 1): evaluates `calc['formula']` directly
@@ -1415,7 +1456,7 @@ def _self_recompute_check(calc, draft_text=''):
             'draft_supported': _draft_supports(draft_text, calc.get('result_draft_quote'), claimed)}
 
 
-def verify_v1_calculations(option, ldg, draft_text=''):
+def verify_v1_calculations(option, ldg, draft_text='', question=''):
     """Runs every options[].calculations[] entry through
     binding.verify_calculation(). Status/claim -> verdict table (package 3
     revision, consultant ruling + Codex review -- REJECTED_BINDING is NO
@@ -1544,6 +1585,18 @@ def verify_v1_calculations(option, ldg, draft_text=''):
                                                           'recomputed_unit': calc.get('unit'),
                                                           'claimed_value': calc.get('result'),
                                                           'claimed_unit': calc.get('result_unit')}],
+                                        match_key=match_key))
+                continue
+            if check is not None and not check['consistent'] and check['draft_supported'] \
+                    and _user_formula_not_claimed(calc.get('formula'), calc.get('result'), question, draft_text):
+                # package U-8b: the numeric formula is never written with the
+                # claimed result in the draft (typically the user's own wrong
+                # formula paired with the draft's corrected total) -- not a
+                # confirmed VIOLATION, never fed to the 【系統驗證註記】 block
+                results.append(_record('V1', option_id, claim, 'UNKNOWN', 'AMBIGUOUS',
+                                        [base_evidence, {'formula_not_with_claim': True,
+                                                         'recomputed_value': str(check['recomputed_display']),
+                                                         'claimed_value': calc.get('result')}],
                                         match_key=match_key))
                 continue
             if check is not None and not check['consistent'] and check['draft_supported']:
@@ -2517,7 +2570,7 @@ def verify_option(option, ldg, hard_constraints=(), question=None, documents=Non
     verified_calc_values; the others are independent). Returns a flat list
     of verdict records."""
     results = []
-    v1_results, verified_values = verify_v1_calculations(option, ldg, draft_text)
+    v1_results, verified_values = verify_v1_calculations(option, ldg, draft_text, question or '')
     results += v1_results
     results += verify_v2_comparisons(option, ldg, verified_values, draft_text)
     results += verify_v3_time_roles(option, ldg, draft_text)

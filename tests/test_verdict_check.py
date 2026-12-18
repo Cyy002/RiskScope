@@ -327,3 +327,17 @@ def test_full_analysis_rule_removed_u8b():
     # conditions turned feasible cases infeasible) and doubled latency.
     from app import unit_reference as ur
     assert '完整寫出' not in ur.SINGLE_VERDICT_INSTRUCTION
+
+
+def test_user_formula_not_claimed_u8b():
+    from app import advice_verify as av
+    q = '我算 4 + 3 + 2 = 9 天，來得及吧？'
+    draft = '你算的 4 + 3 + 2 = 9 天忽略了 C。關鍵路徑 A→C→D：4 + 5 + 2 = 11 天，超過 10 天。'
+    # the user's own formula paired with the draft's corrected total
+    assert av._user_formula_not_claimed('4 + 3 + 2', '11', q, draft) is True
+    # the draft really wrote the user's formula with this (wrong) result
+    assert av._user_formula_not_claimed('4 + 3 + 2', '11', q, '4 + 3 + 2 = 11 天') is False
+    # formula not from the user (RC2-style draft mistake) -> untouched
+    assert av._user_formula_not_claimed('240 * 15', '3000', '日產能240件，作業15天', '合計可完成3000件') is False
+    # variable-based formulas are not judged here
+    assert av._user_formula_not_claimed('a * b', '7', 'a * b', 'x') is False
