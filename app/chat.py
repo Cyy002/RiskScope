@@ -1615,7 +1615,7 @@ def _verdict_check_repair(question, text, context):
         fixed_para = verdict_check.verdict_paragraph(fixed) if fixed else ''
         if fixed_para and not verdict_check.wrong_relations(fixed_para) and \
                 not verdict_check.polarity_conflict(fixed_para) and \
-                not (unsupported and verdict_check.lacks_support(fixed_para)) and \
+                not verdict_check.lacks_support(fixed_para) and \
                 not (claim and verdict_check.repeats_user_claim(question, fixed_para)):
             context['verdict_check']['repaired'] = True
             start = text.rfind('最終結論')

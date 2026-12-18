@@ -341,3 +341,17 @@ def test_user_formula_not_claimed_u8b():
     assert av._user_formula_not_claimed('240 * 15', '3000', '日產能240件，作業15天', '合計可完成3000件') is False
     # variable-based formulas are not judged here
     assert av._user_formula_not_claimed('a * b', '7', 'a * b', 'x') is False
+
+
+def test_relation_repair_without_numbers_is_rejected_u8d(monkeypatch):
+    # HO08_2 (U-8): a wrong-comparison verdict was "repaired" into a bare
+    # "最終結論：來得及" -- no number left to check, so it passed and flipped
+    # the correct analysis. A repair must keep a supporting number.
+    text, ctx, calls = _run(monkeypatch, [BAD, '最終結論：未超支'])
+    assert len(calls) == 2 and ctx['verdict_check']['repaired'] is False
+    assert '超過預算328萬元' in text
+
+
+def test_relation_repair_to_insufficient_info_still_allowed_u8d(monkeypatch):
+    text, ctx, calls = _run(monkeypatch, [BAD, '最終結論：資訊不足，無法判斷。缺少：坪數換算依據。'])
+    assert ctx['verdict_check']['repaired'] is True and '資訊不足' in text
