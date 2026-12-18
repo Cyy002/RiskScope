@@ -1544,6 +1544,26 @@ def _verdict_check_repair(question, text, context):
     and record the finding. Never raises."""
     from . import verdict_check
     try:
+        if verdict_check.empty_verdict(text):
+            # package U-8: the final-verdict label has nothing after it
+            context['verdict_check'] = {'wrong': [], 'empty': True, 'repaired': False}
+            fixed, _d = call_ollama(verdict_check.empty_prompt(question, text),
+                                    timeout=config.free_form_reply_timeout_seconds())
+            fp = verdict_check.verdict_paragraph(fixed) if fixed else ''
+            if fp and not verdict_check.empty_verdict(fp) and not verdict_check.wrong_relations(fp) \
+                    and not verdict_check.polarity_conflict(fp):
+                start = text.rfind('最終結論')
+                tail = text[start:]
+                j = tail.find('（以上部分數字')
+                footer = tail[j:] if j >= 0 else ''
+                rest = tail[len('最終結論'):]
+                m = verdict_check._SECTION_BREAK.search(rest)
+                after = rest[m.start():] if m and (j < 0 or m.start() + len('最終結論') < j) else ''
+                if after.strip().startswith('（以上部分數字'):
+                    after = ''
+                context['verdict_check']['repaired'] = True
+                return text[:start] + fp.strip() + (after if after else '') + ('\n\n' + footer if footer and footer not in after else '')
+            return text
         para = verdict_check.verdict_paragraph(text)
         wrong = verdict_check.wrong_relations(para)
         conflict = None if wrong else verdict_check.polarity_conflict(para)

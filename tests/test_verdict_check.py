@@ -303,3 +303,26 @@ def test_verdict_check_reported_in_reasoning_diag(monkeypatch):
     import inspect
     src = inspect.getsource(chat.chat_turn)
     assert "'verdict_check', 'verdict_vote', 'unit_reference'" in src
+
+
+# --- package U-8 -----------------------------------------------------------
+def test_empty_verdict_detection():
+    assert v.empty_verdict('分析……\n\n最終結論：\n\n---\n【排程計算】\n不適用')
+    assert v.empty_verdict('分析……\n最終結論：  ')
+    assert v.empty_verdict('分析……\n### 最終結論：\n\n（以上部分數字為系統分析時推算）')
+    assert not v.empty_verdict('分析……\n最終結論：可行，72,000 元 ＜ 80,000 元。\n\n---\n【排程計算】')
+    assert not v.empty_verdict('沒有結論標籤的回覆')
+
+
+def test_empty_verdict_repaired_and_rest_kept(monkeypatch):
+    empty = '分析：總費用 72,000 元，預算 80,000 元。\n\n最終結論：\n\n---\n【排程計算】\n不適用'
+    text, ctx, calls = _run(monkeypatch, [empty, '最終結論：可行，72,000 元 ＜ 80,000 元。'])
+    assert len(calls) == 2 and '後面是空的' in calls[1]
+    assert '最終結論：可行，72,000 元 ＜ 80,000 元。' in text and text.startswith('分析：') and '【排程計算】' in text
+    assert ctx['verdict_check']['empty'] is True and ctx['verdict_check']['repaired'] is True
+
+
+def test_full_analysis_instruction_present():
+    from app import unit_reference as ur
+    s = ur.SINGLE_VERDICT_INSTRUCTION
+    assert s.index('完整寫出') < s.index('1. 全文只能有一個最終結論')

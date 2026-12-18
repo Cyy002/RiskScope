@@ -294,3 +294,35 @@ def majority_index(texts):
         return 0
     win = '+' if plus > minus else '-'
     return pols.index(win)
+
+
+# ---------------------------------------------------------------------------
+# Package U-8: an empty final verdict. C's grading of the Assignment-3 blind
+# set (A3BLIND_FINAL.md) found several replies whose "最終結論：" label was
+# followed directly by the next section or by nothing. Only the text up to the
+# next heading / separator / footer counts as the verdict body here.
+_SECTION_BREAK = re.compile(r'\n\s*(?:#{1,6}\s|-{3,}|【|（以上部分數字)')
+
+
+def empty_verdict(text):
+    """True when the last 最終結論 label has no judgement before the next
+    section break (or the end of the reply)."""
+    t = text or ''
+    i = t.rfind('最終結論')
+    if i < 0:
+        return False
+    body = t[i + len('最終結論'):]
+    m = _SECTION_BREAK.search(body)
+    if m:
+        body = body[:m.start()]
+    core = re.sub(r'[\s*#>：:。，,、\-—_()（）]', '', body)
+    return len(core) < 2
+
+
+def empty_prompt(question, reply_text):
+    analysis = (reply_text or '')[-3500:]
+    return ('以下是你對使用者問題的回答（節錄最後部分），其中「最終結論：」後面是空的。'
+            f'\n\n使用者問題：{question}\n\n你的回答：\n{analysis}\n\n'
+            '請依你上面的分析，只輸出最終結論段落：第一行以「最終結論：」開頭並給出明確判斷'
+            '（或「資訊不足，無法判斷」並列出缺少的資訊、或「超出本系統範圍」），'
+            '有數字時寫出決定判斷的關鍵數字並和門檻比較；不要新增分析中沒有的數字，不要提到程式核對。')
