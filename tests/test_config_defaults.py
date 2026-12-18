@@ -12,7 +12,7 @@ import pytest
 
 from app import config as _config_module
 
-FLAGS = ('RS_ADVICE_VERIFY', 'RS_UNIT_REFERENCE', 'RS_SINGLE_VERDICT', 'RS_VERDICT_CHECK', 'RS_VERDICT_VOTE')
+FLAGS = ('RS_ADVICE_VERIFY', 'RS_UNIT_REFERENCE', 'RS_SINGLE_VERDICT', 'RS_VERDICT_CHECK', 'RS_VERDICT_VOTE', 'RS_ARITH_CHECK')
 
 
 def _reload_with_env(monkeypatch, **env):

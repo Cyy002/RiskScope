@@ -21,6 +21,7 @@ $UnitReference = if ($env:RS_UNIT_REFERENCE) { $env:RS_UNIT_REFERENCE } else { '
 $SingleVerdict = if ($env:RS_SINGLE_VERDICT) { $env:RS_SINGLE_VERDICT } else { '1' }
 $VerdictCheck  = if ($env:RS_VERDICT_CHECK)  { $env:RS_VERDICT_CHECK }  else { '1' }
 $VerdictVote   = if ($env:RS_VERDICT_VOTE)   { $env:RS_VERDICT_VOTE }   else { '1' }
+$ArithCheck    = if ($env:RS_ARITH_CHECK)    { $env:RS_ARITH_CHECK }    else { '1' }
 if ($Name -notmatch '^riskscope-portable[a-z0-9_.-]*$') { throw 'REFUSED: container name must match riskscope-portable*' }
 if ($Vol -notmatch '^riskscope_portable[a-z0-9_.-]*$') { throw 'REFUSED: volume name must match riskscope_portable*' }
 if ($Image -notmatch '^localhost/riskscope-portable:[A-Za-z0-9_.-]+$') { throw 'REFUSED: image must be localhost/riskscope-portable:<tag>' }
@@ -44,7 +45,7 @@ switch ($Action) {
    $route = try { podman machine ssh 'ip route show default' 2>$null } catch { '' }
    $m = [regex]::Match("$route", 'via (\d+\.\d+\.\d+\.\d+)')
    if ($m.Success) { $HostGw = $m.Groups[1].Value }
-   Pod run -d --name $Name --label $Label --restart=unless-stopped -p "127.0.0.1:${Port}:8000" "--add-host=host.containers.internal:$HostGw" -v "${Vol}:/app/runtime" -e "OLLAMA_URL=$Url" -e "OLLAMA_MODEL=$Model" -e "OLLAMA_REPLY_TIMEOUT_SECONDS=$To" -e "RS_ADVICE_VERIFY=$AdviceVerify" -e "RS_UNIT_REFERENCE=$UnitReference" -e "RS_SINGLE_VERDICT=$SingleVerdict" -e "RS_VERDICT_CHECK=$VerdictCheck" -e "RS_VERDICT_VOTE=$VerdictVote" $Image | Out-Null
+   Pod run -d --name $Name --label $Label --restart=unless-stopped -p "127.0.0.1:${Port}:8000" "--add-host=host.containers.internal:$HostGw" -v "${Vol}:/app/runtime" -e "OLLAMA_URL=$Url" -e "OLLAMA_MODEL=$Model" -e "OLLAMA_REPLY_TIMEOUT_SECONDS=$To" -e "RS_ADVICE_VERIFY=$AdviceVerify" -e "RS_UNIT_REFERENCE=$UnitReference" -e "RS_SINGLE_VERDICT=$SingleVerdict" -e "RS_VERDICT_CHECK=$VerdictCheck" -e "RS_VERDICT_VOTE=$VerdictVote" -e "RS_ARITH_CHECK=$ArithCheck" $Image | Out-Null
    $ok = $false
    for ($i=0; $i -lt 30; $i++) { try { (Invoke-WebRequest "http://127.0.0.1:$Port/health" -UseBasicParsing).Content; $ok = $true; break } catch { Start-Sleep 2 } }
    if (-not $ok) { podman logs $Name; throw 'health check failed' } }

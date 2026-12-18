@@ -1511,6 +1511,32 @@ def _verdict_vote(prompt, first, context):
         return first
 
 
+def _arith_check_repair(prompt, text, context):
+    """Package U-7 (RS_ARITH_CHECK): if the reply writes a plain × / ÷ equation
+    whose result is wrong, ask once for a corrected full reply (the program's
+    correction of the model's own equation is given) and keep it only if it
+    has fewer wrong equations and still has a final verdict when the original
+    had one. Never raises; otherwise keeps `text`."""
+    from . import arith_check
+    try:
+        wrong = arith_check.wrong_equations(text)
+        if not wrong:
+            return text
+        context['arith_check'] = {'wrong': [f'{eq} -> {right}' for eq, _bad, right in wrong], 'repaired': False}
+        fixed, _d = call_ollama(arith_check.repair_prompt(prompt, text, wrong),
+                                timeout=config.free_form_reply_timeout_seconds())
+        if not fixed:
+            return text
+        still = arith_check.wrong_equations(fixed)
+        if len(still) < len(wrong) and ('最終結論' in fixed or '最終結論' not in text):
+            context['arith_check']['repaired'] = True
+            context['arith_check']['remaining'] = len(still)
+            return fixed
+        return text
+    except Exception:  # noqa: BLE001 -- never break the answer path
+        return text
+
+
 def _verdict_check_repair(question, text, context):
     """Package U-2 (RS_VERDICT_CHECK): if the final-verdict paragraph states a
     numeric comparison backwards, ask once for a corrected paragraph and keep
@@ -1664,6 +1690,8 @@ def _generic_free_form_reply(conn, project, result, message, session_id=None, ac
     text, diag = call_ollama(prompt, timeout=config.free_form_reply_timeout_seconds())
     if config.RS_VERDICT_VOTE and text:
         text = _verdict_vote(prompt, text, context)
+    if config.RS_ARITH_CHECK and text:
+        text = _arith_check_repair(prompt, text, context)
     if config.RS_VERDICT_CHECK and text:
         text = _verdict_check_repair(prompt_question, text, context)
     if text is None:
@@ -2672,7 +2700,7 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
         # relation strings only, never prompt text) so evaluations can count how
         # often each check fired and whether its repair was kept.
         if isinstance(reasoning_diag, dict) and isinstance(generic_context, dict):
-            for _k in ('verdict_check', 'verdict_vote', 'unit_reference'):
+            for _k in ('verdict_check', 'verdict_vote', 'unit_reference', 'arith_check'):
                 if _k in generic_context:
                     reasoning_diag = {**reasoning_diag, _k: generic_context[_k]}
     unclaimed = _unclaimed_change_intents(message, newly_accepted, check, merged_supplied)

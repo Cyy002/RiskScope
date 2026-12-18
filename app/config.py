@@ -192,3 +192,4 @@ RS_UNIT_REFERENCE = os.getenv('RS_UNIT_REFERENCE', '1').strip().lower() not in (
 RS_SINGLE_VERDICT = os.getenv('RS_SINGLE_VERDICT', '1').strip().lower() not in ('0', 'false', 'no', 'off')
 RS_VERDICT_CHECK = os.getenv('RS_VERDICT_CHECK', '1').strip().lower() not in ('0', 'false', 'no', 'off')
 RS_VERDICT_VOTE = os.getenv('RS_VERDICT_VOTE', '1').strip().lower() not in ('0', 'false', 'no', 'off')
+RS_ARITH_CHECK = os.getenv('RS_ARITH_CHECK', '1').strip().lower() not in ('0', 'false', 'no', 'off')
