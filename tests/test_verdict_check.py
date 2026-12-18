@@ -322,7 +322,8 @@ def test_empty_verdict_repaired_and_rest_kept(monkeypatch):
     assert ctx['verdict_check']['empty'] is True and ctx['verdict_check']['repaired'] is True
 
 
-def test_full_analysis_instruction_present():
+def test_full_analysis_rule_removed_u8b():
+    # U-8's rule 0 cost 5/60 conclusions on seed 20261216 (hypothetical
+    # conditions turned feasible cases infeasible) and doubled latency.
     from app import unit_reference as ur
-    s = ur.SINGLE_VERDICT_INSTRUCTION
-    assert s.index('完整寫出') < s.index('1. 全文只能有一個最終結論')
+    assert '完整寫出' not in ur.SINGLE_VERDICT_INSTRUCTION
