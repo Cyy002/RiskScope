@@ -85,7 +85,7 @@ python -m pip install -r requirements-dev.txt
 AGENT_DB_PATH=/tmp/rs_test.sqlite3 AGENT_CREDENTIALS_PATH=/tmp/rs_test.json \
   python -m pytest -q -k "not opportunistic"
 ```
-**預期**：732 passed、2 deselected（期末版本 `final/submission-v4`，2026-12-19 於全新 clone 實測；作業三版本為 608 passed）。
+**預期**：734 passed、2 deselected（期末版本 `final/submission-v4`，2026-12-19 於全新 clone 實測；作業三版本為 608 passed）。
 
 ## 10. 除錯
 - 常見問題見 `deploy/README_PODMAN.md` §4：podman machine 啟動失敗、smoke 逾時、/health 失敗、REFUSED 訊息、Podman Desktop 顯示 No Container Engine。
