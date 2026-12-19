@@ -190,7 +190,7 @@ ADVICE_HTTP_5XX_RETRY_BACKOFF_SECONDS = 2.0
 
 
 # ---------------------------------------------------------------------------
-# final/submission-v3: every final-verdict flag defaults ON (the configuration
+# final/submission-v3 and -v4: every final-verdict flag defaults ON (the configuration
 # that was validated); each can still be turned off per flag via its env var
 # (e.g. RS_VERDICT_VOTE=0), which restores the earlier behaviour without a
 # rebuild. RS_VERDICT_VOTE (package U-6) costs about one extra model call per
