@@ -136,3 +136,48 @@ def test_verdict_rules_structure_u4():
     # out-of-scope takes precedence over missing information
     assert s.index('超出本系統範圍') < s.index('資訊不足，無法判斷')
     assert '不要再列出待補資料' in s and '若時間允許' in s
+
+
+def test_keep_final_verdict_label_on_its_own_line_u8b():
+    # package U-8b: "**最終結論：**" with the judgement on the next line(s)
+    tail = '任務id=A 工期=數字\n\n**最終結論：**\n不可行，總工期 11 天 ＞ 10 天。\n\n其他'
+    assert ur.keep_final_verdict(tail) == '**最終結論：**\n不可行，總工期 11 天 ＞ 10 天。'
+    assert ur.keep_final_verdict('**最終結論：**\n\n---\n【排程計算】') == '**最終結論：**'
+
+
+def _trim_run(monkeypatch, replies, check=True):
+    calls = []
+
+    def fake(prompt, timeout=None, **kw):
+        calls.append(prompt)
+        return replies[min(len(calls) - 1, len(replies) - 1)], {'status': 'success'}
+
+    monkeypatch.setattr(chat, 'call_ollama', fake)
+    monkeypatch.setattr(chat, '_read_project_signals', lambda conn, project: {})
+    monkeypatch.setattr(config, 'RS_SINGLE_VERDICT', True)
+    monkeypatch.setattr(config, 'RS_VERDICT_CHECK', check)
+    monkeypatch.setattr(config, 'RS_ARITH_CHECK', False)
+    text, _st, _s, ctx = chat._generic_free_form_reply(None, 'p', {'documents': []}, 'A4天、B3天，10天內可完成嗎？')
+    return text, ctx, calls
+
+
+def test_trim_moves_verdict_written_after_block_u8b(monkeypatch):
+    reply = ('分析：總工期 11 天。\n\n**最終結論：**\n\n【排程計算】\n任務id=A 工期=數字\n\n'
+             '**最終結論：**\n不可行，11 天 ＞ 10 天。')
+    text, ctx, calls = _trim_run(monkeypatch, [reply])
+    assert '【排程計算】' not in text and '不可行，11 天 ＞ 10 天。' in text
+    assert text.count('最終結論') == 1 and len(calls) == 1
+
+
+def test_trim_leaving_empty_verdict_is_repaired_u8b(monkeypatch):
+    reply = '分析：總工期 11 天。\n\n**最終結論：**\n\n【排程計算】\n任務id=A 工期=數字'
+    text, ctx, calls = _trim_run(monkeypatch, [reply, '最終結論：不可行，11 天 ＞ 10 天。'])
+    assert '最終結論：不可行，11 天 ＞ 10 天。' in text and '【排程計算】' not in text
+    assert ctx['verdict_check']['empty'] is True and ctx['verdict_check']['repaired'] is True
+    assert len(calls) == 2
+
+
+def test_trim_empty_verdict_untouched_when_check_off_u8b(monkeypatch):
+    reply = '分析：總工期 11 天。\n\n**最終結論：**\n\n【排程計算】\n任務id=A 工期=數字'
+    text, ctx, calls = _trim_run(monkeypatch, [reply], check=False)
+    assert len(calls) == 1 and 'verdict_check' not in ctx

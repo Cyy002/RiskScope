@@ -437,3 +437,37 @@ def test_no_benchmark_case_references_in_this_file():
     assert not re.search(r'\bBB\d+\b', source)
     assert not re.search(r'\bHA\d+\b', source)
     assert not re.search(r'\bA3B\d+\b', source)
+
+
+def test_note_suppressed_by_default_u8e(c, engineer, monkeypatch):
+    # package U-8e: RS_ADVICE_NOTE off (production default) -> the reply
+    # carries no 【系統驗證註記】; the note stays in the diagnostics.
+    draft0 = '依據計算，總成本約為30萬元。'
+    monkeypatch.setattr(config, 'RS_ADVICE_VERIFY', True)
+    monkeypatch.setattr(config, 'RS_ADVICE_NOTE', False)
+    monkeypatch.setattr(chat, 'call_ollama', _scripted_ollama(
+        draft0,
+        extraction_script=[
+            _minimal_extraction({'calculations': [_wrong_cost_calc('30', '總成本約為30萬元')]}),
+            _minimal_extraction({'calculations': [_wrong_cost_calc('28', '總成本約為28萬元')]}),
+            _minimal_extraction({'calculations': [_wrong_cost_calc('27', '總成本約為27萬元')]}),
+        ],
+        repair_script=['依據計算，總成本約為28萬元。', '依據計算，總成本約為27萬元。'],
+        call_log=[]))
+    data = c.post(f'{ROOT}/chat', headers=engineer, json={
+        'message': _COST_QUESTION, 'session_id': 'note-off-1', 'use_local_llm': True, 'focus': 'supplier'}).json()
+    assert data['advice_verify']['status'] == 'downgraded'
+    assert '【系統驗證註記】' not in data['reply']
+    assert data['advice_verify']['note_suppressed'].startswith('【系統驗證註記】')
+
+
+def test_note_default_is_off_u8e():
+    import importlib, os
+    from app import config as cfg
+    old = os.environ.pop('RS_ADVICE_NOTE', None)
+    try:
+        assert importlib.reload(cfg).RS_ADVICE_NOTE is False
+    finally:
+        if old is not None:
+            os.environ['RS_ADVICE_NOTE'] = old
+        importlib.reload(cfg)

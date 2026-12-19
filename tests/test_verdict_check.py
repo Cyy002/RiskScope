@@ -303,3 +303,55 @@ def test_verdict_check_reported_in_reasoning_diag(monkeypatch):
     import inspect
     src = inspect.getsource(chat.chat_turn)
     assert "'verdict_check', 'verdict_vote', 'unit_reference'" in src
+
+
+# --- package U-8 -----------------------------------------------------------
+def test_empty_verdict_detection():
+    assert v.empty_verdict('分析……\n\n最終結論：\n\n---\n【排程計算】\n不適用')
+    assert v.empty_verdict('分析……\n最終結論：  ')
+    assert v.empty_verdict('分析……\n### 最終結論：\n\n（以上部分數字為系統分析時推算）')
+    assert not v.empty_verdict('分析……\n最終結論：可行，72,000 元 ＜ 80,000 元。\n\n---\n【排程計算】')
+    assert not v.empty_verdict('沒有結論標籤的回覆')
+
+
+def test_empty_verdict_repaired_and_rest_kept(monkeypatch):
+    empty = '分析：總費用 72,000 元，預算 80,000 元。\n\n最終結論：\n\n---\n【排程計算】\n不適用'
+    text, ctx, calls = _run(monkeypatch, [empty, '最終結論：可行，72,000 元 ＜ 80,000 元。'])
+    assert len(calls) == 2 and '後面是空的' in calls[1]
+    assert '最終結論：可行，72,000 元 ＜ 80,000 元。' in text and text.startswith('分析：') and '【排程計算】' in text
+    assert ctx['verdict_check']['empty'] is True and ctx['verdict_check']['repaired'] is True
+
+
+def test_full_analysis_rule_removed_u8b():
+    # U-8's rule 0 cost 5/60 conclusions on seed 20261216 (hypothetical
+    # conditions turned feasible cases infeasible) and doubled latency.
+    from app import unit_reference as ur
+    assert '完整寫出' not in ur.SINGLE_VERDICT_INSTRUCTION
+
+
+def test_user_formula_not_claimed_u8b():
+    from app import advice_verify as av
+    q = '我算 4 + 3 + 2 = 9 天，來得及吧？'
+    draft = '你算的 4 + 3 + 2 = 9 天忽略了 C。關鍵路徑 A→C→D：4 + 5 + 2 = 11 天，超過 10 天。'
+    # the user's own formula paired with the draft's corrected total
+    assert av._user_formula_not_claimed('4 + 3 + 2', '11', q, draft) is True
+    # the draft really wrote the user's formula with this (wrong) result
+    assert av._user_formula_not_claimed('4 + 3 + 2', '11', q, '4 + 3 + 2 = 11 天') is False
+    # formula not from the user (RC2-style draft mistake) -> untouched
+    assert av._user_formula_not_claimed('240 * 15', '3000', '日產能240件，作業15天', '合計可完成3000件') is False
+    # variable-based formulas are not judged here
+    assert av._user_formula_not_claimed('a * b', '7', 'a * b', 'x') is False
+
+
+def test_relation_repair_without_numbers_is_rejected_u8d(monkeypatch):
+    # HO08_2 (U-8): a wrong-comparison verdict was "repaired" into a bare
+    # "最終結論：來得及" -- no number left to check, so it passed and flipped
+    # the correct analysis. A repair must keep a supporting number.
+    text, ctx, calls = _run(monkeypatch, [BAD, '最終結論：未超支'])
+    assert len(calls) == 2 and ctx['verdict_check']['repaired'] is False
+    assert '超過預算328萬元' in text
+
+
+def test_relation_repair_to_insufficient_info_still_allowed_u8d(monkeypatch):
+    text, ctx, calls = _run(monkeypatch, [BAD, '最終結論：資訊不足，無法判斷。缺少：坪數換算依據。'])
+    assert ctx['verdict_check']['repaired'] is True and '資訊不足' in text

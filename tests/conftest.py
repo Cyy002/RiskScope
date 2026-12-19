@@ -36,3 +36,12 @@ def _no_verdict_vote_by_default(monkeypatch):
     test turns it on explicitly (tests/test_verdict_check.py does)."""
     from app import config
     monkeypatch.setattr(config, 'RS_VERDICT_VOTE', False)
+
+
+@pytest.fixture(autouse=True)
+def _advice_note_on_for_unit_tests(monkeypatch):
+    # package U-8e: production default is off; the existing advice-verify
+    # tests assert the note's content, so unit tests run with it on unless a
+    # test switches it off explicitly.
+    from app import config
+    monkeypatch.setattr(config, 'RS_ADVICE_NOTE', True)

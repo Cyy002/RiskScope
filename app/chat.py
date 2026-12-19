@@ -1537,6 +1537,37 @@ def _arith_check_repair(prompt, text, context):
         return text
 
 
+def _empty_verdict_repair(question, text, context):
+    """Package U-8/U-8b: the last 最終結論 label has nothing after it -- ask once
+    for the verdict paragraph and splice it in if it passes the checks; keep
+    the rest of the reply. Runs at most once per reply. Never raises."""
+    from . import verdict_check
+    if (context.get('verdict_check') or {}).get('empty'):
+        return text
+    try:
+        # package U-8: the final-verdict label has nothing after it
+        context['verdict_check'] = {'wrong': [], 'empty': True, 'repaired': False}
+        fixed, _d = call_ollama(verdict_check.empty_prompt(question, text),
+                                timeout=config.free_form_reply_timeout_seconds())
+        fp = verdict_check.verdict_paragraph(fixed) if fixed else ''
+        if fp and not verdict_check.empty_verdict(fp) and not verdict_check.wrong_relations(fp) \
+                and not verdict_check.polarity_conflict(fp):
+            start = text.rfind('最終結論')
+            tail = text[start:]
+            j = tail.find('（以上部分數字')
+            footer = tail[j:] if j >= 0 else ''
+            rest = tail[len('最終結論'):]
+            m = verdict_check._SECTION_BREAK.search(rest)
+            after = rest[m.start():] if m and (j < 0 or m.start() + len('最終結論') < j) else ''
+            if after.strip().startswith('（以上部分數字'):
+                after = ''
+            context['verdict_check']['repaired'] = True
+            return text[:start] + fp.strip() + (after if after else '') + ('\n\n' + footer if footer and footer not in after else '')
+        return text
+    except Exception:  # noqa: BLE001 -- never break the answer path
+        return text
+
+
 def _verdict_check_repair(question, text, context):
     """Package U-2 (RS_VERDICT_CHECK): if the final-verdict paragraph states a
     numeric comparison backwards, ask once for a corrected paragraph and keep
@@ -1544,6 +1575,8 @@ def _verdict_check_repair(question, text, context):
     and record the finding. Never raises."""
     from . import verdict_check
     try:
+        if verdict_check.empty_verdict(text):
+            return _empty_verdict_repair(question, text, context)
         para = verdict_check.verdict_paragraph(text)
         wrong = verdict_check.wrong_relations(para)
         conflict = None if wrong else verdict_check.polarity_conflict(para)
@@ -1582,7 +1615,7 @@ def _verdict_check_repair(question, text, context):
         fixed_para = verdict_check.verdict_paragraph(fixed) if fixed else ''
         if fixed_para and not verdict_check.wrong_relations(fixed_para) and \
                 not verdict_check.polarity_conflict(fixed_para) and \
-                not (unsupported and verdict_check.lacks_support(fixed_para)) and \
+                not verdict_check.lacks_support(fixed_para) and \
                 not (claim and verdict_check.repeats_user_claim(question, fixed_para)):
             context['verdict_check']['repaired'] = True
             start = text.rfind('最終結論')
@@ -1716,10 +1749,22 @@ def _generic_free_form_reply(conn, project, result, message, session_id=None, ac
                 # package U-1b: a final verdict written after the discarded
                 # block must survive the trim (it is the answer itself)
                 from . import unit_reference
+                from . import verdict_check
                 kept = unit_reference.keep_final_verdict(text.split('【排程計算】', 1)[1])
                 if kept and '最終結論' not in trimmed:
                     trimmed = trimmed + '\n\n' + kept
+                elif kept and verdict_check.empty_verdict(trimmed) and not verdict_check.empty_verdict(kept):
+                    # package U-8b: the label before the block is empty and the
+                    # verdict was written after it -- move the verdict up
+                    at = trimmed.rfind('最終結論')
+                    line_start = trimmed.rfind('\n', 0, at) + 1
+                    trimmed = trimmed[:line_start].rstrip() + '\n\n' + kept
             text = trimmed
+            if config.RS_VERDICT_CHECK:
+                from . import verdict_check
+                if verdict_check.empty_verdict(text):
+                    # package U-8b: the trim itself left the verdict empty
+                    text = _empty_verdict_repair(prompt_question, text, context)
     if schedule and schedule.get('deadline') is not None and schedule['total'] > schedule['deadline']:
         if _affirms_without_negation(text, _FEASIBILITY_CLAIM_RE):
             unit = schedule.get('deadline_unit', '')
@@ -2440,6 +2485,10 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
         note = None
         if status != 'repaired' and unresolved:
             note = _advice_verify_note(list(unresolved.values()))
+            if not config.RS_ADVICE_NOTE:
+                # package U-8e: keep the note for diagnostics only
+                diag_state['note_suppressed'] = note
+                note = None
         if status == 'repaired':
             # Package 8 fix (consultant item 3): distinguish a genuine
             # correction from an explicit withdrawal -- a 'repaired'
@@ -2614,6 +2663,9 @@ def _run_advice_verify_pipeline(prompt_question, extraction_documents, draft_tex
             note = None
             try:
                 note = _advice_verify_note(list(unresolved.values())) if unresolved else None
+                if note and not config.RS_ADVICE_NOTE:
+                    diag_state['note_suppressed'] = note
+                    note = None
             except Exception:  # noqa: BLE001
                 note = None
             return {'status': 'pipeline_error', 'final_text': (note + '\n\n' + draft_text) if note else draft_text,
@@ -2802,6 +2854,8 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
             advice_verify_meta = {k: advice_outcome[k] for k in
                                    ('status', 'rounds', 'llm_calls', 'elapsed_s', 'per_round', 'final_candidate')}
             advice_verify_meta['m7_passed'] = trustworthy
+            if advice_outcome.get('note_suppressed'):
+                advice_verify_meta['note_suppressed'] = advice_outcome['note_suppressed']
             advice_verify_meta_stored = {**advice_verify_meta, **_advice_verify_diag_fields(advice_outcome, True)}
             advice_verify_meta.update(_advice_verify_diag_fields(advice_outcome, False))
         if trustworthy:

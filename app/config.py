@@ -136,6 +136,13 @@ RS_ADVICE_VERIFY = os.getenv('RS_ADVICE_VERIFY', '1').strip().lower() not in ('0
 #: fall back to deterministic_text alone; see app/chat.py's
 #: _run_advice_verify_pipeline()/_advice_verify_note()).
 ADVICE_MAX_REPAIR_ROUNDS = 2
+#: Package U-8e: whether an unresolved VIOLATION is shown to the user as a
+#: 【系統驗證註記】 block. Measured on every non-blind run plus the A3 blind
+#: set, about 1 note in 14 was right (thousands separators, signs, percent
+#: units and the user's own formula were 'corrected' into wrong values), so
+#: it is off by default; the note text stays in the diagnostics
+#: (advice_verify.note_suppressed). Set RS_ADVICE_NOTE=1 to show it again.
+RS_ADVICE_NOTE = os.getenv('RS_ADVICE_NOTE', '0').strip().lower() not in ('0', 'false', 'no', 'off', '')
 #: Hard ceiling on how many additional Ollama calls one chat turn's advice-
 #: verification/repair cycle may make (on top of the existing extraction/
 #: reply calls), so a pathological repair loop cannot run away.

@@ -97,7 +97,31 @@ def keep_final_verdict(removed_tail):
     indent, numbered/bulleted list markers) a model may put before the label,
     not just a bare line."""
     found = None
-    for line in (removed_tail or '').splitlines():
+    lines = (removed_tail or '').splitlines()
+    for k, line in enumerate(lines):
         if _LIST_PREFIX_RE.sub('', line.strip()).startswith('最終結論'):
-            found = line.strip()
-    return found or ''
+            found = k
+    if found is None:
+        return ''
+    head = lines[found].strip()
+    # package U-8b: a label line with no judgement on it ("**最終結論：**")
+    # carries its verdict on the following lines -- keep those (up to the
+    # next blank line / section break, at most 3 lines), otherwise the
+    # verdict itself is lost with the discarded block.
+    label_core = re.sub(r'[\s*#>：:。，,、\-—_()（）]', '',
+                        _LIST_PREFIX_RE.sub('', head)[len('最終結論'):])
+    if len(label_core) >= 2:
+        return head
+    body = []
+    for line in lines[found + 1:]:
+        t = line.strip()
+        if not t:
+            if body:
+                break
+            continue
+        if t.startswith(('#', '---', '【', '任務id', '（以上部分數字')):
+            break
+        body.append(t)
+        if len(body) >= 3:
+            break
+    return '\n'.join([head] + body) if body else head
