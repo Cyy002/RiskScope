@@ -45,10 +45,14 @@ if ! podman info >/dev/null 2>&1; then
       podman machine init || fail "podman machine init 失敗"
     fi
     echo "  啟動 Podman 虛擬機…"
-    M=$(podman machine list --format '{{if .Default}}{{.Name}}{{end}}' 2>/dev/null | grep -m1 .)
-    podman machine start ${M:+"$M"} >/dev/null 2>&1
+    # Podman 6 在預設虛擬機名稱後加上「*」（例如 riskscope-machine*），要去掉才能當名稱使用
+    M=$(podman machine list --format '{{if .Default}}{{.Name}}{{end}}' 2>/dev/null | grep -m1 . | tr -d '*' | tr -d '[:space:]')
+    START_LOG=$(podman machine start ${M:+"$M"} 2>&1)
     for _ in $(seq 1 30); do podman info >/dev/null 2>&1 && break; sleep 2; done
-    podman info >/dev/null 2>&1 || fail "無法連線 Podman，請開啟 Podman Desktop 確認虛擬機狀態"
+    if ! podman info >/dev/null 2>&1; then
+      echo "${START_LOG}" | tail -5 | sed 's/^/    /'
+      fail "無法連線 Podman，請開啟 Podman Desktop 確認虛擬機狀態"
+    fi
   else
     fail "無法連線 Podman 服務"
   fi
