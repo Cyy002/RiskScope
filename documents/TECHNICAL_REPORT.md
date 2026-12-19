@@ -108,6 +108,7 @@ RiskScope 是一個單體 FastAPI 應用（`app/api.py`），對外提供 REST A
 **持久層：SQLite，17 張表**（`app/db.py`），不是僅存在記憶體的 session 物件：`users`／`projects`／`project_members`／`documents`／`document_revisions`／`document_access`／`facts`／`dependencies`／`sessions`／`analyses`／`tool_calls`／`actions`／`simulated_tasks`／`events`／`project_signals`／`alerts`／`audit`。
 
 **兩層記憶範圍**：
+
 1. **短期（session 範圍）**：`sessions` 表＋`chat.py` 的 `_load_user_supplied()`／`_save_user_supplied()`，保存使用者在對話中聲明的假設值（例如「電源實際只能用 8A」），供同一 session 後續輪次複用；跨 session／專案／使用者的隔離已由 `tests/test_session_continuity.py`、`tests/test_user_supplied_values.py` 驗證。
 2. **長期（跨分析範圍）**：`analyses`／`tool_calls`／`actions`／`audit` 每輪分析都在**單一 SQLite 交易**內一次寫入（`analyzer.py:analyze()` 結尾），確保一次分析的工具結果、審核狀態與稽核紀錄不會因為中途失敗而只寫入一半。
 
@@ -120,6 +121,7 @@ RiskScope 是一個單體 FastAPI 應用（`app/api.py`），對外提供 REST A
 本系統**有**資料檢索機制，但是**字詞／字串比對排序**，不是向量嵌入的語意檢索——這點原企劃第 10 節本身就已經規劃（「先採本地文件檢索＋來源定位；資料規模增加後再考慮向量索引」），目前的實作與原計畫一致，不是半途而廢。
 
 **實作**：`app/retrieval.py:get_context()`：
+
 1. 先用 `visible_documents()`／`role_for()` 做權限過濾（見第 6 章），取得使用者有權看到的文件清單。
 2. 對查詢字串做簡單分詞，與每份文件的標題／內容做字詞重疊計分；標題命中給 3 倍權重。
 3. 依分數排序，回傳前 `limit`（預設 6，夾在 0–12 之間）筆，每筆附 `excerpt`（截斷至 `MAX_DOC_CHARS=2400`）。
@@ -238,6 +240,7 @@ V1–V4 的判定只分三態：PASS／VIOLATION／UNKNOWN（附原因碼 `MISSI
 ```bash
 git clone https://github.com/Cyy002/RiskScope.git
 ```
+
 - macOS／Linux：雙擊（或 `bash`）`Start_RiskScope.command`。
 - Windows：雙擊 `Start_RiskScope.bat`（需 Podman Desktop＋WSL2）。
 
@@ -277,6 +280,7 @@ python -m pytest -q tests/test_advice_verify*.py  # 只測作業三的驗證管�
 ## 16 期末改進：最終建議的事實核對（U-1 到 U-8e）
 
 作業二人工審查指出，模型的最終建議裡有數值判斷錯誤和未經證實的假設。期末因此不再擴充作業三的驗證器（它在非數值題目上大多判 UNKNOWN，第 14 章），改在「最終結論」這一層加入確定性核對。這一層的設計原則有兩個：
+
 - 程式不另外產生數字塞給模型。期末初期試過「程式先算、結果注入回答」，在沒看過的題目上明顯變差，已撤回。
 - 核對只使用課本的固定定義，或模型自己寫出的數字。
 
@@ -294,12 +298,14 @@ python -m pytest -q tests/test_advice_verify*.py  # 只測作業三的驗證管�
 | U-8e | 【系統驗證註記】預設不顯示，只留在診斷欄位 `advice_verify.note_suppressed` | `chat._run_advice_verify_pipeline()` | `RS_ADVICE_NOTE`（預設關） |
 
 **停止條件**：
+
 - 每一項修復最多一次。
 - 修復結果必須通過同一組檢查才採用，否則保留原文。
 - 投票最多三次呼叫。
 - 參數總表見 `documents/FEEDBACK_RESPONSE.md` 第 1 節。
 
 **評估方法**：
+
 - 作業三之後新建以下評估材料：
   - 自動出題器（10 種題型；部分題目埋入使用者的錯誤數字或錯誤方向，其餘為控制題）；
   - 評分器 v2（與人工判定 25/26 一致）；
@@ -310,6 +316,7 @@ python -m pytest -q tests/test_advice_verify*.py  # 只測作業三的驗證管�
 - 選版本時用的題目和最後驗證用的題目分開，換一批新 seed 再驗一次，避免針對題目調整。
 
 **結果**：數字見 `documents/FEEDBACK_RESPONSE.md` 第 2、3 節，主要如下（作業三版本 → U-7 → U-8e）：
+
 - 全新生成題：結論正確 36/60 → 57/60（seed 20261215）；seed 20261216 上 U-7 58/60 → U-8e 60/60，結論與關鍵數值皆對 54 → 57；
 - 期末保留題：21/30 → 27/30 → 30/30，控制題誤報皆 0/6；
 - 真實使用者題：2/8 → 9/16 → 11/16；
@@ -321,6 +328,7 @@ python -m pytest -q tests/test_advice_verify*.py  # 只測作業三的驗證管�
 **【系統驗證註記】為何預設關閉（U-8e）**：期末所有非盲測執行與作業三盲測集中出現的註記約 14 則，只有 1 則正確；其餘是千分位被截斷（1,485 讀成 485）、負號、百分比單位、比較方向，或把使用者自己的錯誤算式當成正解（保留題 HO08：把正確的 11 天「改」成 9 天）。作業三的驗證與限定修復仍照常執行，只是不再把未解決的違規以註記形式附在回答前；需要時可設 `RS_ADVICE_NOTE=1`。
 
 **限制**：
+
 - 只用 qwen3:8b 驗證。
 - 真實使用者題只有 8 題。
 - 作業三盲測集在期末之前就已揭露，不是嚴格的保留題。
@@ -342,5 +350,6 @@ python -m pytest -q tests/test_advice_verify*.py  # 只測作業三的驗證管�
 | 12–13 評估方式／效能 | 第 12 章專案評估規劃 | 數字一律只在一處定稿（作業三報告），兩檔都只引用 |
 | 14 系統限制 | 第 13 章＋文末未實作清單 | 彼岸是完整清單，本檔只挑技術報告視角的補充 |
 | 15 安裝與操作 | 第 8.1 章輸入輸出與運作環境 | 彼岸是需求層級描述，本檔是操作步驟 |
+| 16 期末改進 | 第 12 章（裁定 15 之後的期末版本決定） | 本檔寫機制與結論；逐項數字與題組對照放在 `documents/FEEDBACK_RESPONSE.md` 第 2–3 節 |
 
 

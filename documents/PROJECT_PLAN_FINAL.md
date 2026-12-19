@@ -146,6 +146,7 @@ flowchart TD
 ```
 
 **架構對照說明**：
+
 - Model（推理）＝ 本機 LLM（`llm_client.py`，`_generic_free_form_reply`）＋可選 LangGraph 編排層；Tools（執行）＝ `security.py`／`retrieval.py`／`engineering.py`／`impact.py`／`actions.py`／`events.py`；Orchestration（規劃與控制）＝ `analyzer.py:analyze()` 的呼叫順序與 `chat.py:chat_turn()` 的分支邏輯——三者分工與原企劃第 9 節的設計意圖一致。
 - **確定性檢核永遠先於／獨立於模型自由發言**：`analyze()` 的四個工具呼叫不經過 LLM；只有在工程檢核無法處理的通用問題，才會進入 `_generic_free_form_reply()` 的自由格式路徑，且該路徑產出的文字仍要經過 M7、以及（旗標開啟時）作業三的 V1–V5 驗證器把關。這是本專案「LLM 處理語意、確定性程式負責計算與判定」這條核心設計原則（原企劃 8.3 節）在程式碼中的具體落地，也是作業二、三持續投入的重點。
 
