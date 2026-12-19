@@ -98,7 +98,19 @@ fi
 if podman container exists "${NAME}" 2>/dev/null; then
   HP=$(podman container inspect "${NAME}" --format '{{range $p, $b := .HostConfig.PortBindings}}{{range $b}}{{.HostPort}}{{end}}{{end}}' 2>/dev/null)
   [ -n "${HP}" ] && PORT=${HP} && URL="http://127.0.0.1:${PORT}"
-  if [ "$(podman container inspect "${NAME}" --format '{{.State.Running}}')" = true ]; then
+  # 程式更新偵測：既有容器的映像若不是由目前這份程式建置的（例如作業二、三時建立的舊容器），
+  # 就重新建置並重建容器；資料保留在 volume。
+  SRC=$(deploy/riskscope.sh srchash 2>/dev/null)
+  OLD=$(podman container inspect "${NAME}" --format '{{index .Config.Labels "io.riskscope.source"}}' 2>/dev/null)
+  if [ -n "${SRC}" ] && [ "${SRC}" != "${OLD}" ]; then
+    echo "  偵測到程式已更新（容器內版本 ${OLD:-未標記} → 目前 ${SRC}），重新建置；資料保留…"
+    if deploy/riskscope.sh build && RS_PORT=${PORT} deploy/riskscope.sh up >/dev/null; then
+      ok "已用目前的程式重建容器 ${NAME}（沿用原有資料）"
+    else
+      warn "重新建置失敗，改用既有容器（可能是舊版程式；請參考 deploy/README_PODMAN.md）"
+      podman start "${NAME}" >/dev/null 2>&1
+    fi
+  elif [ "$(podman container inspect "${NAME}" --format '{{.State.Running}}')" = true ]; then
     ok "容器 ${NAME} 已在執行"
   else
     podman start "${NAME}" >/dev/null || fail "容器啟動失敗"
@@ -192,7 +204,7 @@ cat <<GUIDE
 
 完整說明：README.md、ai_progress/ASSIGNMENT2/DEMO_RUNBOOK.md
 停止系統：podman stop ${NAME}
-更新程式後重新建置：podman rm -f ${NAME}，再重新執行本檔（資料保留在 volume）
+更新程式後直接重新執行本檔即可：偵測到程式變更會自動重新建置（資料保留在 volume）
 GUIDE
 echo
 read -r -p "按 Enter 關閉此視窗（系統會繼續在背景執行）" _ || true

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Portable Podman driver (Linux / macOS). Usage: deploy/riskscope.sh {build|up|smoke|demo|restart-test|creds|down|purge}
+# Portable Podman driver (Linux / macOS). Usage: deploy/riskscope.sh {build|up|smoke|demo|restart-test|creds|down|purge|srchash}
 # Only ever touches resources whose names match riskscope-portable* AND that carry the
 # io.riskscope.portable=1 ownership label. Production (riskscope / riskscope_runtime / :8000 /
 # riskscope-poc:*) is rejected.
@@ -38,9 +38,18 @@ db=sqlite3.connect('/app/runtime/agent.sqlite3')
 ids=','.join(sorted(r[0] for r in db.execute('select id from analyses')))
 print(hashlib.sha256(c).hexdigest(), hashlib.sha256(ids.encode()).hexdigest(), len(ids.split(',')) if ids else 0)"; }
 
+# Fingerprint of everything baked into the image (code, requirements, Containerfile,
+# seed data, scripts). Start_RiskScope.command compares it with the running
+# container's image label so an updated checkout is rebuilt instead of silently
+# reusing an older container (the volume, i.e. the data, is kept).
+srchash() { find app scripts data Containerfile requirements.txt -type f -not -path '*/__pycache__/*' -not -name '*.pyc' -not -name '.DS_Store' 2>/dev/null \
+            | LC_ALL=C sort | while IFS= read -r f; do printf '%s %s\n' "$f" "$(tr -d '\r' < "$f" | shasum -a 256 | cut -c1-64)"; done \
+            | shasum -a 256 | cut -c1-16; }
+
 case "${1:-}" in
+ srchash) srchash ;;
  build) case "${RS_PLATFORM:-$(uname -m)}" in x86_64|amd64|linux/amd64) PLAT=linux/amd64;; arm64|aarch64|linux/arm64) PLAT=linux/arm64;; *) PLAT=;; esac
-        podman build ${PLAT:+--platform "$PLAT"} -t "$IMAGE" -f Containerfile . ;;
+        podman build ${PLAT:+--platform "$PLAT"} --label io.riskscope.source="$(srchash)" -t "$IMAGE" -f Containerfile . ;;
  up) require_owned
      podman volume exists "$VOL" || podman volume create --label "$LABEL" "$VOL" >/dev/null
      podman container exists "$NAME" && podman rm -f "$NAME" >/dev/null
@@ -68,5 +77,5 @@ case "${1:-}" in
  purge) require_owned
      podman container exists "$NAME" && podman rm -f "$NAME" >/dev/null
      podman volume exists "$VOL" && podman volume rm "$VOL" ;;
- *) echo "usage: $0 {build|up|smoke|demo|restart-test|creds|down|purge}"; exit 2 ;;
+ *) echo "usage: $0 {build|up|smoke|demo|restart-test|creds|down|purge|srchash}"; exit 2 ;;
 esac

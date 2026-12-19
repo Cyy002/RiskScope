@@ -1,6 +1,6 @@
 # Windows PowerShell driver (Podman Desktop / podman machine on WSL2). Verified on a real Windows 11 PC on 2026-11-15.
 # Labels are read via JSON: Windows PowerShell 5.1 strips the double quotes in a Go-template --format argument.
-# Usage: .\deploy\riskscope.ps1 build|up|smoke|demo|restart-test|creds|down|purge
+# Usage: .\deploy\riskscope.ps1 build|up|smoke|demo|restart-test|creds|down|purge|srchash
 param([Parameter(Mandatory=$true)][string]$Action)
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
@@ -36,8 +36,21 @@ function Owned($kind, $n) {
 function RequireOwned { if (-not (Owned 'container' $Name)) { throw "REFUSED: container $Name not owned by this kit" }
                         if (-not (Owned 'volume' $Vol)) { throw "REFUSED: volume $Vol not owned by this kit" } }
 $SnapPy = "import hashlib,sqlite3;c=open('/app/runtime/demo_credentials.json','rb').read();db=sqlite3.connect('/app/runtime/agent.sqlite3');ids=','.join(sorted(r[0] for r in db.execute('select id from analyses')));print(hashlib.sha256(c).hexdigest(),hashlib.sha256(ids.encode()).hexdigest())"
+# Fingerprint of what is baked into the image; start_riskscope_windows.ps1 compares it with the
+# container's image label so an updated checkout is rebuilt instead of reusing an older container.
+function SrcHash {
+  $root = (Get-Location).Path
+  $files = @()
+  foreach ($d in 'app','scripts','data') { if (Test-Path $d) { $files += @(Get-ChildItem $d -Recurse -File | Where-Object { $_.FullName -notmatch '__pycache__' -and $_.Extension -ne '.pyc' -and $_.Name -ne '.DS_Store' }) } }
+  foreach ($f in 'Containerfile','requirements.txt') { if (Test-Path $f) { $files += @(Get-Item $f) } }
+  $lines = @($files | ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace('\','/') + ' ' + (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash } | Sort-Object)
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  $digest = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes(($lines -join "`n")))
+  return ([BitConverter]::ToString($digest) -replace '-','').Substring(0,16).ToLower()
+}
 switch ($Action) {
- 'build' { if ($env:RS_PLATFORM) { Pod build --platform $env:RS_PLATFORM -t $Image -f Containerfile . } else { Pod build -t $Image -f Containerfile . } }
+ 'srchash' { SrcHash }
+ 'build' { $src = "io.riskscope.source=$(SrcHash)"; if ($env:RS_PLATFORM) { Pod build --platform $env:RS_PLATFORM --label $src -t $Image -f Containerfile . } else { Pod build --label $src -t $Image -f Containerfile . } }
  'up' { RequireOwned
    if ((PodQuiet volume exists $Vol) -ne 0) { Pod volume create --label $Label $Vol | Out-Null }
    if ((PodQuiet container exists $Name) -eq 0) { Pod rm -f $Name | Out-Null }
@@ -68,5 +81,5 @@ switch ($Action) {
  'purge' { RequireOwned
    if ((PodQuiet container exists $Name) -eq 0) { Pod rm -f $Name | Out-Null }
    if ((PodQuiet volume exists $Vol) -eq 0) { Pod volume rm $Vol } }
- default { throw 'usage: riskscope.ps1 build|up|smoke|demo|restart-test|creds|down|purge' }
+ default { throw 'usage: riskscope.ps1 build|up|smoke|demo|restart-test|creds|down|purge|srchash' }
 }

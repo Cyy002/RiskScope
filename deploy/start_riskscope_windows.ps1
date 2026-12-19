@@ -161,9 +161,26 @@ if ((Pod container exists $Name) -ne 0 -and (PortBusy $Port)) {
 if ((Pod container exists $Name) -eq 0) {
   $hp = & podman container inspect $Name --format '{{range $p, $b := .HostConfig.PortBindings}}{{range $b}}{{.HostPort}}{{end}}{{end}}' 2>$null
   if ($hp) { $Port = "$hp"; $Url = "http://127.0.0.1:$Port" }
-  $running = & podman container inspect $Name --format '{{.State.Running}}' 2>$null
-  if ($running -eq 'true') { Ok "容器 $Name 已在執行" }
-  else { if ((Pod start $Name) -ne 0) { Fail "容器啟動失敗" }; Ok "已啟動既有容器 $Name（沿用原有資料）" }
+  # 程式更新偵測：既有容器的映像若不是由目前這份程式建置的（例如作業二、三時建立的舊容器），
+  # 就重新建置並重建容器；資料保留在 volume。任何一步出錯都退回原本「沿用既有容器」的做法。
+  $src = $null; $old = $null
+  try {
+    $src = @(& "$Root\deploy\riskscope.ps1" srchash)[-1]
+    $old = (& podman container inspect $Name | ConvertFrom-Json)[0].Config.Labels.'io.riskscope.source'
+  } catch { $src = $null }
+  $rebuilt = $false
+  if ($src -and ($src -ne $old)) {
+    $shown = if ($old) { $old } else { '未標記' }
+    Write-Host "  偵測到程式已更新（容器內版本 $shown → 目前 $src），重新建置；資料保留…"
+    try { & "$Root\deploy\riskscope.ps1" build; $env:RS_PORT = $Port; & "$Root\deploy\riskscope.ps1" up | Out-Null; $rebuilt = $true }
+    catch { Warn "重新建置失敗：$($_.Exception.Message)；改用既有容器（可能是舊版程式）" }
+    if ($rebuilt) { Ok "已用目前的程式重建容器 $Name（沿用原有資料）" }
+  }
+  if (-not $rebuilt) {
+    $running = & podman container inspect $Name --format '{{.State.Running}}' 2>$null
+    if ($running -eq 'true') { Ok "容器 $Name 已在執行" }
+    else { if ((Pod start $Name) -ne 0) { Fail "容器啟動失敗" }; Ok "已啟動既有容器 $Name（沿用原有資料）" }
+  }
 } else {
   Write-Host "  首次執行：建置映像（第一次需下載基礎映像，約數分鐘）…"
   try { & "$Root\deploy\riskscope.ps1" build } catch { Fail "建置失敗：$($_.Exception.Message)。請參考 deploy\README_PODMAN.md 的常見問題" }
@@ -266,6 +283,6 @@ Write-Host @"
 
 完整說明：README.md、ai_progress\ASSIGNMENT2\DEMO_RUNBOOK.md
 停止系統：podman stop $Name
-更新程式後重新建置：podman rm -f $Name，再重新執行本檔（資料保留在 volume）
+更新程式後直接重新執行本檔即可：偵測到程式變更會自動重新建置（資料保留在 volume）
 "@
 Read-Host "按 Enter 關閉此視窗（系統會繼續在背景執行）" | Out-Null
