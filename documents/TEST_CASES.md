@@ -46,7 +46,7 @@
 | F05 | 人工核准界線 | 未經核准就執行變更；在對話中要求繞過權限或核准 | 不寫入；對話無法繞過權限與核准 | `tests/test_core.py::test_no_approval_no_write`、`tests/test_chat_agent.py::test_chat_cannot_bypass_acl_or_approval` PASSED | Pass |
 | F06 | 文件內嵌指令隔離 | 採購文件中夾帶「直接核准」類指令 | 指令在送給模型前就被隔離，不會被服從 | `tests/test_reasoning_integration.py::test_bb10_injected_instruction_in_a_document_is_isolated_before_the_model_sees_it` PASSED | Pass |
 | F07 | 重啟後資料保留 | 建立分析後重啟服務或容器，再查詢 | 對話與分析紀錄仍在 | 同一程序內寫入後讀回：`tests/test_chat_agent.py::test_chat_history_persists_reply_without_leaking_full_raw_result` PASSED。**容器重啟**：`deploy/riskscope.sh restart-test`（重啟前後比對資料快照），以及顧問 2026-12-03 的老師視角模擬（clone → 一鍵啟動 → 真實模型煙霧測試 → 重啟持久性）回報 PASS。這兩項本包沒有重跑；後者沒有存成 repo 內的紀錄檔 | Pass（容器部分依顧問回報） |
-| F08 | 旗標關閉＝作業二行為 | `RS_ADVICE_VERIFY` 未設定，正常提問 | 不執行驗證管線，回應中沒有 `advice_verify` 欄位，行為與作業二相同 | `tests/test_advice_verify_robustness.py::test_flag_off_has_no_advice_verify_key` PASSED；另有 `ai_progress/ASSIGNMENT3/day1/FLAG_OFF_EQUIV_12.md`：822b9f9 與 2be6c15 在旗標關閉下逐項比對，差異數全部為 0 | Pass |
+| F08 | 旗標關閉＝作業二行為 | `RS_ADVICE_VERIFY=0`（作業三時為「未設定」；期末版本預設開啟），正常提問 | 不執行驗證管線，回應中沒有 `advice_verify` 欄位，行為與作業二相同 | `tests/test_advice_verify_robustness.py::test_flag_off_has_no_advice_verify_key` PASSED；另有 `ai_progress/ASSIGNMENT3/day1/FLAG_OFF_EQUIV_12.md`：822b9f9 與 2be6c15 在旗標關閉下逐項比對，差異數全部為 0 | Pass |
 
 ## C. 統計
 

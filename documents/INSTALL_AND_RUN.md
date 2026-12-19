@@ -71,7 +71,9 @@ Windows 用 `.\deploy\riskscope.ps1 build|up|creds|down`。
 | `OLLAMA_URL` | `http://host.containers.internal:11434`（容器內） | 本機模型位址，只接受本機位址 |
 | `OLLAMA_MODEL` | `qwen3:8b` | 模型名稱 |
 | `OLLAMA_REPLY_TIMEOUT_SECONDS` | **容器部署**（`deploy/riskscope.sh up`／`.ps1`）：一律帶入 **120s**（`TIMEOUT=${OLLAMA_REPLY_TIMEOUT_SECONDS:-120}`，兩種呼叫都變 120s）。**本機 Python 路徑**：未設時才是結構化呼叫 45s／自由格式回覆 180s（見 `app/config.py`） | 模型回覆逾時秒數；一設定即覆蓋兩者 |
-| `RS_ADVICE_VERIFY` | 未設定（關閉） | 作業三的建議驗證；設為 `on` 時開啟。只在建立容器時傳入，所以要先 `podman rm -f riskscope-portable` |
+| `RS_ADVICE_VERIFY`、`RS_UNIT_REFERENCE`、`RS_SINGLE_VERDICT`、`RS_VERDICT_CHECK`、`RS_VERDICT_VOTE`、`RS_ARITH_CHECK` | 開啟（`1`） | 作業三的建議驗證與期末的最終結論核對（說明見 `documents/FEEDBACK_RESPONSE.md` 第 2 節）；設為 `0` 關閉 |
+| `RS_ADVICE_NOTE` | 關閉（`0`） | 是否把未解決的驗證違規以【系統驗證註記】附在回答前；實測約 14 則只有 1 則正確，所以預設關閉 |
+| （以上旗標） | | 只在建立容器時傳入。一鍵啟動檔偵測到程式更新會自動重建；手動改旗標時先 `podman rm -f riskscope-portable` 再 `deploy/riskscope.sh up` |
 | `RS_PORT`／`RS_NAME`／`RS_VOLUME`／`RS_IMAGE` | 8100／riskscope-portable／riskscope_portable_data／localhost/riskscope-portable:1.0 | 部署腳本的埠號、容器名稱、volume 與映像標籤 |
 | `OLLAMA_HOST` | — | Ollama 端的設定。Windows 與 Linux 要設成 `0.0.0.0`，容器才連得到 |
 | `AGENT_DB_PATH`／`AGENT_CREDENTIALS_PATH` | `runtime/` 底下 | 本機執行或測試用的資料庫與憑證路徑；跑測試時建議指到 `/tmp` |
@@ -83,7 +85,7 @@ python -m pip install -r requirements-dev.txt
 AGENT_DB_PATH=/tmp/rs_test.sqlite3 AGENT_CREDENTIALS_PATH=/tmp/rs_test.json \
   python -m pytest -q -k "not opportunistic"
 ```
-**預期**：608 passed、2 deselected（`app/` 凍結於 `2be6c15`，本分支未改 `app/`，故不論目前分支 HEAD 走到哪個 commit，結果應維持相同；最後一次在 `e89ffd9` 與 `2be6c15` 副本上實測皆為此結果，2026-12-06）。
+**預期**：732 passed、2 deselected（期末版本 `final/submission-v4`，2026-12-19 於全新 clone 實測；作業三版本為 608 passed）。
 
 ## 10. 除錯
 - 常見問題見 `deploy/README_PODMAN.md` §4：podman machine 啟動失敗、smoke 逾時、/health 失敗、REFUSED 訊息、Podman Desktop 顯示 No Container Engine。

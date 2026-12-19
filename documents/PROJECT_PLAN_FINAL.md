@@ -235,7 +235,7 @@ flowchart TD
 
 **結果已解盲**（`a3/runner` `329c04a`，`ai_progress/ASSIGNMENT3/formal_final/FINAL_RULING15_RESULTS.md`，已帶入本分支；完整數字表與逐項揭露見 `documents/SELF_EVALUATION.md` 第 3 節，本節不重複貼）：**主要假設（新臂重大錯誤 M1 少於舊臂）未獲支持**——盲測集兩位判定者的新臂 M1 都沒有減少，回歸集兩位判定者方向相反；新臂另有四項代價：回歸集唯一控制題（BB16）兩輪皆被判過度拒絕、盲測集 M2 保留數下降超過預先登記的 10% 門檻、M8 延遲 p90 比作業三 After 更高、盲測集另出現舊臂沒有的 `extraction_invalid`（3 列）與 `budget_exceeded`（2 列）管線狀態。
 
-**系統版本決定**：`app/`（即本文件與 `final/submission` 現有的 `e89ffd9`／作業三 After 版本，凍結於 `2be6c15`）**維持不變，作為期末正式繳交版本**。`final/improvements` 上的改進（含已於 `b8eb322` 撤回的 F-A9 context 重用嘗試，見 `documents/TECHNICAL_REPORT.md` §13）正式列為**「已驗證、未採用」的負面結果實驗**——有投入、有正式驗證、驗證結論是不該採用，這本身是誠實的工程結論，不是「沒做」或「做壞了」。
+**系統版本決定**：`app/`（即本文件與 `final/submission` 現有的 `e89ffd9`／作業三 After 版本，凍結於 `2be6c15`）**維持不變，作為期末正式繳交版本**。`final/improvements` 上的改進（含已於 `b8eb322` 撤回的 F-A9 context 重用嘗試，見 `documents/TECHNICAL_REPORT.md` §13）正式列為**「已驗證、未採用」的負面結果實驗**——有投入、有正式驗證、驗證結論是不該採用，這本身是誠實的工程結論，不是「沒做」或「做壞了」。（以上是裁定 15 當時的決定。之後期末改從最終結論的事實核對著手，正式繳交版本最後改為 `final/submission-v4`，見 `documents/FEEDBACK_RESPONSE.md` 第 2 節與 `documents/TECHNICAL_REPORT.md` 第 16 章。）
 
 **必須揭露的方法論限制**：兩位判定者皆為 AI（無人工複核）；第二位判定者於解盲前由預先登記的 Claude B 改為 antigravity（Gemini），屬事後變更；判定者合併規則與逐題配對比較方式皆未預先登記，屬解盲後補充的描述性分析；盲測集已非嚴格 hold-out（作業三結果已於 11/27–28 揭露）；樣本小（控制題僅 1～3 題），只能報次數。逐項細節見 `documents/SELF_EVALUATION.md` 第 3 節。
 

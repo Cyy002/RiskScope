@@ -50,8 +50,8 @@ Claude C 的原始版本不變，屬於過程紀錄，兩份內容會因此逐�
 | 8.6 評分項 | 權重 | 對應文件／章節 |
 |---|---|---|
 | 專案規劃文件 | 15% | `PROJECT_PLAN_FINAL.md` 全篇（13 章＋§10.2 技術選用表，對應課程規範 8.5） |
-| 技術報告 | 8% | `TECHNICAL_REPORT.md` 全篇（15 章） |
-| 可執行之 AI Agent 系統 | 12% | 系統本身（`app/`，凍結於 `2be6c15`）＋`TECHNICAL_REPORT.md` 第 10 章部署、`TEST_CASES.md` B 節系統功能案例（F01–F08，8 項皆 Pass） |
+| 技術報告 | 8% | `TECHNICAL_REPORT.md` 全篇（16 章） |
+| 可執行之 AI Agent 系統 | 12% | 系統本身（`app/`，期末版本 `final/submission-v4`；作業三時凍結於 `2be6c15`）＋`TECHNICAL_REPORT.md` 第 10 章部署、`TEST_CASES.md` B 節系統功能案例（F01–F08，8 項皆 Pass） |
 | 測試與評估 | 5% | `TEST_CASES.md` 全篇（A 節回歸集、C–G 節統計與分析）；方法論引用作業三 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` |
 
 8.6B「不以技術數量／程式行數評分，重視需求→設計→實作→評估一致性與工程證據」：
@@ -100,8 +100,8 @@ documents），下表列出現況、建議去向與風險。**本包只提案，
 
 ### 不能動的項目（再次強調）
 
-- **`app/`**：凍結於 `2be6c15`，依作業三裁定 1，本包與後續任何整理包都不應修改其
-  內容或路徑。
+- **`app/`**：（整理包當時）凍結於 `2be6c15`，依作業三裁定 1，本包與後續任何整理包都不應修改其
+  內容或路徑。期末的最終結論核對（U-1 到 U-8e）之後才修改 `app/`，路徑不變，見 `FEEDBACK_RESPONSE.md`。
 - **`tests/` 路徑與 `pytest.ini`**：`testpaths = tests` 是 CI／本機測試唯一依據，
   搬動需同步更新且重新驗證通過數。
 - **根目錄 `README.md` 既有章節內容**：F-A5 加入第 3 節的段落時，只在最上方新增，

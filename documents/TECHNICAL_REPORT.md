@@ -253,18 +253,18 @@ deploy/riskscope.sh restart-test   # 重啟並確認資料/憑證存活
 deploy/riskscope.sh creds          # 印出三種角色的登入 Token
 deploy/riskscope.sh down / purge   # 停止（保留 volume）／完整重置（含 volume）
 ```
-Windows 對應：`.\deploy\riskscope.ps1 build|up|smoke|demo|restart-test|creds|down|purge`。
+Windows 對應：`.\deploy\riskscope.ps1 build|up|smoke|demo|restart-test|creds|down|purge`。一鍵啟動檔（`Start_RiskScope.command`／`.bat`）會比對映像的程式指紋標籤（`io.riskscope.source`），程式更新後再執行會自動重新建置，資料保留在 volume。
 
-**開啟作業三強化功能**（預設關閉，行為與作業二相同）：
+**旗標**（期末版本：作業三的 `RS_ADVICE_VERIFY` 與期末的五個結論核對旗標預設開啟，`RS_ADVICE_NOTE` 預設關閉，見第 16 章）。要關閉某一項，例如回到作業二行為：
 ```sh
 podman rm -f riskscope-portable
-RS_ADVICE_VERIFY=on deploy/riskscope.sh up
+RS_ADVICE_VERIFY=0 deploy/riskscope.sh up
 ```
 （旗標只在建立容器時生效，切換前需先移除舊容器；資料在獨立 volume 裡不會因此遺失。）
 
 **離線測試（不需要模型、不需要容器）**：
 ```sh
-python -m pytest -q -k "not opportunistic"        # 全部測試（608 passed, 2 deselected；不加 -k 時，若本機可連 Ollama 且 2 個機會性測試都成功連上並通過，則為 610 passed；若連不上，這 2 個測試會乾淨地 skip，變成 608 passed＋2 skipped，不是失敗）
+python -m pytest -q -k "not opportunistic"        # 全部測試（期末版本 732 passed, 2 deselected；不加 -k 時另有 2 個機會性測試，連不上 Ollama 時會乾淨地 skip，不是失敗）
 python -m pytest -q tests/test_advice_verify*.py  # 只測作業三的驗證管線
 ```
 
