@@ -27,7 +27,8 @@ The app only accepts `localhost`, `127.0.0.1`, `::1`, `host.containers.internal`
   flags -- `RS_ADVICE_VERIFY` (Assignment 3 advice verification), `RS_UNIT_REFERENCE`, `RS_SINGLE_VERDICT`,
   `RS_VERDICT_CHECK` (package U-1 to U-5, see `ai_progress/FINAL/U1_SERIES_CANDIDATE.md`) and
   `RS_VERDICT_VOTE` (package U-6, one extra model call per question) and `RS_ARITH_CHECK` (package U-7) --
-  **default ON on this branch** (`final/submission-v3`; `RS_ADVICE_VERIFY` was off by default at
+  **default ON on this branch** (`final/submission-v4`; a seventh, `RS_ADVICE_NOTE` (package U-8e), is
+  **default OFF**: it shows the 【系統驗證註記】 block, which was right about 1 time in 14 in our runs; `RS_ADVICE_VERIFY` was off by default at
   Assignment 2/3 time, which `final/submission` still is -- see `app/config.py`'s comment on that
   constant for the historical record). Set any of them to `0`/`false`/`no`/`off` in your shell before
   calling `riskscope.sh up` / `riskscope.ps1 up` to turn that one back off (unset/empty = on, not off,
