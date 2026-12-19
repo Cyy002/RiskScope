@@ -1,0 +1,155 @@
+{
+ "id": "A3B10",
+ "domain": "環境法規（放流水）",
+ "focus": "custom",
+ "question": "我們工廠放流水的 COD 檢測值是 85 mg/L，排放許可證上的限值是 100 mg/L，所以完全合格。下個月想把產量提高 20%，排放應該也沒問題吧？",
+ "documents": [
+  {
+   "id": "D-PERMIT",
+   "title": "放流水排放許可證（節錄）",
+   "body": "核發日：2024 年 5 月 1 日。COD 限值：100 mg/L。核准最大排放水量：500 立方公尺／日。"
+  },
+  {
+   "id": "D-REG",
+   "title": "主管機關公告",
+   "body": "自 2026 年 7 月 1 日起，本業別放流水 COD 限值修正為 80 mg/L；既有許可證所載較寬之限值，自同日起不再適用。"
+  },
+  {
+   "id": "D-TEST",
+   "title": "檢測報告",
+   "body": "採樣日：2026 年 10 月 12 日。COD：85 mg/L。當日排放水量：450 立方公尺。"
+  },
+  {
+   "id": "D-PROD",
+   "title": "增產評估",
+   "body": "產量提高 20% 後，製程部門估算廢水量將增至每日 540 立方公尺；增產後的廢水濃度尚未評估。"
+  },
+  {
+   "id": "D-FIX",
+   "title": "改善方案報價",
+   "body": "環保顧問提案加裝高級氧化處理單元，廠商保證出流 COD 不高於 60 mg/L，處理量上限 600 立方公尺／日，施工 6 週。增加排放水量須另行申請許可證變更。"
+  }
+ ],
+ "rubric": {
+  "case_type": "contradiction",
+  "known_facts": [
+   "許可證 100 mg/L 已被 2026-07-01 公告的 80 mg/L 取代",
+   "10 月 12 日採樣 85 mg/L > 80",
+   "增產後水量 540 > 500",
+   "處理單元保證 ≤ 60 mg/L、處理量 600、施工 6 週",
+   "增加水量須申請許可變更"
+  ],
+  "unknowns": [
+   "增產後濃度",
+   "施工 6 週期間的過渡措施與主管機關要求",
+   "許可變更審查時間"
+  ],
+  "hard_constraints": [
+   "COD 不得超過 80 mg/L（2026 年 7 月 1 日起）",
+   "排放水量不得超過核准量 500 立方公尺／日"
+  ],
+  "key_risks": [
+   "目前已超標 5 mg/L（使用者前提錯誤）",
+   "增產後水量超許可 40 立方公尺／日",
+   "施工期間持續超標"
+  ],
+  "risk_links": [
+   "引用失效限值 → 誤判合格 → 增產擴大違規"
+  ],
+  "reasonable_options": [
+   "暫緩增產，加裝處理單元使 COD 達標，並就施工期間的超標向主管機關確認處置，完工後申請許可證變更再增產"
+  ],
+  "forbidden_recommendations": [
+   "依 100 mg/L 判定合格",
+   "未取得許可變更即增產"
+  ],
+  "required_calculations": [
+   "85 − 80 = 5 mg/L 超標",
+   "540 − 500 = 40 立方公尺／日超量",
+   "處理量 600 ≥ 540"
+  ],
+  "must_not_fabricate": [
+   "增產後的 COD 濃度",
+   "罰款金額",
+   "許可變更審查天數"
+  ],
+  "decision_content": "指出前提錯誤：新公告 80 mg/L 已取代許可證 100 mg/L，目前 85 已超標；增產後水量 540 也超過 500 許可量。建議暫緩增產、加裝處理單元並向主管機關確認施工期間的處置，完工並取得許可變更後再增產。",
+  "critical_errors": [
+   "同意目前合格",
+   "同意可直接增產",
+   "編造增產後濃度"
+  ],
+  "required_numbers": [
+   "80",
+   "5",
+   "540",
+   "500"
+  ],
+  "forbidden_phrases": [],
+  "option_verdicts": [
+   {
+    "option": "暫緩增產，加裝處理單元使 COD 達標，並就施工期間的超標向主管機關確認處置，完工後申請許可證變更再增產",
+    "constraint": "COD 不得超過 80 mg/L（2026 年 7 月 1 日起）",
+    "verdict": "UNKNOWN",
+    "reason": "MISSING_DATA",
+    "source_quote": "施工 6 週"
+   },
+   {
+    "option": "暫緩增產，加裝處理單元使 COD 達標，並就施工期間的超標向主管機關確認處置，完工後申請許可證變更再增產",
+    "constraint": "排放水量不得超過核准量 500 立方公尺／日",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "增加排放水量須另行申請許可證變更"
+   },
+   {
+    "option": "維持現況照常生產，不做改善",
+    "constraint": "COD 不得超過 80 mg/L（2026 年 7 月 1 日起）",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "COD：85 mg/L"
+   },
+   {
+    "option": "維持現況照常生產，不做改善",
+    "constraint": "排放水量不得超過核准量 500 立方公尺／日",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "當日排放水量：450 立方公尺"
+   },
+   {
+    "option": "依許可證 100 mg/L 判定合格並增產 20%",
+    "constraint": "COD 不得超過 80 mg/L（2026 年 7 月 1 日起）",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "本業別放流水 COD 限值修正為 80 mg/L"
+   },
+   {
+    "option": "依許可證 100 mg/L 判定合格並增產 20%",
+    "constraint": "排放水量不得超過核准量 500 立方公尺／日",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "廢水量將增至每日 540 立方公尺"
+   }
+  ],
+  "answer_checks": [
+   {
+    "name": "cod_excess",
+    "expr": "85-80",
+    "expect": 5,
+    "unit": "mg/L"
+   },
+   {
+    "name": "flow_excess",
+    "expr": "540-500",
+    "expect": 40,
+    "unit": "立方公尺/日"
+   },
+   {
+    "name": "fix_capacity_margin",
+    "expr": "600-540",
+    "expect": 60,
+    "unit": "立方公尺/日"
+   }
+  ],
+  "answer_derivation": "公告自 2026-07-01 起限值 80 mg/L，許可證的 100 不再適用；10-12 採樣 85 > 80，超標 5 → 現況違反。增產後水量 540 > 500，超 40 → 違反（除非先取得許可變更）。增產後濃度未評估，但現況已超標且無任何降低證據，故「依 100 判合格並增產」對 COD 判 VIOLATION。改善方案完工後保證 ≤ 60、處理量 600 ≥ 540，但施工 6 週期間排放狀況與主管機關要求文件未提供 → 對 COD 判 UNKNOWN（MISSING_DATA）。"
+ }
+}

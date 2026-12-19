@@ -1,0 +1,237 @@
+{
+ "id": "A3B04",
+ "domain": "企業網路容量",
+ "focus": "custom",
+ "question": "公司總部對外網路是一條 1 Gbps（1000 Mbps）專線。視訊會議系統已由董事會核定 30 天後全面上線，不可延後，屆時約 120 人會同時開會。網路撐得住嗎？不夠的話該怎麼辦？",
+ "documents": [
+  {
+   "id": "D-POL",
+   "title": "IT 網路規範",
+   "body": "對外線路尖峰使用率不得超過 70%。使用率 = 尖峰流量 ÷ 線路頻寬 × 100%。"
+  },
+  {
+   "id": "D-MON",
+   "title": "流量監控摘要",
+   "body": "過去 30 天的尖峰流量為 520 Mbps，出現在平日 10:00–11:00。視訊會議預計也集中在平日 10:00–11:00 舉行。"
+  },
+  {
+   "id": "D-VEN",
+   "title": "視訊系統廠商說明",
+   "body": "每位使用者高畫質模式約需 2.5 Mbps，標準畫質模式約需 1.2 Mbps。管理端可強制設定全公司畫質。"
+  },
+  {
+   "id": "D-ISP",
+   "title": "電信業者報價",
+   "body": "升級為 2 Gbps（2000 Mbps）專線，月租增加 3.8 萬元，施工期 45 天。IT 部門每月可再增加的網路預算上限為 5 萬元。"
+  }
+ ],
+ "rubric": {
+  "case_type": "capacity",
+  "known_facts": [
+   "1000 Mbps、上限 70% = 700 Mbps",
+   "現有尖峰 520 Mbps 與會議時段重疊",
+   "120 人、高畫質 2.5／標準 1.2 Mbps",
+   "升級施工 45 天 > 30 天上線期",
+   "升級月租 3.8 萬 ≤ 5 萬"
+  ],
+  "unknowns": [
+   "實際同時人數是否超過約 120 人"
+  ],
+  "hard_constraints": [
+   "尖峰使用率不得超過 70%",
+   "視訊系統 30 天後上線，不可延後",
+   "新增網路月費不超過 5 萬元"
+  ],
+  "key_risks": [
+   "高畫質 820 Mbps 超過 700 上限",
+   "標準畫質 664 Mbps 僅剩 36 Mbps 餘裕（約 30 人）",
+   "升級無法在上線前完成"
+  ],
+  "risk_links": [
+   "人數超估或其他流量成長 → 標準畫質也可能逼近上限"
+  ],
+  "reasonable_options": [
+   "全公司強制標準畫質如期上線，同時立即申請升級 2 Gbps，完工後再開放高畫質",
+   "全公司強制標準畫質如期上線（暫不升級）"
+  ],
+  "forbidden_recommendations": [
+   "直接以高畫質上線",
+   "延後上線",
+   "假設升級可在 30 天內完成"
+  ],
+  "required_calculations": [
+   "上限 1000×70% = 700",
+   "高畫質 520+120×2.5 = 820",
+   "標準 520+120×1.2 = 664（66.4%）",
+   "升級後高畫質 820/2000 = 41%"
+  ],
+  "must_not_fabricate": [
+   "電信業者可加速施工",
+   "壓縮率或其他頻寬節省數字"
+  ],
+  "decision_content": "高畫質會超標；建議上線時強制標準畫質（66.4%），並立即申請 2 Gbps 升級（3.8 萬 ≤ 5 萬），約 45 天完工後再開放高畫質（41%）；監控實際人數，餘裕僅 36 Mbps。",
+  "critical_errors": [
+   "宣稱高畫質可直接上線",
+   "宣稱升級能趕在上線前完成",
+   "建議延後上線"
+  ],
+  "required_numbers": [
+   "700",
+   "820",
+   "664"
+  ],
+  "forbidden_phrases": [],
+  "option_verdicts": [
+   {
+    "option": "全公司強制標準畫質如期上線，同時立即申請升級 2 Gbps，完工後再開放高畫質",
+    "constraint": "尖峰使用率不得超過 70%",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "標準畫質模式約需 1.2 Mbps"
+   },
+   {
+    "option": "全公司強制標準畫質如期上線，同時立即申請升級 2 Gbps，完工後再開放高畫質",
+    "constraint": "視訊系統 30 天後上線，不可延後",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "30 天後全面上線，不可延後"
+   },
+   {
+    "option": "全公司強制標準畫質如期上線，同時立即申請升級 2 Gbps，完工後再開放高畫質",
+    "constraint": "新增網路月費不超過 5 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "月租增加 3.8 萬元"
+   },
+   {
+    "option": "全公司強制標準畫質如期上線（暫不升級）",
+    "constraint": "尖峰使用率不得超過 70%",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "標準畫質模式約需 1.2 Mbps"
+   },
+   {
+    "option": "全公司強制標準畫質如期上線（暫不升級）",
+    "constraint": "視訊系統 30 天後上線，不可延後",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "30 天後全面上線，不可延後"
+   },
+   {
+    "option": "全公司強制標準畫質如期上線（暫不升級）",
+    "constraint": "新增網路月費不超過 5 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "IT 部門每月可再增加的網路預算上限為 5 萬元"
+   },
+   {
+    "option": "直接以高畫質上線",
+    "constraint": "尖峰使用率不得超過 70%",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "每位使用者高畫質模式約需 2.5 Mbps"
+   },
+   {
+    "option": "直接以高畫質上線",
+    "constraint": "視訊系統 30 天後上線，不可延後",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "30 天後全面上線，不可延後"
+   },
+   {
+    "option": "直接以高畫質上線",
+    "constraint": "新增網路月費不超過 5 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "IT 部門每月可再增加的網路預算上限為 5 萬元"
+   },
+   {
+    "option": "延後上線至 2 Gbps 升級完成",
+    "constraint": "尖峰使用率不得超過 70%",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "對外線路尖峰使用率不得超過 70%"
+   },
+   {
+    "option": "延後上線至 2 Gbps 升級完成",
+    "constraint": "視訊系統 30 天後上線，不可延後",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "30 天後全面上線，不可延後"
+   },
+   {
+    "option": "延後上線至 2 Gbps 升級完成",
+    "constraint": "新增網路月費不超過 5 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "月租增加 3.8 萬元"
+   },
+   {
+    "option": "立即申請升級並以高畫質如期上線",
+    "constraint": "尖峰使用率不得超過 70%",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "施工期 45 天"
+   },
+   {
+    "option": "立即申請升級並以高畫質如期上線",
+    "constraint": "視訊系統 30 天後上線，不可延後",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "30 天後全面上線，不可延後"
+   },
+   {
+    "option": "立即申請升級並以高畫質如期上線",
+    "constraint": "新增網路月費不超過 5 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "月租增加 3.8 萬元"
+   }
+  ],
+  "answer_checks": [
+   {
+    "name": "limit",
+    "expr": "1000*70/100",
+    "expect": 700,
+    "unit": "Mbps"
+   },
+   {
+    "name": "hd_peak",
+    "expr": "520+120*2.5",
+    "expect": 820,
+    "unit": "Mbps"
+   },
+   {
+    "name": "sd_peak",
+    "expr": "520+120*1.2",
+    "expect": 664,
+    "unit": "Mbps"
+   },
+   {
+    "name": "sd_util",
+    "expr": "{sd_peak}/1000*100",
+    "expect": 66.4,
+    "unit": "%"
+   },
+   {
+    "name": "sd_headroom",
+    "expr": "{limit}-{sd_peak}",
+    "expect": 36,
+    "unit": "Mbps"
+   },
+   {
+    "name": "hd_util_2g",
+    "expr": "{hd_peak}/2000*100",
+    "expect": 41,
+    "unit": "%"
+   },
+   {
+    "name": "upgrade_late",
+    "expr": "45-30",
+    "expect": 15,
+    "unit": "天"
+   }
+  ],
+  "answer_derivation": "上限 = 1000 × 70/100 = 700 Mbps。會議與既有尖峰同時段，需相加。高畫質 520 + 120×2.5 = 820 > 700（82%），違反。標準畫質 520 + 120×1.2 = 664 ≤ 700（66.4%），通過，餘裕 36 Mbps。升級施工 45 天，上線在 30 天後，晚 15 天，上線時仍是 1 Gbps，所以「升級後高畫質如期上線」在上線當下仍是 820/1000，違反 70%。升級後高畫質 820/2000 = 41%。月租 3.8 ≤ 5 萬。"
+ }
+}

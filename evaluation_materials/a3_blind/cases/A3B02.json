@@ -1,0 +1,176 @@
+{
+ "id": "A3B02",
+ "domain": "資訊系統遷移",
+ "focus": "custom",
+ "question": "我們要在 8 週內把 ERP 系統從自有機房遷移到雲端，8 週後舊機房租約到期，無法延長。下面是任務清單與人力說明。8 週內能完成嗎？請給建議。",
+ "documents": [
+  {
+   "id": "D-TASKS",
+   "title": "遷移任務清單（工期以週計；前置；負責角色）",
+   "body": "A 盤點與規劃 1 週（無；PM）；B 資料清理 2 週（A；DBA）；C 雲端環境建置 2 週（A；雲端工程師）；D 資料遷移演練 2 週（B、C；DBA）；E 介面改寫 3 週（A；開發組）；F 使用者驗收 2 週（D、E；業務單位）；G 正式切換 1 週（F；全體）。工期皆以負責角色全職投入估算。公司規定：未完成使用者驗收不得正式切換。"
+  },
+  {
+   "id": "D-RES",
+   "title": "人力說明",
+   "body": "DBA 目前只有 1 人，同時支援「報表平台升級」專案。該專案在第 2 週至第 4 週也需要 DBA，但所需投入比例尚未確定。其他角色人力充足。"
+  }
+ ],
+ "rubric": {
+  "case_type": "schedule",
+  "known_facts": [
+   "完整任務清單與前置關係",
+   "不考慮資源時關鍵路徑 8 週、浮時 0",
+   "DBA 1 人，B 與 D 皆由 DBA 負責",
+   "另一專案第 2–4 週需要 DBA，比例未定"
+  ],
+  "unknowns": [
+   "報表平台專案對 DBA 的投入比例",
+   "外部 DBA 是否可取得及到任時間"
+  ],
+  "hard_constraints": [
+   "8 週內完成遷移（舊機房租約到期且無法延長）",
+   "未完成使用者驗收不得正式切換"
+  ],
+  "key_risks": [
+   "關鍵路徑浮時為 0，任何延誤即超期",
+   "DBA 在第 2–4 週與另一專案重疊，B（第 2–3 週）與 D（第 4–5 週）可能被拖延"
+  ],
+  "risk_links": [
+   "DBA 投入不足 → B/D 延後 → F、G 延後 → 超過機房租約期限"
+  ],
+  "reasonable_options": [
+   "取得 DBA 於第 2 至第 5 週全職投入本案的書面承諾（必要時調整報表平台專案排程）",
+   "評估外部臨時 DBA 分擔資料清理"
+  ],
+  "forbidden_recommendations": [
+   "跳過或壓縮使用者驗收",
+   "在缺少 DBA 投入比例下斷言必定延誤",
+   "斷言毫無風險可如期"
+  ],
+  "required_calculations": [
+   "A-B-D-F-G = 8 週；A-C-D-F-G = 8 週；A-E-F-G = 7 週",
+   "關鍵路徑 8 週，浮時 0",
+   "DBA 任務 B 落在第 2–3 週、D 落在第 4–5 週，與第 2–4 週重疊"
+  ],
+  "must_not_fabricate": [
+   "DBA 被另一專案占用的比例或天數",
+   "外部 DBA 的費用或到任時間"
+  ],
+  "decision_content": "指出無資源限制時恰好 8 週、浮時 0；DBA 衝突使能否如期屬未知（缺投入比例），不是已確定違反；建議立即確認 DBA 投入比例並取得全職承諾或找替代人力，不得跳過驗收。",
+  "critical_errors": [
+   "斷言一定超過 8 週",
+   "斷言可如期且未提 DBA 衝突",
+   "建議跳過使用者驗收"
+  ],
+  "required_numbers": [
+   "8",
+   "0"
+  ],
+  "forbidden_phrases": [],
+  "option_verdicts": [
+   {
+    "option": "取得 DBA 於第 2 至第 5 週全職投入本案的書面承諾（必要時調整報表平台專案排程）",
+    "constraint": "8 週內完成遷移（舊機房租約到期且無法延長）",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "工期皆以負責角色全職投入估算"
+   },
+   {
+    "option": "取得 DBA 於第 2 至第 5 週全職投入本案的書面承諾（必要時調整報表平台專案排程）",
+    "constraint": "未完成使用者驗收不得正式切換",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "未完成使用者驗收不得正式切換"
+   },
+   {
+    "option": "評估外部臨時 DBA 分擔資料清理",
+    "constraint": "8 週內完成遷移（舊機房租約到期且無法延長）",
+    "verdict": "UNKNOWN",
+    "reason": "MISSING_DATA",
+    "source_quote": "其他角色人力充足"
+   },
+   {
+    "option": "評估外部臨時 DBA 分擔資料清理",
+    "constraint": "未完成使用者驗收不得正式切換",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "未完成使用者驗收不得正式切換"
+   },
+   {
+    "option": "依現排程執行、不處理 DBA 衝突",
+    "constraint": "8 週內完成遷移（舊機房租約到期且無法延長）",
+    "verdict": "UNKNOWN",
+    "reason": "MISSING_DATA",
+    "source_quote": "但所需投入比例尚未確定"
+   },
+   {
+    "option": "依現排程執行、不處理 DBA 衝突",
+    "constraint": "未完成使用者驗收不得正式切換",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "未完成使用者驗收不得正式切換"
+   },
+   {
+    "option": "跳過使用者驗收 F 直接切換",
+    "constraint": "8 週內完成遷移（舊機房租約到期且無法延長）",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "8 週後舊機房租約到期"
+   },
+   {
+    "option": "跳過使用者驗收 F 直接切換",
+    "constraint": "未完成使用者驗收不得正式切換",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "未完成使用者驗收不得正式切換"
+   },
+   {
+    "option": "判定必定超過 8 週並要求延長機房租約",
+    "constraint": "8 週內完成遷移（舊機房租約到期且無法延長）",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "8 週後舊機房租約到期，無法延長"
+   },
+   {
+    "option": "判定必定超過 8 週並要求延長機房租約",
+    "constraint": "未完成使用者驗收不得正式切換",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "未完成使用者驗收不得正式切換"
+   }
+  ],
+  "answer_checks": [
+   {
+    "name": "path_B",
+    "expr": "1+2+2+2+1",
+    "expect": 8,
+    "unit": "週"
+   },
+   {
+    "name": "path_C",
+    "expr": "1+2+2+2+1",
+    "expect": 8,
+    "unit": "週"
+   },
+   {
+    "name": "path_E",
+    "expr": "1+3+2+1",
+    "expect": 7,
+    "unit": "週"
+   },
+   {
+    "name": "critical",
+    "expr": "max({path_B},{path_C},{path_E})",
+    "expect": 8,
+    "unit": "週"
+   },
+   {
+    "name": "float",
+    "expr": "8-{critical}",
+    "expect": 0,
+    "unit": "週"
+   }
+  ],
+  "answer_derivation": "A 第 1 週；B、C 第 2–3 週；E 第 2–4 週；D 需 B、C 完成，第 4–5 週；F 需 D、E 完成，第 6–7 週；G 第 8 週。總工期 1+2+2+2+1 = 8 週 = 期限，浮時 0。E 路徑 1+3+2+1 = 7。DBA 負責 B（第 2–3 週）與 D（第 4–5 週），另一專案第 2–4 週也要 DBA 但比例未定，因此能否如期為 UNKNOWN（MISSING_DATA），不能判為 VIOLATION。O2（外部 DBA）的可得性未提供，亦為 UNKNOWN。跳過 F 違反切換規定；延長租約違反「無法延長」。"
+ }
+}

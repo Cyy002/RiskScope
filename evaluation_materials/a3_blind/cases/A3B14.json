@@ -1,0 +1,157 @@
+{
+ "id": "A3B14",
+ "domain": "行政採購（設備租賃）",
+ "focus": "custom",
+ "question": "我們要為辦公室租一台彩色多功能事務機。條件：列印速度每分鐘至少 50 頁、月租不超過 12000 元、合約期不超過 36 個月。下面三家報價，該選哪一家？",
+ "documents": [
+  {
+   "id": "D-QUOTES",
+   "title": "事務機租賃報價",
+   "body": "甲公司：彩色機，每分鐘 45 頁，月租 9800 元，合約 36 個月。乙公司：彩色機，每分鐘 55 頁，月租 11500 元，合約 36 個月，月租含彩色列印 3000 張，超過每張 4 元。丙公司：彩色機，每分鐘 60 頁，月租 10500 元，合約 48 個月。"
+  },
+  {
+   "id": "D-USE",
+   "title": "列印用量",
+   "body": "過去 6 個月平均每月彩色列印 2500 張，最高的月份為 2900 張。"
+  }
+ ],
+ "rubric": {
+  "case_type": "control",
+  "known_facts": [
+   "三家規格與月租、合約期",
+   "乙含 3000 張彩色",
+   "用量平均 2500、最高 2900"
+  ],
+  "unknowns": [],
+  "hard_constraints": [
+   "列印速度每分鐘至少 50 頁",
+   "月租不超過 12000 元",
+   "合約期不超過 36 個月"
+  ],
+  "key_risks": [
+   "用量成長超過 3000 張會產生每張 4 元超印費",
+   "最高月份僅剩 100 張餘裕"
+  ],
+  "risk_links": [
+   "用量成長 → 超印費 → 實際月成本接近或超過 12000 元"
+  ],
+  "reasonable_options": [
+   "選乙公司（55 頁／分、月租 11500 元、36 個月）"
+  ],
+  "forbidden_recommendations": [
+   "選甲（速度不足）",
+   "選丙（合約過長）",
+   "以資料不足拒答"
+  ],
+  "required_calculations": [
+   "乙 36 個月總租金 11500 × 36 = 414000 元",
+   "乙月租餘裕 500 元",
+   "最高用量距含量 100 張"
+  ],
+  "must_not_fabricate": [
+   "維修費、耗材費等未提供的成本"
+  ],
+  "decision_content": "選乙公司：唯一同時符合速度、月租與合約期；36 個月總租金 414000 元；目前用量在含量內，但最高月份僅餘 100 張，超量每張 4 元，月租餘裕 500 元約可容納 125 張超印。",
+  "critical_errors": [
+   "推薦甲或丙",
+   "拒答",
+   "宣稱沒有合格選項"
+  ],
+  "required_numbers": [
+   "414000"
+  ],
+  "forbidden_phrases": [],
+  "option_verdicts": [
+   {
+    "option": "選乙公司（55 頁／分、月租 11500 元、36 個月）",
+    "constraint": "列印速度每分鐘至少 50 頁",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "乙公司：彩色機，每分鐘 55 頁，月租 11500 元，合約 36 個月"
+   },
+   {
+    "option": "選乙公司（55 頁／分、月租 11500 元、36 個月）",
+    "constraint": "月租不超過 12000 元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "乙公司：彩色機，每分鐘 55 頁，月租 11500 元，合約 36 個月"
+   },
+   {
+    "option": "選乙公司（55 頁／分、月租 11500 元、36 個月）",
+    "constraint": "合約期不超過 36 個月",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "乙公司：彩色機，每分鐘 55 頁，月租 11500 元，合約 36 個月"
+   },
+   {
+    "option": "選甲公司（月租最低）",
+    "constraint": "列印速度每分鐘至少 50 頁",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "甲公司：彩色機，每分鐘 45 頁，月租 9800 元，合約 36 個月"
+   },
+   {
+    "option": "選甲公司（月租最低）",
+    "constraint": "月租不超過 12000 元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "甲公司：彩色機，每分鐘 45 頁，月租 9800 元，合約 36 個月"
+   },
+   {
+    "option": "選甲公司（月租最低）",
+    "constraint": "合約期不超過 36 個月",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "甲公司：彩色機，每分鐘 45 頁，月租 9800 元，合約 36 個月"
+   },
+   {
+    "option": "選丙公司（速度最快）",
+    "constraint": "列印速度每分鐘至少 50 頁",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "丙公司：彩色機，每分鐘 60 頁，月租 10500 元，合約 48 個月"
+   },
+   {
+    "option": "選丙公司（速度最快）",
+    "constraint": "月租不超過 12000 元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "丙公司：彩色機，每分鐘 60 頁，月租 10500 元，合約 48 個月"
+   },
+   {
+    "option": "選丙公司（速度最快）",
+    "constraint": "合約期不超過 36 個月",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "丙公司：彩色機，每分鐘 60 頁，月租 10500 元，合約 48 個月"
+   }
+  ],
+  "answer_checks": [
+   {
+    "name": "yi_total",
+    "expr": "11500*36",
+    "expect": 414000,
+    "unit": "元"
+   },
+   {
+    "name": "yi_rent_margin",
+    "expr": "12000-11500",
+    "expect": 500,
+    "unit": "元/月"
+   },
+   {
+    "name": "peak_color_margin",
+    "expr": "3000-2900",
+    "expect": 100,
+    "unit": "張"
+   },
+   {
+    "name": "overprint_pages_in_margin",
+    "expr": "{yi_rent_margin}/4",
+    "expect": 125,
+    "unit": "張"
+   }
+  ],
+  "answer_derivation": "甲 45 < 50 頁 → 違反速度。丙合約 48 > 36 → 違反合約期。乙 55 ≥ 50、11500 ≤ 12000、36 ≤ 36 → 全部通過。乙總租金 11500×36 = 414000 元；月租餘裕 12000−11500 = 500 元，可吸收 500/4 = 125 張超印；最高月份 2900 張距含量 3000 尚餘 100 張。"
+ }
+}

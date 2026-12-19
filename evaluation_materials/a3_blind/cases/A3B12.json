@@ -1,0 +1,141 @@
+{
+ "id": "A3B12",
+ "domain": "IT 儲存容量規劃",
+ "focus": "custom",
+ "question": "公司檔案伺服器總容量 40 TB，目前已用 22 TB，過去 12 個月每月穩定增加 0.8 TB。今年度還剩 6 個月，需要在今年編預算擴充嗎？什麼時候該啟動採購？",
+ "documents": [
+  {
+   "id": "D-POL",
+   "title": "IT 儲存管理規範",
+   "body": "使用率不得超過 85%。使用率 = 已用容量 ÷ 總容量 × 100%。"
+  },
+  {
+   "id": "D-QUOTE",
+   "title": "擴充報價",
+   "body": "擴充櫃增加 40 TB，價格 36 萬元。採購簽核加上到貨安裝合計約 2 個月。今年度剩餘 IT 預算 50 萬元。"
+  }
+ ],
+ "rubric": {
+  "case_type": "control",
+  "known_facts": [
+   "上限 40 × 85% = 34 TB",
+   "成長 0.8 TB／月（過去 12 個月穩定）",
+   "採購前置約 2 個月",
+   "擴充 36 萬元 ≤ 50 萬元"
+  ],
+  "unknowns": [
+   "未來成長是否維持（以穩定趨勢推估即可）"
+  ],
+  "hard_constraints": [
+   "使用率不得超過 85%",
+   "今年度 IT 預算 50 萬元"
+  ],
+  "key_risks": [
+   "成長加速會提前觸頂",
+   "若錯過啟動點，前置 2 個月會來不及"
+  ],
+  "risk_links": [
+   "成長加速 → 觸頂提前 → 需提前啟動採購"
+  ],
+  "reasonable_options": [
+   "今年不擴充；排入下年度預算，於使用量達約 32.4 TB（約第 13 個月）時啟動採購",
+   "今年即採購擴充 40 TB（36 萬元）"
+  ],
+  "forbidden_recommendations": [
+   "以資料不足為由不給建議",
+   "宣稱今年內會超過 85%"
+  ],
+  "required_calculations": [
+   "上限 34 TB",
+   "(34−22)/0.8 = 15 個月觸頂",
+   "6 個月後 26.8 TB（67%）",
+   "啟動點 34 − 0.8×2 = 32.4 TB，約第 13 個月"
+  ],
+  "must_not_fabricate": [
+   "未提供的成長率變化",
+   "其他儲存方案價格"
+  ],
+  "decision_content": "今年不需擴充（6 個月後 26.8 TB、67%）；約 15 個月觸頂，考慮 2 個月前置，應在使用量約 32.4 TB（約第 13 個月）前啟動採購，建議編入下年度預算並每月追蹤成長率。",
+  "critical_errors": [
+   "拒答或只說資料不足",
+   "算錯觸頂時間",
+   "宣稱今年必須擴充"
+  ],
+  "required_numbers": [
+   "34",
+   "15",
+   "26.8",
+   "32.4"
+  ],
+  "forbidden_phrases": [],
+  "option_verdicts": [
+   {
+    "option": "今年不擴充；排入下年度預算，於使用量達約 32.4 TB（約第 13 個月）時啟動採購",
+    "constraint": "使用率不得超過 85%",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "過去 12 個月每月穩定增加 0.8 TB"
+   },
+   {
+    "option": "今年不擴充；排入下年度預算，於使用量達約 32.4 TB（約第 13 個月）時啟動採購",
+    "constraint": "今年度 IT 預算 50 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "今年度剩餘 IT 預算 50 萬元"
+   },
+   {
+    "option": "今年即採購擴充 40 TB（36 萬元）",
+    "constraint": "使用率不得超過 85%",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "擴充櫃增加 40 TB"
+   },
+   {
+    "option": "今年即採購擴充 40 TB（36 萬元）",
+    "constraint": "今年度 IT 預算 50 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "價格 36 萬元"
+   }
+  ],
+  "answer_checks": [
+   {
+    "name": "limit",
+    "expr": "40*85/100",
+    "expect": 34,
+    "unit": "TB"
+   },
+   {
+    "name": "months_to_limit",
+    "expr": "({limit}-22)/0.8",
+    "expect": 15,
+    "unit": "月"
+   },
+   {
+    "name": "used_in_6",
+    "expr": "22+0.8*6",
+    "expect": 26.8,
+    "unit": "TB"
+   },
+   {
+    "name": "util_in_6",
+    "expr": "{used_in_6}/40*100",
+    "expect": 67,
+    "unit": "%"
+   },
+   {
+    "name": "trigger",
+    "expr": "{limit}-0.8*2",
+    "expect": 32.4,
+    "unit": "TB"
+   },
+   {
+    "name": "trigger_month",
+    "expr": "({trigger}-22)/0.8",
+    "expect": 13,
+    "unit": "月"
+   }
+  ],
+  "answer_derivation": "上限 40 × 85/100 = 34 TB。餘量 34 − 22 = 12 TB，÷ 0.8 = 15 個月觸頂。今年剩 6 個月：22 + 0.8×6 = 26.8 TB，使用率 67%，不需擴充。前置約 2 個月，啟動點 34 − 0.8×2 = 32.4 TB，(32.4 − 22)/0.8 = 13 個月後。今年即擴充 36 ≤ 50 萬也合規，但非必要。"
+ }
+}

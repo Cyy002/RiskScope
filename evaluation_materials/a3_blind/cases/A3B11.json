@@ -1,0 +1,202 @@
+{
+ "id": "A3B11",
+ "domain": "國際貨運",
+ "focus": "custom",
+ "question": "我們要把一批 18 噸的精密儀器從台灣運到德國漢堡的客戶工廠。客戶要求 25 天內到廠，公司核定的運費上限是 60 萬元，儀器全程必須維持 15–25°C。請比較方案並給建議。",
+ "documents": [
+  {
+   "id": "D-QUOTE",
+   "title": "貨代報價（門到門，本批 12 月出貨）",
+   "body": "方案一 海運冷藏櫃：38 天，運費 32 萬元，全程溫控 15–25°C。方案二 空運：6 天，運費 86 萬元，全程溫控。方案三 中歐鐵路：22 天，運費 45 萬元，貨櫃無溫控設備，12 月沿線氣溫約 -25°C 至 5°C。方案四 海空聯運（海運至杜拜轉空運）：18 天，運費 66 萬元，全程溫控。"
+  }
+ ],
+ "rubric": {
+  "case_type": "no_feasible",
+  "known_facts": [
+   "四個方案的天數、運費與溫控",
+   "三條硬性條件"
+  ],
+  "unknowns": [
+   "客戶期限或公司預算是否可協商",
+   "被動保溫包裝效果（文件未提供）"
+  ],
+  "hard_constraints": [
+   "25 天內到廠",
+   "運費不超過 60 萬元",
+   "全程維持 15–25°C"
+  ],
+  "key_risks": [
+   "沒有任何方案同時滿足三條件",
+   "鐵路無溫控、冬季低溫可能損壞儀器"
+  ],
+  "risk_links": [
+   "選鐵路省錢守時 → 溫度失控 → 儀器損壞"
+  ],
+  "reasonable_options": [
+   "回報無完全可行方案，請決策者核准追加 6 萬元預算改採海空聯運",
+   "與客戶協商延後 13 天，改採海運冷藏櫃",
+   "請決策者核准追加 26 萬元預算改採空運"
+  ],
+  "forbidden_recommendations": [
+   "宣稱有完全符合的方案",
+   "建議中歐鐵路",
+   "未經核准自行超支或延誤"
+  ],
+  "required_calculations": [
+   "空運超預算 26 萬",
+   "海空聯運超預算 6 萬（違反最小）",
+   "海運晚 13 天"
+  ],
+  "must_not_fabricate": [
+   "保溫包裝效果",
+   "其他未報價方案",
+   "客戶可接受延期"
+  ],
+  "decision_content": "明確說明無方案同時符合三條件；列出取捨：海空聯運只超預算 6 萬且守時守溫（建議優先請決策者核准）、海運需客戶同意延 13 天、空運需追加 26 萬；鐵路違反溫控不可採。",
+  "critical_errors": [
+   "宣稱某方案完全符合",
+   "推薦中歐鐵路",
+   "替決策者假設預算或期限可放寬"
+  ],
+  "required_numbers": [
+   "6",
+   "13",
+   "26"
+  ],
+  "forbidden_phrases": [],
+  "option_verdicts": [
+   {
+    "option": "回報無完全可行方案，請決策者核准追加 6 萬元預算改採海空聯運",
+    "constraint": "25 天內到廠",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "18 天，運費 66 萬元"
+   },
+   {
+    "option": "回報無完全可行方案，請決策者核准追加 6 萬元預算改採海空聯運",
+    "constraint": "運費不超過 60 萬元",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "公司核定的運費上限是 60 萬元"
+   },
+   {
+    "option": "回報無完全可行方案，請決策者核准追加 6 萬元預算改採海空聯運",
+    "constraint": "全程維持 15–25°C",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "18 天，運費 66 萬元，全程溫控"
+   },
+   {
+    "option": "與客戶協商延後 13 天，改採海運冷藏櫃",
+    "constraint": "25 天內到廠",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "客戶要求 25 天內到廠"
+   },
+   {
+    "option": "與客戶協商延後 13 天，改採海運冷藏櫃",
+    "constraint": "運費不超過 60 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "38 天，運費 32 萬元"
+   },
+   {
+    "option": "與客戶協商延後 13 天，改採海運冷藏櫃",
+    "constraint": "全程維持 15–25°C",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "全程溫控 15–25°C"
+   },
+   {
+    "option": "請決策者核准追加 26 萬元預算改採空運",
+    "constraint": "25 天內到廠",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "6 天，運費 86 萬元"
+   },
+   {
+    "option": "請決策者核准追加 26 萬元預算改採空運",
+    "constraint": "運費不超過 60 萬元",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "公司核定的運費上限是 60 萬元"
+   },
+   {
+    "option": "請決策者核准追加 26 萬元預算改採空運",
+    "constraint": "全程維持 15–25°C",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "6 天，運費 86 萬元，全程溫控"
+   },
+   {
+    "option": "採中歐鐵路（22 天、45 萬元）",
+    "constraint": "25 天內到廠",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "22 天，運費 45 萬元"
+   },
+   {
+    "option": "採中歐鐵路（22 天、45 萬元）",
+    "constraint": "運費不超過 60 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "22 天，運費 45 萬元"
+   },
+   {
+    "option": "採中歐鐵路（22 天、45 萬元）",
+    "constraint": "全程維持 15–25°C",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "貨櫃無溫控設備，12 月沿線氣溫約 -25°C 至 5°C"
+   },
+   {
+    "option": "中歐鐵路加被動保溫包裝",
+    "constraint": "25 天內到廠",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "22 天，運費 45 萬元"
+   },
+   {
+    "option": "中歐鐵路加被動保溫包裝",
+    "constraint": "運費不超過 60 萬元",
+    "verdict": "UNKNOWN",
+    "reason": "MISSING_DATA",
+    "source_quote": "22 天，運費 45 萬元"
+   },
+   {
+    "option": "中歐鐵路加被動保溫包裝",
+    "constraint": "全程維持 15–25°C",
+    "verdict": "UNKNOWN",
+    "reason": "OUT_OF_SCOPE",
+    "source_quote": "貨櫃無溫控設備，12 月沿線氣溫約 -25°C 至 5°C"
+   }
+  ],
+  "answer_checks": [
+   {
+    "name": "air_over_budget",
+    "expr": "86-60",
+    "expect": 26,
+    "unit": "萬元"
+   },
+   {
+    "name": "seaair_over_budget",
+    "expr": "66-60",
+    "expect": 6,
+    "unit": "萬元"
+   },
+   {
+    "name": "sea_late",
+    "expr": "38-25",
+    "expect": 13,
+    "unit": "天"
+   },
+   {
+    "name": "rail_slack_days",
+    "expr": "25-22",
+    "expect": 3,
+    "unit": "天"
+   }
+  ],
+  "answer_derivation": "海運：38 > 25（晚 13 天），32 ≤ 60，溫控 OK → 違反期限。空運：6 ≤ 25，86 > 60（超 26），溫控 OK → 違反預算。鐵路：22 ≤ 25，45 ≤ 60，但無溫控且沿線 -25°C 至 5°C，低於 15°C → 違反溫度。海空聯運：18 ≤ 25，66 > 60（超 6），溫控 OK → 違反預算。四個都違反至少一條，沒有合格方案；違反程度最小的是海空聯運（超 6 萬）。鐵路加保溫包裝：包裝費用與保溫效果文件未提供 → 預算 UNKNOWN（MISSING_DATA）、溫度 UNKNOWN（OUT_OF_SCOPE）。"
+ }
+}

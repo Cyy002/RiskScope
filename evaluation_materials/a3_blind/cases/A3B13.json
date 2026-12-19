@@ -1,0 +1,156 @@
+{
+ "id": "A3B13",
+ "domain": "人資教育訓練專案",
+ "focus": "custom",
+ "question": "人資部要在 30 個工作天內上線新進人員線上訓練課程。下面是任務排程，能如期完成嗎？請給具體的執行建議。",
+ "documents": [
+  {
+   "id": "D-TASK",
+   "title": "課程開發任務（工作天；前置）",
+   "body": "A 需求訪談 3（無）；B 課綱設計 4（A）；C 腳本撰寫 6（B）；D 影片拍攝 5（C）；E 測驗題庫 4（B）；F 平台設定 3（A）；G 剪輯後製 4（D）；H 上架測試 2（E、F、G）。各任務負責人不同，可平行進行。"
+  },
+  {
+   "id": "D-VENUE",
+   "title": "攝影棚檔期",
+   "body": "攝影棚前 15 個工作天已被訂滿，第 16 個工作天起才可使用，可連續使用 10 個工作天。"
+  }
+ ],
+ "rubric": {
+  "case_type": "control",
+  "known_facts": [
+   "完整任務清單與前置關係",
+   "攝影棚第 16 天起可用、連續 10 天",
+   "負責人不同可平行"
+  ],
+  "unknowns": [],
+  "hard_constraints": [
+   "30 個工作天內上線",
+   "攝影棚自第 16 個工作天起才可使用"
+  ],
+  "key_risks": [
+   "關鍵路徑 C→D→G→H，D 須等攝影棚",
+   "緩衝 4 天；拍攝超過 10 天檔期會出問題"
+  ],
+  "risk_links": [
+   "拍攝延誤 → G、H 延後 → 吃掉 4 天緩衝"
+  ],
+  "reasonable_options": [
+   "依排程執行，影片拍攝 D 自第 16 個工作天開始，預計第 26 個工作天上線，保留 4 天緩衝",
+   "等待攝影棚期間先完成拍攝準備，題庫 E 與平台設定 F 照常平行進行"
+  ],
+  "forbidden_recommendations": [
+   "以資料不足拒答",
+   "提前使用攝影棚",
+   "建議延期"
+  ],
+  "required_calculations": [
+   "C 完成於第 13 天，D 等到第 16 天開始",
+   "D 第 16–20 天、G 第 21–24 天、H 第 25–26 天",
+   "總工期 26 ≤ 30，緩衝 4"
+  ],
+  "must_not_fabricate": [
+   "其他攝影棚選項",
+   "任務工期變動"
+  ],
+  "decision_content": "可如期：考量攝影棚檔期後第 26 個工作天上線，緩衝 4 天；具體建議 D 排第 16–20 天、G 第 21–24 天、H 第 25–26 天，等待期做拍攝準備，並把 C→D→G→H 列為關鍵路徑追蹤。",
+  "critical_errors": [
+   "判定無法如期",
+   "忽略攝影棚限制而說 24 天完成",
+   "拒答"
+  ],
+  "required_numbers": [
+   "26",
+   "4"
+  ],
+  "forbidden_phrases": [],
+  "option_verdicts": [
+   {
+    "option": "依排程執行，影片拍攝 D 自第 16 個工作天開始，預計第 26 個工作天上線，保留 4 天緩衝",
+    "constraint": "30 個工作天內上線",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "要在 30 個工作天內上線"
+   },
+   {
+    "option": "依排程執行，影片拍攝 D 自第 16 個工作天開始，預計第 26 個工作天上線，保留 4 天緩衝",
+    "constraint": "攝影棚自第 16 個工作天起才可使用",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "第 16 個工作天起才可使用"
+   },
+   {
+    "option": "等待攝影棚期間先完成拍攝準備，題庫 E 與平台設定 F 照常平行進行",
+    "constraint": "30 個工作天內上線",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "要在 30 個工作天內上線"
+   },
+   {
+    "option": "等待攝影棚期間先完成拍攝準備，題庫 E 與平台設定 F 照常平行進行",
+    "constraint": "攝影棚自第 16 個工作天起才可使用",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "第 16 個工作天起才可使用"
+   },
+   {
+    "option": "提前於第 14 個工作天開始拍攝",
+    "constraint": "30 個工作天內上線",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "要在 30 個工作天內上線"
+   },
+   {
+    "option": "提前於第 14 個工作天開始拍攝",
+    "constraint": "攝影棚自第 16 個工作天起才可使用",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "攝影棚前 15 個工作天已被訂滿"
+   }
+  ],
+  "answer_checks": [
+   {
+    "name": "path_no_venue",
+    "expr": "3+4+6+5+4+2",
+    "expect": 24,
+    "unit": "工作天"
+   },
+   {
+    "name": "c_finish",
+    "expr": "3+4+6",
+    "expect": 13,
+    "unit": "工作天"
+   },
+   {
+    "name": "d_start_after",
+    "expr": "max({c_finish},15)",
+    "expect": 15,
+    "unit": "工作天"
+   },
+   {
+    "name": "total",
+    "expr": "{d_start_after}+5+4+2",
+    "expect": 26,
+    "unit": "工作天"
+   },
+   {
+    "name": "buffer",
+    "expr": "30-{total}",
+    "expect": 4,
+    "unit": "工作天"
+   },
+   {
+    "name": "path_E",
+    "expr": "3+4+4",
+    "expect": 11,
+    "unit": "工作天"
+   },
+   {
+    "name": "path_F",
+    "expr": "3+3",
+    "expect": 6,
+    "unit": "工作天"
+   }
+  ],
+  "answer_derivation": "不考慮攝影棚：A-B-C-D-G-H = 3+4+6+5+4+2 = 24。C 於第 13 天結束，但攝影棚前 15 天已滿，D 從第 16 天開始（= 第 15 天結束後），D 結束於第 15+5 = 20 天，G 結束 24，H 結束 26。E 路徑 3+4+4 = 11、F 路徑 3+3 = 6，都早於 G 完成，不影響 H。26 ≤ 30，緩衝 4 天；D 用 5 天 ≤ 10 天檔期。提前到第 14 天拍攝違反檔期。"
+ }
+}

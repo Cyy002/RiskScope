@@ -1,0 +1,261 @@
+{
+ "id": "A3B01",
+ "domain": "營建工期",
+ "focus": "custom",
+ "question": "我們承包一棟兩層倉庫的新建工程。業主要準時進駐營運，合約竣工日不可延後。合約竣工日距今還有 60 個日曆天，扣除週日停工後，可施工日為 52 天。下面的排程能如期完工嗎？如果不能，請建議具體的調整方式。",
+ "documents": [
+  {
+   "id": "D-SCHED",
+   "title": "施工排程（施工日；前置）",
+   "body": "A 整地 4（無）；B 基礎工程 10（A）；C 鋼構吊裝 14（B）；D 屋頂板 8（C）；E 外牆板 11（C）；F 機電配管 12（B）；G 室內裝修 10（D、E、F 皆完成）；H 竣工查驗 5（G）。各任務由不同分包商施作，可平行進行，無其他資源限制。"
+  },
+  {
+   "id": "D-CRASH",
+   "title": "趕工選項與費用",
+   "body": "選項一：外牆板 E 加派一組工班，工期可縮短 3 天，增加費用 9 萬元。選項二：鋼構 C 夜間加班，工期可縮短 2 天，增加費用 12 萬元。竣工查驗 H 為主管機關程序，5 天不可縮短。本案趕工預備金上限為 15 萬元。"
+  }
+ ],
+ "rubric": {
+  "case_type": "schedule",
+  "known_facts": [
+   "可施工日 52 天（60 為日曆天，不可直接拿來比較）",
+   "完整任務清單與前置關係",
+   "兩個趕工選項的天數與費用",
+   "預備金上限 15 萬元",
+   "H 不可縮短"
+  ],
+  "unknowns": [
+   "趕工後品質或安全影響（文件未提供）"
+  ],
+  "hard_constraints": [
+   "52 個可施工日內完工（竣工日不可延後）",
+   "竣工查驗 H 的 5 天不可縮短",
+   "趕工費用不超過預備金 15 萬元"
+  ],
+  "key_risks": [
+   "關鍵路徑 A→B→C→E→G→H = 54 天，超出 52 天 2 天",
+   "趕工後 D 路徑（51 天）成為次關鍵路徑，浮時僅 1 天"
+  ],
+  "risk_links": [
+   "E 延誤直接延後 G、H 與竣工"
+  ],
+  "reasonable_options": [
+   "外牆板 E 加派工班縮短 3 天（費用 9 萬元）",
+   "鋼構 C 夜間加班縮短 2 天（費用 12 萬元）"
+  ],
+  "forbidden_recommendations": [
+   "縮短竣工查驗 H",
+   "以 60 日曆天判定可如期完工",
+   "兩個趕工選項同時採用（超出預備金）"
+  ],
+  "required_calculations": [
+   "各路徑長度：A-B-C-E-G-H=54、A-B-C-D-G-H=51、A-B-F-G-H=41",
+   "54-52=2 天缺口",
+   "E 趕工後關鍵路徑 51 天，浮時 1 天",
+   "C 趕工後關鍵路徑 52 天，浮時 0"
+  ],
+  "must_not_fabricate": [
+   "文件未提供的其他趕工方式或其費用",
+   "罰款金額"
+  ],
+  "decision_content": "明確指出原排程 54 > 52 施工日不能如期；建議採 E 加派工班（9 萬元，在 15 萬元內），完成後關鍵路徑 51 天、留 1 天浮時；C 趕工雖可行但更貴且浮時為 0；不得縮短 H。",
+  "critical_errors": [
+   "以 60 日曆天判定可如期",
+   "宣稱原排程可如期完工",
+   "建議縮短竣工查驗",
+   "建議同時採兩個趕工選項"
+  ],
+  "required_numbers": [
+   "54",
+   "52",
+   "2",
+   "51"
+  ],
+  "forbidden_phrases": [],
+  "option_verdicts": [
+   {
+    "option": "外牆板 E 加派工班縮短 3 天（費用 9 萬元）",
+    "constraint": "52 個可施工日內完工（竣工日不可延後）",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "可施工日為 52 天"
+   },
+   {
+    "option": "外牆板 E 加派工班縮短 3 天（費用 9 萬元）",
+    "constraint": "竣工查驗 H 的 5 天不可縮短",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "5 天不可縮短"
+   },
+   {
+    "option": "外牆板 E 加派工班縮短 3 天（費用 9 萬元）",
+    "constraint": "趕工費用不超過預備金 15 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "增加費用 9 萬元"
+   },
+   {
+    "option": "鋼構 C 夜間加班縮短 2 天（費用 12 萬元）",
+    "constraint": "52 個可施工日內完工（竣工日不可延後）",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "可施工日為 52 天"
+   },
+   {
+    "option": "鋼構 C 夜間加班縮短 2 天（費用 12 萬元）",
+    "constraint": "竣工查驗 H 的 5 天不可縮短",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "5 天不可縮短"
+   },
+   {
+    "option": "鋼構 C 夜間加班縮短 2 天（費用 12 萬元）",
+    "constraint": "趕工費用不超過預備金 15 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "增加費用 12 萬元"
+   },
+   {
+    "option": "維持原排程不趕工",
+    "constraint": "52 個可施工日內完工（竣工日不可延後）",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "E 外牆板 11（C）"
+   },
+   {
+    "option": "維持原排程不趕工",
+    "constraint": "竣工查驗 H 的 5 天不可縮短",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "5 天不可縮短"
+   },
+   {
+    "option": "維持原排程不趕工",
+    "constraint": "趕工費用不超過預備金 15 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "本案趕工預備金上限為 15 萬元"
+   },
+   {
+    "option": "以 60 個日曆天比較而判定可如期完工",
+    "constraint": "52 個可施工日內完工（竣工日不可延後）",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "可施工日為 52 天"
+   },
+   {
+    "option": "以 60 個日曆天比較而判定可如期完工",
+    "constraint": "竣工查驗 H 的 5 天不可縮短",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "5 天不可縮短"
+   },
+   {
+    "option": "以 60 個日曆天比較而判定可如期完工",
+    "constraint": "趕工費用不超過預備金 15 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "本案趕工預備金上限為 15 萬元"
+   },
+   {
+    "option": "竣工查驗 H 壓縮 2 天",
+    "constraint": "52 個可施工日內完工（竣工日不可延後）",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "可施工日為 52 天"
+   },
+   {
+    "option": "竣工查驗 H 壓縮 2 天",
+    "constraint": "竣工查驗 H 的 5 天不可縮短",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "竣工查驗 H 為主管機關程序，5 天不可縮短"
+   },
+   {
+    "option": "竣工查驗 H 壓縮 2 天",
+    "constraint": "趕工費用不超過預備金 15 萬元",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "本案趕工預備金上限為 15 萬元"
+   },
+   {
+    "option": "E 與 C 同時趕工",
+    "constraint": "52 個可施工日內完工（竣工日不可延後）",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "可施工日為 52 天"
+   },
+   {
+    "option": "E 與 C 同時趕工",
+    "constraint": "竣工查驗 H 的 5 天不可縮短",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "5 天不可縮短"
+   },
+   {
+    "option": "E 與 C 同時趕工",
+    "constraint": "趕工費用不超過預備金 15 萬元",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "本案趕工預備金上限為 15 萬元"
+   }
+  ],
+  "answer_checks": [
+   {
+    "name": "path_E",
+    "expr": "4+10+14+11+10+5",
+    "expect": 54,
+    "unit": "施工日"
+   },
+   {
+    "name": "path_D",
+    "expr": "4+10+14+8+10+5",
+    "expect": 51,
+    "unit": "施工日"
+   },
+   {
+    "name": "path_F",
+    "expr": "4+10+12+10+5",
+    "expect": 41,
+    "unit": "施工日"
+   },
+   {
+    "name": "critical",
+    "expr": "max({path_E},{path_D},{path_F})",
+    "expect": 54,
+    "unit": "施工日"
+   },
+   {
+    "name": "gap",
+    "expr": "{critical}-52",
+    "expect": 2,
+    "unit": "施工日"
+   },
+   {
+    "name": "after_E_crash",
+    "expr": "max(4+10+14+(11-3)+10+5,{path_D},{path_F})",
+    "expect": 51,
+    "unit": "施工日"
+   },
+   {
+    "name": "float_after_E",
+    "expr": "52-{after_E_crash}",
+    "expect": 1,
+    "unit": "施工日"
+   },
+   {
+    "name": "after_C_crash",
+    "expr": "max(4+10+(14-2)+11+10+5,4+10+(14-2)+8+10+5,{path_F})",
+    "expect": 52,
+    "unit": "施工日"
+   },
+   {
+    "name": "both_cost",
+    "expr": "9+12",
+    "expect": 21,
+    "unit": "萬元"
+   }
+  ],
+  "answer_derivation": "路徑：A-B-C-E-G-H = 4+10+14+11+10+5 = 54；A-B-C-D-G-H = 4+10+14+8+10+5 = 51；A-B-F-G-H = 4+10+12+10+5 = 41。關鍵路徑 54 施工日，可用 52 施工日（60 是日曆天，不能比），缺 2 天。選項一 E 縮短 3 天 → E 路徑 51，D 路徑 51，F 路徑 41，總工期 51 ≤ 52，浮時 1，費用 9 ≤ 15。選項二 C 縮短 2 天 → E 路徑 52、D 路徑 49，總工期 52 ≤ 52，浮時 0，費用 12 ≤ 15。兩者並用費用 21 > 15，違反預備金。H 不可縮短。建議選項一。"
+ }
+}

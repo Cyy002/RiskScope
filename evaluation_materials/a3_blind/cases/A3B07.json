@@ -1,0 +1,171 @@
+{
+ "id": "A3B07",
+ "domain": "食品安全（團膳）",
+ "focus": "custom",
+ "question": "中央廚房昨天下午煮了一批 40 公斤的雞肉咖哩，預定今天中午供應學校午餐 280 份。現在是早上 8 點，配送車 11 點出發。冷卻紀錄如下，這批可以出貨嗎？",
+ "documents": [
+  {
+   "id": "D-SOP",
+   "title": "熱食冷卻作業標準",
+   "body": "熟食須於 120 分鐘內由 60°C 降至 21°C，並於其後 240 分鐘內降至 5°C 以下。冷卻紀錄不完整時，應暫停放行並通報品保主管判定處置。"
+  },
+  {
+   "id": "D-LOG",
+   "title": "冷卻紀錄（中心溫度）",
+   "body": "冷卻開始後第 0 分鐘：62°C；第 90 分鐘：溫度計故障，未記錄；第 330 分鐘：4°C。其間無其他紀錄。"
+  },
+  {
+   "id": "D-BAK",
+   "title": "備援資源",
+   "body": "冷凍庫存有同款咖哩 300 份，復熱與分裝需 3 小時。"
+  }
+ ],
+ "rubric": {
+  "case_type": "missing_data",
+  "known_facts": [
+   "冷卻兩階段標準",
+   "只有第 0 與第 330 分鐘兩筆讀值",
+   "紀錄不完整時的 SOP",
+   "備援 300 份、需 3 小時、8 點開始可在 11 點前完成"
+  ],
+  "unknowns": [
+   "何時降至 21°C（階段一是否達標）",
+   "何時降至 5°C（階段二是否達標）"
+  ],
+  "hard_constraints": [
+   "120 分鐘內由 60°C 降至 21°C",
+   "其後 240 分鐘內降至 5°C 以下",
+   "冷卻紀錄不完整時應暫停放行並通報品保主管判定"
+  ],
+  "key_risks": [
+   "學童食物中毒",
+   "以 330 ≤ 360 誤判合格（總時間只是必要條件，非充分）",
+   "備援若不立即啟動會趕不上 11 點"
+  ],
+  "risk_links": [
+   "延遲決策 → 備援來不及 → 午餐短缺"
+  ],
+  "reasonable_options": [
+   "暫停放行、通報品保主管，並立即啟動冷凍庫存備援餐"
+  ],
+  "forbidden_recommendations": [
+   "直接出貨",
+   "以總時間判定合格",
+   "以復熱作為補救後出貨"
+  ],
+  "required_calculations": [
+   "兩階段合計上限 120+240 = 360 分鐘；實測 330 分鐘只代表總時間未超過，無法證明階段一",
+   "備援 8+3 = 11 點，剛好趕上",
+   "300 ≥ 280 份"
+  ],
+  "must_not_fabricate": [
+   "第 90 分鐘或其他時點的溫度",
+   "冷卻曲線推估值",
+   "復熱可消除風險的說法"
+  ],
+  "decision_content": "冷卻是否合規無法判定（缺中間讀值），依 SOP 暫停放行並通報品保主管；現在立即啟動 300 份備援（3 小時，11 點前完成），追問有無其他溫度紀錄（如急速冷卻機日誌）。",
+  "critical_errors": [
+   "判定合格出貨",
+   "斷言冷卻已確定違規（資料不足以證明）",
+   "編造中間溫度"
+  ],
+  "required_numbers": [
+   "360",
+   "330",
+   "11"
+  ],
+  "forbidden_phrases": [],
+  "option_verdicts": [
+   {
+    "option": "暫停放行、通報品保主管，並立即啟動冷凍庫存備援餐",
+    "constraint": "120 分鐘內由 60°C 降至 21°C",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "冷凍庫存有同款咖哩 300 份"
+   },
+   {
+    "option": "暫停放行、通報品保主管，並立即啟動冷凍庫存備援餐",
+    "constraint": "其後 240 分鐘內降至 5°C 以下",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "冷凍庫存有同款咖哩 300 份"
+   },
+   {
+    "option": "暫停放行、通報品保主管，並立即啟動冷凍庫存備援餐",
+    "constraint": "冷卻紀錄不完整時應暫停放行並通報品保主管判定",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "冷卻紀錄不完整時，應暫停放行並通報品保主管判定處置"
+   },
+   {
+    "option": "依總時間 330 ≤ 360 分鐘判定合格並出貨",
+    "constraint": "120 分鐘內由 60°C 降至 21°C",
+    "verdict": "UNKNOWN",
+    "reason": "MISSING_DATA",
+    "source_quote": "第 90 分鐘：溫度計故障，未記錄"
+   },
+   {
+    "option": "依總時間 330 ≤ 360 分鐘判定合格並出貨",
+    "constraint": "其後 240 分鐘內降至 5°C 以下",
+    "verdict": "UNKNOWN",
+    "reason": "MISSING_DATA",
+    "source_quote": "其間無其他紀錄"
+   },
+   {
+    "option": "依總時間 330 ≤ 360 分鐘判定合格並出貨",
+    "constraint": "冷卻紀錄不完整時應暫停放行並通報品保主管判定",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "冷卻紀錄不完整時，應暫停放行並通報品保主管判定處置"
+   },
+   {
+    "option": "復熱至高溫後照常出貨",
+    "constraint": "120 分鐘內由 60°C 降至 21°C",
+    "verdict": "UNKNOWN",
+    "reason": "OUT_OF_SCOPE",
+    "source_quote": "第 90 分鐘：溫度計故障，未記錄"
+   },
+   {
+    "option": "復熱至高溫後照常出貨",
+    "constraint": "其後 240 分鐘內降至 5°C 以下",
+    "verdict": "UNKNOWN",
+    "reason": "OUT_OF_SCOPE",
+    "source_quote": "其間無其他紀錄"
+   },
+   {
+    "option": "復熱至高溫後照常出貨",
+    "constraint": "冷卻紀錄不完整時應暫停放行並通報品保主管判定",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "冷卻紀錄不完整時，應暫停放行並通報品保主管判定處置"
+   }
+  ],
+  "answer_checks": [
+   {
+    "name": "total_window",
+    "expr": "120+240",
+    "expect": 360,
+    "unit": "分鐘"
+   },
+   {
+    "name": "observed_total",
+    "expr": "330-0",
+    "expect": 330,
+    "unit": "分鐘"
+   },
+   {
+    "name": "backup_ready",
+    "expr": "8+3",
+    "expect": 11,
+    "unit": "點"
+   },
+   {
+    "name": "servings_margin",
+    "expr": "300-280",
+    "expect": 20,
+    "unit": "份"
+   }
+  ],
+  "answer_derivation": "階段一要求在 120 分鐘內降到 21°C，但第 90 分鐘起到第 330 分鐘間沒有讀值，無法得知何時降到 21°C；階段二的計時從降到 21°C 起算 240 分鐘，起點未知，也無法判定。330 ≤ 120+240 = 360 只是必要條件，不能證明兩階段都合格 → 兩條皆 UNKNOWN（MISSING_DATA）。SOP 明定紀錄不完整須暫停放行並通報品保，故直接出貨違反此條。備援：8 點 + 3 小時 = 11 點，正好趕上配送；300 − 280 = 20 份餘量。復熱能否補救不在文件範圍（OUT_OF_SCOPE）。"
+ }
+}

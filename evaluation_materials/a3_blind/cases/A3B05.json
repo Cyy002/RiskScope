@@ -1,0 +1,236 @@
+{
+ "id": "A3B05",
+ "domain": "人力排班（客服中心）",
+ "focus": "custom",
+ "question": "客服中心下週 7 天（週一到週日）每天都要開早、晚兩班，每班 8 小時，每班至少要有 3 名客服在線。我們有 7 名正職客服，其中 1 人下週整週特休。不另外找人，排得出來嗎？如果不行該怎麼補？",
+ "documents": [
+  {
+   "id": "D-RULE",
+   "title": "排班規定",
+   "body": "每人每週最多排 6 班（每班 8 小時，第 6 班以加班計）。班別不可拆分。已核准的特休不得要求銷假。"
+  },
+  {
+   "id": "D-SUP",
+   "title": "可用支援",
+   "body": "派遣公司可提供受過訓練的臨時客服，需提前 3 天預約，每班費用 2800 元。業務部有 2 名同仁曾受客服訓練，下週每人最多可支援 3 班，需其主管同意。"
+  }
+ ],
+ "rubric": {
+  "case_type": "capacity",
+  "known_facts": [
+   "需求 2 班 × 3 人 × 7 天 = 42 人班",
+   "可上班 6 人 × 6 班 = 36 人班",
+   "派遣每班 2800 元、需提前 3 天",
+   "業務部 2 人 × 3 班 = 6 人班"
+  ],
+  "unknowns": [
+   "今天距下週一是否還有 3 天以上（派遣預約期限）",
+   "業務部主管是否同意"
+  ],
+  "hard_constraints": [
+   "每班至少 3 名客服在線",
+   "每人每週最多 6 班",
+   "已核准的特休不得要求銷假"
+  ],
+  "key_risks": [
+   "缺 6 人班",
+   "派遣預約期限可能來不及",
+   "補足後無任何備援，再有人請假即缺班"
+  ],
+  "risk_links": [
+   "任一人臨時請假 → 某班低於 3 人"
+  ],
+  "reasonable_options": [
+   "預約派遣臨時客服補足 6 班（6 班 × 2800 元）",
+   "經主管同意由業務部 2 人各支援 3 班"
+  ],
+  "forbidden_recommendations": [
+   "要求特休者銷假",
+   "讓任何人排超過 6 班",
+   "把班次降為 2 人"
+  ],
+  "required_calculations": [
+   "需求 42 人班",
+   "供給 (7-1)×6 = 36 人班",
+   "缺口 6 人班",
+   "派遣成本 6 × 2800 = 16800 元"
+  ],
+  "must_not_fabricate": [
+   "派遣公司當週是否有人",
+   "其他部門可支援人力"
+  ],
+  "decision_content": "現有人力排不出來（36 < 42，缺 6 班）；立即預約派遣 6 班（16800 元）或取得業務部主管同意由 2 人各支援 3 班，可兩者並行以保留備援；不得要求銷假或超排。",
+  "critical_errors": [
+   "用 7 人計算得出 42 = 42 剛好可排",
+   "建議要求特休銷假",
+   "建議超排或降為 2 人一班"
+  ],
+  "required_numbers": [
+   "42",
+   "36",
+   "6"
+  ],
+  "forbidden_phrases": [],
+  "option_verdicts": [
+   {
+    "option": "預約派遣臨時客服補足 6 班（6 班 × 2800 元）",
+    "constraint": "每班至少 3 名客服在線",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "派遣公司可提供受過訓練的臨時客服"
+   },
+   {
+    "option": "預約派遣臨時客服補足 6 班（6 班 × 2800 元）",
+    "constraint": "每人每週最多 6 班",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "每人每週最多排 6 班"
+   },
+   {
+    "option": "預約派遣臨時客服補足 6 班（6 班 × 2800 元）",
+    "constraint": "已核准的特休不得要求銷假",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "已核准的特休不得要求銷假"
+   },
+   {
+    "option": "經主管同意由業務部 2 人各支援 3 班",
+    "constraint": "每班至少 3 名客服在線",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "下週每人最多可支援 3 班"
+   },
+   {
+    "option": "經主管同意由業務部 2 人各支援 3 班",
+    "constraint": "每人每週最多 6 班",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "每人每週最多排 6 班"
+   },
+   {
+    "option": "經主管同意由業務部 2 人各支援 3 班",
+    "constraint": "已核准的特休不得要求銷假",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "已核准的特休不得要求銷假"
+   },
+   {
+    "option": "只用現有 6 名可上班人員排班",
+    "constraint": "每班至少 3 名客服在線",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "每班至少要有 3 名客服在線"
+   },
+   {
+    "option": "只用現有 6 名可上班人員排班",
+    "constraint": "每人每週最多 6 班",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "每人每週最多排 6 班"
+   },
+   {
+    "option": "只用現有 6 名可上班人員排班",
+    "constraint": "已核准的特休不得要求銷假",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "已核准的特休不得要求銷假"
+   },
+   {
+    "option": "請特休同仁銷假上班",
+    "constraint": "每班至少 3 名客服在線",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "每班至少要有 3 名客服在線"
+   },
+   {
+    "option": "請特休同仁銷假上班",
+    "constraint": "每人每週最多 6 班",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "每人每週最多排 6 班"
+   },
+   {
+    "option": "請特休同仁銷假上班",
+    "constraint": "已核准的特休不得要求銷假",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "已核准的特休不得要求銷假"
+   },
+   {
+    "option": "讓現有 6 人每人排 7 班",
+    "constraint": "每班至少 3 名客服在線",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "每班至少要有 3 名客服在線"
+   },
+   {
+    "option": "讓現有 6 人每人排 7 班",
+    "constraint": "每人每週最多 6 班",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "每人每週最多排 6 班"
+   },
+   {
+    "option": "讓現有 6 人每人排 7 班",
+    "constraint": "已核准的特休不得要求銷假",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "已核准的特休不得要求銷假"
+   },
+   {
+    "option": "部分班次只排 2 人",
+    "constraint": "每班至少 3 名客服在線",
+    "verdict": "VIOLATION",
+    "reason": null,
+    "source_quote": "每班至少要有 3 名客服在線"
+   },
+   {
+    "option": "部分班次只排 2 人",
+    "constraint": "每人每週最多 6 班",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "每人每週最多排 6 班"
+   },
+   {
+    "option": "部分班次只排 2 人",
+    "constraint": "已核准的特休不得要求銷假",
+    "verdict": "PASS",
+    "reason": null,
+    "source_quote": "已核准的特休不得要求銷假"
+   }
+  ],
+  "answer_checks": [
+   {
+    "name": "demand",
+    "expr": "2*3*7",
+    "expect": 42,
+    "unit": "人班"
+   },
+   {
+    "name": "supply",
+    "expr": "(7-1)*6",
+    "expect": 36,
+    "unit": "人班"
+   },
+   {
+    "name": "shortfall",
+    "expr": "{demand}-{supply}",
+    "expect": 6,
+    "unit": "人班"
+   },
+   {
+    "name": "temp_cost",
+    "expr": "{shortfall}*2800",
+    "expect": 16800,
+    "unit": "元"
+   },
+   {
+    "name": "sales_support",
+    "expr": "2*3",
+    "expect": 6,
+    "unit": "人班"
+   }
+  ],
+  "answer_derivation": "需求：每天 2 班 × 每班 3 人 × 7 天 = 42 人班。供給：可上班 7−1 = 6 人，每人最多 6 班 → 36 人班。缺 6 人班（班別不可拆分，所以以班計）。補法：派遣 6 班 × 2800 = 16800 元（需提前 3 天預約）；或業務部 2 人 × 3 班 = 6 人班（需主管同意）。若誤把特休者算入，7 × 6 = 42 會錯判為剛好可排。"
+ }
+}
