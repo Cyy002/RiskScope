@@ -117,3 +117,19 @@ def test_accepted_delta_without_baseline_is_reported_as_not_applied(c, manager, 
     assert data['checks'][0]['status'] == 'unknown'
     assert data['unclaimed_change_intents'] == ['2A']
     assert '尚未成功套用' in data['reply']
+
+
+def test_failed_change_warning_printed_once_when_llm_repeats_it_final(c, engineer, monkeypatch):
+    # final version, seen on the real UI: the model's (accepted) reply already
+    # carried the warning sentence and the reply showed it twice.
+    from app import chat
+    msg = '電源24V，名目額定10A，實際可用8A，馬達11A，輔助3A，電流夠嗎？'
+    model(monkeypatch, {}, reply='目前仍需要人工審核，請補充規格。')
+    first = turn(c, engineer, msg, session='m114-dup-a')
+    unclaimed = first['unclaimed_change_intents']
+    assert unclaimed
+    w = chat._change_warning(unclaimed)
+    model(monkeypatch, {}, reply=w + '\n\n目前仍需要人工審核，請補充規格。')
+    data = turn(c, engineer, msg, session='m114-dup-b')
+    assert data['reply_source'] == 'llm_phrased'
+    assert data['reply'].count('尚未成功套用') == 1

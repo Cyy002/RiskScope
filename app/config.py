@@ -66,9 +66,10 @@ def local_ollama_url() -> str | None:
 
 
 def reply_timeout_seconds() -> float:
-    """Timeout for app/chat.py's _llm_reply() call specifically (never the
-    extraction call, which stays on its own short fixed timeout -- a reply
-    generates far more tokens). Reads OLLAMA_REPLY_TIMEOUT_SECONDS/OLLAMA_MODEL
+    """Timeout for app/chat.py's _llm_reply() call -- and, since the final
+    version, also for the user-value extraction call (a fixed 25 s timed out
+    whenever the model was busy or slow, silently falling back to the document
+    values). Reads OLLAMA_REPLY_TIMEOUT_SECONDS/OLLAMA_MODEL
     live off this module's own globals (not a value captured at import time),
     same as local_ollama_url() above, so a test's
     monkeypatch.setattr(config, 'OLLAMA_MODEL', ...) always takes effect.

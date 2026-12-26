@@ -1175,7 +1175,11 @@ def _extract_user_supplied(message, use_local_llm, focus='motor_upgrade'):
     # Extraction output is tiny (a short JSON object) -- 25s is comfortably
     # above every warm-call timing observed locally, including this host's
     # occasional contention spikes.
-    text, diag = call_ollama(prompt, timeout=25)
+    # Final-version fix: use the configured reply timeout (45 s locally, 120 s in
+    # the container via OLLAMA_REPLY_TIMEOUT_SECONDS) instead of a hard-coded 25 s,
+    # which timed out on a busy or slower machine and silently fell back to the
+    # document values (the demo's 14A step then showed 11A).
+    text, diag = call_ollama(prompt, timeout=config.reply_timeout_seconds())
     if text is None:
         return {}, [], diag
     candidates = _parse_json_object(text)
@@ -2891,7 +2895,9 @@ def chat_turn(conn, actor, project, message, session_id, focus=None, use_local_l
     # Safety feedback cannot depend on the model repeating a prompt instruction.
     # Add it after M7 validates model prose; an unadopted number is not a result.
     if llm_text and unclaimed:
-        reply = _change_warning(unclaimed) + '\n\n' + llm_text
+        warning = _change_warning(unclaimed)
+        # the model's text may already carry the same sentence; never print it twice
+        reply = llm_text if warning in llm_text else warning + '\n\n' + llm_text
     if signal_notice:
         reply = signal_notice + '\n\n' + reply
     if mismatch_warning:

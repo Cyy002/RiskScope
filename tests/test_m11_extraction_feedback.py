@@ -138,3 +138,19 @@ def test_m6_m7_m8_protections_still_intact(c, engineer, monkeypatch):
     data = resp.json()
     motor_evidence = next(e for e in data["checks"][0]["evidence"] if e["fact_key"] == "motor_continuous_current")
     assert motor_evidence["origin"] == "document" and motor_evidence["value"] == "8"
+
+
+def test_extraction_uses_configured_reply_timeout_final(monkeypatch):
+    # final version: the user-value extraction follows OLLAMA_REPLY_TIMEOUT_SECONDS
+    # (120 s in the container) instead of a hard-coded 25 s
+    from app import chat, config
+    seen = []
+
+    def fake(prompt, timeout=None, **kw):
+        seen.append(timeout)
+        return None, {'status': 'timeout'}
+
+    monkeypatch.setattr(chat, 'call_ollama', fake)
+    monkeypatch.setattr(config, 'OLLAMA_REPLY_TIMEOUT_SECONDS', '120')
+    chat._extract_user_supplied('馬達11A，輔助3A', True)
+    assert seen and seen[0] == 120.0
