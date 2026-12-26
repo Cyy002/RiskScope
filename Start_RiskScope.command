@@ -42,13 +42,28 @@ if ! podman info >/dev/null 2>&1; then
   if [ "$(uname)" = Darwin ]; then
     if [ -z "$(podman machine list --format '{{.Name}}' 2>/dev/null)" ]; then
       echo "  首次使用：初始化 Podman 虛擬機（約 1–3 分鐘）…"
-      podman machine init || fail "podman machine init 失敗"
+      # 用 macOS 內建的 Apple Virtualization（applehv）建立虛擬機。Podman 6 在 Apple Silicon 預設改用
+      # libkrun（krunkit），實測在部分 Mac 上會「krunkit was terminated by signal: abort trap」而啟動失敗；
+      # 只有完全沒有虛擬機時才會走到這裡，不影響使用者已經建立的虛擬機。
+      CONTAINERS_MACHINE_PROVIDER=applehv podman machine init || fail "podman machine init 失敗"
     fi
     echo "  啟動 Podman 虛擬機…"
     # Podman 6 在預設虛擬機名稱後加上「*」（例如 riskscope-machine*），要去掉才能當名稱使用
     M=$(podman machine list --format '{{if .Default}}{{.Name}}{{end}}' 2>/dev/null | grep -m1 . | tr -d '*' | tr -d '[:space:]')
     START_LOG=$(podman machine start ${M:+"$M"} 2>&1)
     for _ in $(seq 1 30); do podman info >/dev/null 2>&1 && break; sleep 2; done
+    if ! podman info >/dev/null 2>&1 && printf '%s' "${START_LOG}" | grep -q krunkit; then
+      # 既有虛擬機是 libkrun 且在這台 Mac 起不來：改用 macOS 內建的 applehv 另建一台並設為預設連線
+      FB=riskscope-applehv
+      warn "虛擬機 ${M:-預設} 使用的 libkrun（krunkit）在這台 Mac 無法啟動，改用 macOS 內建的 Apple Virtualization 建立 ${FB}"
+      podman machine stop ${M:+"$M"} >/dev/null 2>&1
+      if ! podman machine inspect "${FB}" >/dev/null 2>&1; then
+        CONTAINERS_MACHINE_PROVIDER=applehv podman machine init "${FB}" || fail "podman machine init 失敗"
+      fi
+      podman system connection default "${FB}" >/dev/null 2>&1
+      START_LOG=$(podman machine start "${FB}" 2>&1)
+      for _ in $(seq 1 30); do podman info >/dev/null 2>&1 && break; sleep 2; done
+    fi
     if ! podman info >/dev/null 2>&1; then
       echo "${START_LOG}" | tail -5 | sed 's/^/    /'
       fail "無法連線 Podman，請開啟 Podman Desktop 確認虛擬機狀態"
