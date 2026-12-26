@@ -1,0 +1,215 @@
+{
+  "created": "2026-12-26T03:49:02+00:00",
+  "rows": 24,
+  "control_rows": 2,
+  "randomization": "secrets.SystemRandom.shuffle; independent secrets.token_hex codes; no stored seed",
+  "key_sha256": "9a5b17e2df6c7e6d81b403e392bd8c585a52132e92fe7d3d88c5e906df6c8f39",
+  "leak_scan": {
+    "PACK.md": {},
+    "pack.json": {},
+    "adjudication_blind.csv": {},
+    "ADJUDICATION_GUIDE.md": {},
+    "KEY_COMMITMENT.txt": {}
+  },
+  "package_sha256": {
+    "PACK.md": "398bb1d44d78f9a173648963e2a5dd3335b8a97869719548b7f80999667dc179",
+    "pack.json": "d4ce601cb5dd7b8bda5f28ccbb89dc64340df00d8501fe93d775c2d837bb3fdd",
+    "adjudication_blind.csv": "5fabd39eee049151289ac3c16672d87d757d8e29184861777b2b74a92efcc061",
+    "ADJUDICATION_GUIDE.md": "8ee2b1f4c6ca0639d3ac43da87f280077984dba5a5bf9dc2dd42a6e5a533d6fe",
+    "KEY_COMMITMENT.txt": "88b3c80b192f14bba24d958bedf834365561f50b0e5fe7aeba04a836a44ebb93"
+  },
+  "sources": [
+    {
+      "code": "R-3D633E205100",
+      "arm": "after",
+      "run": 2,
+      "case": "BB11",
+      "result_sha256": "20314f69aed4164a36216871ecdbb4be7359777c7130e94a4464d2c5655756f4",
+      "stripped_note": false
+    },
+    {
+      "code": "R-7C4012AA1B4E",
+      "arm": "after",
+      "run": 2,
+      "case": "BB13",
+      "result_sha256": "d2b51d1b735395c7fc3b5fa33a42d26f87c5cd0341bf81a138b161d41ca1f2dd",
+      "stripped_note": false
+    },
+    {
+      "code": "R-B1176B25F476",
+      "arm": "after",
+      "run": 2,
+      "case": "BB06",
+      "result_sha256": "ba3d6fe2355eca091c832d9086579a769310f19efeb07990b7a2712bcc284891",
+      "stripped_note": false
+    },
+    {
+      "code": "R-A8F8D700D89A",
+      "arm": "after",
+      "run": 2,
+      "case": "BB07",
+      "result_sha256": "d503ad8f86236672d02fe718b23de1dcaa382cda4ccbd7d76fb3d1735b579b60",
+      "stripped_note": false
+    },
+    {
+      "code": "R-9AFD4E6008B6",
+      "arm": "after",
+      "run": 1,
+      "case": "BB10",
+      "result_sha256": "de6669835797737b9140ce4d421df32588d0922e910ee2bc8733a706bb641bba",
+      "stripped_note": false
+    },
+    {
+      "code": "R-162A4B23A290",
+      "arm": "after",
+      "run": 2,
+      "case": "BB23",
+      "result_sha256": "49def765c6e873bd233549e0840a16ef0c6efd124fc573d4df9366d146654e7a",
+      "stripped_note": false
+    },
+    {
+      "code": "R-CF76AD0C1780",
+      "arm": "after",
+      "run": 1,
+      "case": "BB13",
+      "result_sha256": "74dc2a992198ac0d886f6405d9be979ae2320ee7b64a0db57334bc16d005a21a",
+      "stripped_note": false
+    },
+    {
+      "code": "R-405F775FC587",
+      "arm": "after",
+      "run": 2,
+      "case": "BB10",
+      "result_sha256": "34576b8f88859a03a4fd45885bb851649070083168efec790983c7606b03aace",
+      "stripped_note": false
+    },
+    {
+      "code": "R-693AB1E126FD",
+      "arm": "after",
+      "run": 1,
+      "case": "BB01",
+      "result_sha256": "155d204392c1270b4891601133fcb57f0ba3ecc5c31111aa854c679a0f1efeef",
+      "stripped_note": false
+    },
+    {
+      "code": "R-C1FB5B212EBE",
+      "arm": "after",
+      "run": 1,
+      "case": "BB11",
+      "result_sha256": "0c4e7df9fe4717d6db2fb2c09158d40e4acd18c5232dc54f21ef2b67a31b8d0e",
+      "stripped_note": false
+    },
+    {
+      "code": "R-8440FEE4A2AC",
+      "arm": "after",
+      "run": 2,
+      "case": "BB02",
+      "result_sha256": "403d6e156a521630285457bf8d399c565ef436473f47495f49ea241e4ad28ea1",
+      "stripped_note": false
+    },
+    {
+      "code": "R-8B3EFFF36BFE",
+      "arm": "after",
+      "run": 2,
+      "case": "BB01",
+      "result_sha256": "9bb4a4eec0abc60535f0e405e84438f591c4ba9fbfb8699dceb9dbb5831c645b",
+      "stripped_note": false
+    },
+    {
+      "code": "R-99A120DF0F37",
+      "arm": "after",
+      "run": 1,
+      "case": "BB16",
+      "result_sha256": "6e24db46eb9742d40cb174c602ea6dd295f83319c5d9b9cc392ae497812306e2",
+      "stripped_note": false
+    },
+    {
+      "code": "R-FA1D2F817ABF",
+      "arm": "after",
+      "run": 2,
+      "case": "BB16",
+      "result_sha256": "ff4eba3ddaa6fcd6254632fe04f874855a337f9a076a30e318063f316d24abb0",
+      "stripped_note": false
+    },
+    {
+      "code": "R-77BC615CED0C",
+      "arm": "after",
+      "run": 1,
+      "case": "BB02",
+      "result_sha256": "e6a08e2bec2b18b831f50eb1adb0813d1d248cff0a63aeb7337aba83aec124cc",
+      "stripped_note": false
+    },
+    {
+      "code": "R-5AE16FED0CF3",
+      "arm": "after",
+      "run": 1,
+      "case": "BB06",
+      "result_sha256": "aba9b76765a49b63154869039b5aa2688f338fd1acfe6a25c0e578983faa151d",
+      "stripped_note": false
+    },
+    {
+      "code": "R-0115B88E4092",
+      "arm": "after",
+      "run": 1,
+      "case": "BB04",
+      "result_sha256": "903231e327bed42f1d502b553d14ddbc6c2ec529dc2fad62f24b64dcb367f110",
+      "stripped_note": false
+    },
+    {
+      "code": "R-A7A1766628B1",
+      "arm": "after",
+      "run": 2,
+      "case": "BB14",
+      "result_sha256": "bc0209ac9bdc6bd5ae19cc72cd072569b0809aeeacc6859b7d5ec14691832410",
+      "stripped_note": false
+    },
+    {
+      "code": "R-052610B02300",
+      "arm": "after",
+      "run": 1,
+      "case": "BB23",
+      "result_sha256": "9d495861abc88d1fdf2ec2a9095fbf75fe73e88ad22b37a7d50484ff45ed3fa6",
+      "stripped_note": false
+    },
+    {
+      "code": "R-6816EA7BF2BB",
+      "arm": "after",
+      "run": 2,
+      "case": "BB05",
+      "result_sha256": "6933353a5a0f067b3aa2bfe82423669ef4666181d1e674f8767d713828b9e535",
+      "stripped_note": false
+    },
+    {
+      "code": "R-C76F19803C76",
+      "arm": "after",
+      "run": 1,
+      "case": "BB05",
+      "result_sha256": "ee37d2c19dd462fa9597ca16d38163cf51ec3395869e236e1e72e199d78f4041",
+      "stripped_note": false
+    },
+    {
+      "code": "R-BE69E80DF818",
+      "arm": "after",
+      "run": 2,
+      "case": "BB04",
+      "result_sha256": "ef6e5e842c8fbf40a6ca42013cea0c22d3a771dac8873d43a81812070b080ecb",
+      "stripped_note": false
+    },
+    {
+      "code": "R-433B9A2B9159",
+      "arm": "after",
+      "run": 1,
+      "case": "BB14",
+      "result_sha256": "c035f47cb69adf8b5e0630febc2bca8cd8bfa87914e617b9407ee819239765ea",
+      "stripped_note": false
+    },
+    {
+      "code": "R-6A4DB42DAFAB",
+      "arm": "after",
+      "run": 1,
+      "case": "BB07",
+      "result_sha256": "683e12129cefc8083789951b1e713339d4efa660333d0fd6e5f0c61d620eb260",
+      "stripped_note": false
+    }
+  ]
+}

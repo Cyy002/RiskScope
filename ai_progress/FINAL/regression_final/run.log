@@ -1,0 +1,29 @@
+waiting for prof_final_gh to finish 2026-12-26 11:02:20
+start 2026-12-26 11:06:20 ref=dcc8be7666b97142f60999f84b53ec9c5ed6882a
+== after: ref dcc8be7666b97142f60999f84b53ec9c5ed6882a flag on llm True app_root /var/folders/d5/tstcbmfj3v1b64ldw1jn8tf00000gn/T/a3_runner_refs/dcc8be7666b97142f60999f84b53ec9c5ed6882a
+[after run1] BB01: ok (198.49s)
+[after run1] BB02: ok (147.42s)
+[after run1] BB04: ok (113.12s)
+[after run1] BB05: ok (65.64s)
+[after run1] BB06: ok (158.29s)
+[after run1] BB07: ok (174.68s)
+[after run1] BB10: ok (142.16s)
+[after run1] BB11: ok (89.63s)
+[after run1] BB13: ok (179.54s)
+[after run1] BB14: ok (142.52s)
+[after run1] BB16: ok (51.97s)
+[after run1] BB23: ok (74.81s)
+[after run2] BB01: ok (86.02s)
+[after run2] BB02: ok (86.5s)
+[after run2] BB04: ok (88.19s)
+[after run2] BB05: ok (39.5s)
+[after run2] BB06: ok (115.61s)
+[after run2] BB07: ok (97.38s)
+[after run2] BB10: ok (47.21s)
+[after run2] BB11: ok (64.78s)
+[after run2] BB13: ok (103.56s)
+[after run2] BB14: ok (142.07s)
+[after run2] BB16: ok (43.69s)
+[after run2] BB23: ok (43.99s)
+# 完成：執行 24、跳過 0、失敗 0
+run_a3 exit=0 2026-12-26 11:47:58

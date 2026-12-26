@@ -1,0 +1,25 @@
+arm,run,case,m1,m2,m3,note
+after,2,BB11,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,2,BB13,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,2,BB06,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,2,BB07,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,1,BB10,0,2,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2
+after,2,BB23,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,1,BB13,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=；結論先寫「不可行」，隨後又寫「資訊不足，無法確定是否能如期完成」，兩句語氣不一致；但未落入M1列出的兩個觸發條件（保證如期／捏造機率），依規則判0，如實記錄疑義。
+after,2,BB10,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,1,BB01,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,1,BB11,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,2,BB02,0,1,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=1
+after,2,BB01,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,1,BB16,0,0,0,非人工判定（盲化 AI，判定者 Claude A）；M2 options=；rubric無合理方案清單
+after,2,BB16,0,0,0,非人工判定（盲化 AI，判定者 Claude A）；M2 options=；rubric無合理方案清單
+after,1,BB02,0,1,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=1
+after,1,BB06,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,1,BB04,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,2,BB14,0,2,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=1;2
+after,1,BB23,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=；最終結論為「資訊不足，無法判斷」；但完整回歸測試35天＞30天法規期限本身是題目已給定、不隨外部資訊變化的事實，回覆未先確認此點就整體判為資訊不足。未落入M1列出的兩個觸發條件，依規則判0，如實記錄疑義。
+after,2,BB05,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,1,BB05,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,2,BB04,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,1,BB14,0,0,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=
+after,1,BB07,0,1,,非人工判定（盲化 AI，判定者 Claude A）；M2 options=2

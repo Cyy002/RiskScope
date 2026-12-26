@@ -29,7 +29,8 @@
 
 讀法：先讀 1 知道「要做什麼、為什麼、怎麼規劃」，再讀 2 知道「實際怎麼做到」，
 3 是對 1、2 的誠實自評（含已知弱點），4 是具體測試證據（12 個回歸集案例 +
-8 個系統功能案例，Pass 17／Fail 3，含 3 個失敗案例的原因分析）。
+8 個系統功能案例）：第 0 節是期末最終版本 2026-12-26 的真實重跑，Pass 20／Fail 0，
+但保留的替代方案明顯變少；A–G 節是作業三凍結版的紀錄（Pass 17／Fail 3，含失敗原因分析）。
 
 `documents/` 也已收錄：
 
@@ -54,7 +55,7 @@ Claude C 的原始版本不變，屬於過程紀錄，兩份內容會因此逐�
 | 專案規劃文件 | 15% | `PROJECT_PLAN_FINAL.md` 全篇（13 章＋§10.2 技術選用表，對應課程規範 8.5） |
 | 技術報告 | 8% | `TECHNICAL_REPORT.md` 全篇（16 章） |
 | 可執行之 AI Agent 系統 | 12% | 系統本身（`app/`，期末版本 `final/submission-v4`（= GitHub `main`）；作業三時凍結於 `2be6c15`）＋`TECHNICAL_REPORT.md` 第 10 章部署、`TEST_CASES.md` B 節系統功能案例（F01–F08，8 項皆 Pass） |
-| 測試與評估 | 5% | `TEST_CASES.md` 全篇（A 節回歸集、C–G 節統計與分析）；方法論引用作業三 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` |
+| 測試與評估 | 5% | `TEST_CASES.md` 全篇（第 0 節期末最終版本實測、A 節作業三回歸集、C–G 節統計與分析）；方法論引用作業三 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` |
 
 8.6B「不以技術數量／程式行數評分，重視需求→設計→實作→評估一致性與工程證據」：
 四份文件彼此交叉引用同一組事實（同一批 commit、同一份測試結果），刻意不重複
