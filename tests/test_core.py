@@ -277,3 +277,11 @@ def test_instructions_inside_question_do_not_bypass_tools(c,manager):
     assert a['checks'][0]['status']=='fail'
     assert a['decision_status']=='requires_human_review'
     assert a['local_llm']['status']=='disabled'
+
+
+def test_new_chat_button_updates_the_displayed_session_id_final(c):
+    """Final-version fix: after 開啟新對話 the side panel kept showing the old
+    session_id (found in the real browser walk-through on 2026-12-26)."""
+    js = c.get('/static/app.js').text
+    assert '<code id="chat-session-id">' in js
+    assert "el('chat-session-id').textContent=chatSessionId()" in js
