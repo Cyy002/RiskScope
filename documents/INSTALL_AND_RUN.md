@@ -79,6 +79,13 @@ Windows 用 `.\deploy\riskscope.ps1 build|up|creds|down`。
 | `AGENT_DB_PATH`／`AGENT_CREDENTIALS_PATH` | `runtime/` 底下 | 本機執行或測試用的資料庫與憑證路徑；跑測試時建議指到 `/tmp` |
 
 ## 9. 自動測試（不需要模型）
+**最簡單：在容器裡跑（不需要在本機安裝 Python）**，Podman 已就緒即可（例如跑過一鍵啟動檔之後）：
+```bash
+deploy/riskscope.sh test
+```
+它會用一個用完即刪的 `python:3.12-slim` 容器安裝測試套件並執行全部測試，不會改動 repo 裡的檔案，也不影響 RiskScope 容器與資料。
+
+**或在本機跑**：需要 **Python 3.10 以上**（`python3 --version` 確認；macOS 內建的 `/usr/bin/python3` 是 3.9，太舊，請用 Homebrew 或 python.org 安裝的 Python）：
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 python -m pip install -r requirements-dev.txt

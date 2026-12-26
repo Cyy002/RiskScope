@@ -173,6 +173,14 @@ python -m uvicorn app.api:app --host 127.0.0.1 --port 8000
 
 ## 4. 可重現自動測試與固定案例
 
+不想在本機裝 Python 時，直接在容器裡跑全部測試（Podman 已就緒即可）：
+
+```bash
+deploy/riskscope.sh test
+```
+
+在本機跑需要 **Python 3.10 以上**（macOS 內建的 `/usr/bin/python3` 是 3.9，太舊；安裝方式見 `documents/INSTALL_AND_RUN.md` §9）：
+
 ```bash
 python -m pytest -q -k "not opportunistic"
 python -m scripts.evaluate

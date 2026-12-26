@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Portable Podman driver (Linux / macOS). Usage: deploy/riskscope.sh {build|up|smoke|demo|restart-test|creds|down|purge|srchash}
+# Portable Podman driver (Linux / macOS). Usage: deploy/riskscope.sh {build|up|smoke|demo|restart-test|creds|down|purge|srchash|test}
 # Only ever touches resources whose names match riskscope-portable* AND that carry the
 # io.riskscope.portable=1 ownership label. Production (riskscope / riskscope_runtime / :8000 /
 # riskscope-poc:*) is rejected.
@@ -73,9 +73,16 @@ case "${1:-}" in
      rc2=0; podman exec "$NAME" python scripts/portable_smoke.py || rc2=$?
      [ "$rc1" = 0 ] && [ "$rc2" = 0 ] || { echo "restart-test: persistence ok but smoke rc=$rc1/$rc2 (see RESULT lines)"; exit 1; } ;;
  creds) require_owned; echo "(secrets) ->" >&2; podman exec "$NAME" cat /app/runtime/demo_credentials.json ;;
+ test) # whole pytest suite in a throwaway python:3.12-slim container, so no local Python 3.10+ is needed
+       # (macOS ships Python 3.9, too old for pytest 9). The checkout is mounted read-only and copied
+       # inside the container; nothing is written back and no riskscope container/volume is involved.
+     podman run --rm --security-opt label=disable -v "$PWD":/src:ro docker.io/library/python:3.12-slim sh -c '
+       mkdir /w && tar -C /src --exclude=./.git --exclude=./.venv --exclude=./runtime -cf - . | tar -C /w -xf - && cd /w \
+       && pip install -q --disable-pip-version-check --root-user-action=ignore -r requirements-dev.txt \
+       && AGENT_DB_PATH=/tmp/rs_test.sqlite3 AGENT_CREDENTIALS_PATH=/tmp/rs_test.json python -m pytest -q -p no:cacheprovider -k "not opportunistic"' ;;
  down) require_owned; podman container exists "$NAME" && podman rm -f "$NAME" ;;
  purge) require_owned
      podman container exists "$NAME" && podman rm -f "$NAME" >/dev/null
      podman volume exists "$VOL" && podman volume rm "$VOL" ;;
- *) echo "usage: $0 {build|up|smoke|demo|restart-test|creds|down|purge|srchash}"; exit 2 ;;
+ *) echo "usage: $0 {build|up|smoke|demo|restart-test|creds|down|purge|srchash|test}"; exit 2 ;;
 esac

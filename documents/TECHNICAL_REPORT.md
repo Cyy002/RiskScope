@@ -265,7 +265,7 @@ RS_ADVICE_VERIFY=0 deploy/riskscope.sh up
 ```
 （旗標只在建立容器時生效，切換前需先移除舊容器；資料在獨立 volume 裡不會因此遺失。）
 
-**離線測試（不需要模型、不需要容器）**：
+**離線測試（不需要模型）**：在容器裡跑全部測試用 `deploy/riskscope.sh test`（不需要本機 Python）；在本機跑需要 Python 3.10 以上：
 ```sh
 python -m pytest -q -k "not opportunistic"        # 全部測試（期末版本 737 passed, 2 deselected；不加 -k 時另有 2 個機會性測試，連不上 Ollama 時會乾淨地 skip，不是失敗）
 python -m pytest -q tests/test_advice_verify*.py  # 只測作業三的驗證管線

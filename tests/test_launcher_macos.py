@@ -26,3 +26,11 @@ def test_krunkit_start_failure_falls_back_to_an_applehv_vm():
     assert 'grep -q krunkit' in text
     assert 'CONTAINERS_MACHINE_PROVIDER=applehv podman machine init "${FB}"' in text
     assert 'podman system connection default "${FB}"' in text
+
+
+def test_deploy_script_offers_the_container_test_command():
+    script = LAUNCHER.parent / 'deploy' / 'riskscope.sh'
+    assert subprocess.run(['bash', '-n', str(script)]).returncode == 0
+    text = script.read_text(encoding='utf-8')
+    assert ' test) ' in text and 'docker.io/library/python:3.12-slim' in text
+    assert '-v "$PWD":/src:ro' in text  # checkout is mounted read-only
