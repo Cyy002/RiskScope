@@ -1,5 +1,7 @@
 # v0.1 實作驗證摘要
 
+> ⚠ **作業二時期的歷史快照（2026-11-09），數字已過時，不代表期末版本。** 期末現況見根目錄 `README.md`（`pytest` 734 passed；驗證結果見 `documents/FEEDBACK_RESPONSE.md`）。
+
 - 更新時間：2026-11-09（Claude A，修正過時的 37 passed 等舊數字，與 claude-b 的
   `ai_progress/ASSIGNMENT2/CONSISTENCY_REVIEW.md` 一致性核對對齊）。
 - 自動化：`python -m pytest -q` → **302 passed, 0 failed**（含 ACL/Session/多輪對話/

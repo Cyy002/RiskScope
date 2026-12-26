@@ -6,9 +6,9 @@ RiskScope — Final Technical Report（依期末課程規範 8.2B，15 章）
 
 > **文件性質與定位**：本檔回答 **How**（怎麼做到），聚焦實作細節、設定值與運作機制；**What／Why／Plan**（做了什麼、為什麼、剩餘工作）已在姊妹文件 [`documents/PROJECT_PLAN_FINAL.md`](PROJECT_PLAN_FINAL.md) 完整處理，本檔**只在必要處簡短交叉引用，不重複其大段內容**（例如 FR 逐項狀態表、企劃差異分析、風險與限制清單，一律只連結，不重貼）。章節若原企劃或課程規範未要求、或系統確實未採用，標示「Not Applicable」並簡述原因，不硬湊內容。
 >
-> **期末更新（2026-12-18，2026-12-19 修訂）**：本報告新增第 16 章「期末改進：最終建議的事實核對」，正式繳交版本為 `final/submission-v4`；以下原聲明描述的是第 1–15 章撰寫時的狀態。
+> **期末更新（2026-12-18，2026-12-19 修訂）**：本報告新增第 16 章「期末改進：最終建議的事實核對」，正式繳交版本為 `final/submission-v4`（= GitHub `main`）；以下原聲明描述的是第 1–15 章撰寫時的狀態。
 >
-> **資料來源與隔離聲明**：本檔只讀取 `main` 分支（`final/docs`，基於 `origin/main` `e89ffd9`）上已有的檔案；未讀取 `~/Developer/claude-c`；未修改 `app/`；未執行、未部署、未呼叫任何模型。所有數值設定（timeout、呼叫次數上限等）皆直接引自 `app/config.py` 原始碼，效能數字引自作業三已定稿的 `report/REPORT_DRAFT.md`／`EXPERIMENT_REPORT.md`（不重算）。
+> **資料來源與隔離聲明**：本檔只讀取 `main` 分支（`final/docs`，基於 `origin/main` `e89ffd9`）上已有的檔案；未讀取 `~/Developer/claude-c`；未修改 `app/`；未執行、未部署、未呼叫任何模型。所有數值設定（timeout、呼叫次數上限等）皆直接引自 `app/config.py` 原始碼，效能數字引自作業三已定稿的 `report/REPORT_DRAFT.md`／`EXPERIMENT_REPORT.md`（不重算）。（以上是本檔初稿階段的範圍聲明，只適用於當時 `e89ffd9` 的版本。本檔後續於 2026-12-18～19 擴充的期末內容——技術報告第 16 章、自我評估的期末段落等——是依實際執行的 `pytest` 與真模型評估結果撰寫，證據見 `documents/FEEDBACK_RESPONSE.md` 與 `evaluation_materials/`。）
 
 ---
 

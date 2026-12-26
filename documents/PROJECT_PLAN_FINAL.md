@@ -6,7 +6,7 @@ Cross-Domain AI Decision & Risk Advisory Agent — Final Formal Project Plan
 
 > **文件性質**：依期末課程規範 8.2A，本檔是作業一企劃書（`references/跨領域AI專業決策與風險分析輔助系統_企劃書.txt`／`.docx`，內容與 `references/PROPOSAL_SPEC.txt` 相同）的**正式更新版**，逐章從「規劃」改寫為「實際已實作」，回答 What（做了什麼）／Why（為什麼這樣做或為什麼沒做）／Plan（期末前的剩餘工作）。**所有「實作狀態」欄位都附具體證據**（檔案路徑、函式／類別名稱、測試檔名）；企劃書有寫但本版未實作的項目，在第 6、10 節及文末清單誠實列出並說明原因，不事後美化或隱藏落差。
 >
-> **資料來源聲明**：本檔只讀取 `main` 分支（GitHub `origin/main`，`e89ffd9`）上已有的檔案；未讀取 `~/Developer/claude-c` 或任何其他代理的工作目錄；未修改 `app/`；未執行、未部署、未呼叫任何模型。實作狀態的證據引用已與原始碼直接核對（而非只信任既有文件），但大量借助本 repo 既有且近期更新的自我盤點文件：根目錄 `README.md` §5／§6（2026-12-01 更新）、`ai_progress/ASSIGNMENT2/TOOL_SPEC.md`（2026-11-15）、`ARCHITECTURE_AND_HANDOFF.md`、以及作業三報告（`ai_progress/ASSIGNMENT3/report/REPORT_DRAFT.md`）——這些文件本身已是對程式碼的逐項核對，本檔在既有基礎上再次抽查，未發現既有文件與目前程式碼有重大衝突（唯一的細微時序落差見第 10 節 LangGraph 項）。
+> **資料來源聲明**：本檔只讀取 `main` 分支（GitHub `origin/main`，`e89ffd9`）上已有的檔案；未讀取 `~/Developer/claude-c` 或任何其他代理的工作目錄；未修改 `app/`；未執行、未部署、未呼叫任何模型。實作狀態的證據引用已與原始碼直接核對（而非只信任既有文件），但大量借助本 repo 既有且近期更新的自我盤點文件：根目錄 `README.md` §5／§6（2026-12-01 更新）、`ai_progress/ASSIGNMENT2/TOOL_SPEC.md`（2026-11-15）、`ARCHITECTURE_AND_HANDOFF.md`、以及作業三報告（`ai_progress/ASSIGNMENT3/report/REPORT_DRAFT.md`）——這些文件本身已是對程式碼的逐項核對，本檔在既有基礎上再次抽查，未發現既有文件與目前程式碼有重大衝突（唯一的細微時序落差見第 10 節 LangGraph 項）。（以上是本檔初稿階段的範圍聲明，只適用於當時 `e89ffd9` 的版本。本檔後續於 2026-12-18～19 擴充的期末內容——技術報告第 16 章、自我評估的期末段落等——是依實際執行的 `pytest` 與真模型評估結果撰寫，證據見 `documents/FEEDBACK_RESPONSE.md` 與 `evaluation_materials/`。）
 
 ---
 

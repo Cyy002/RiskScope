@@ -4,6 +4,7 @@
 > 撰寫（當時只有 `final/docs` 分支、尚未合併測試案例、根目錄 README 尚未更新）；
 > **F-A5／F-A8 已將下方描述更新為 `final/submission` 分支的現況**——合併已完成、
 > 根目錄 README 已實際加上第 3 節原本只是草稿的段落、`documents/` 已收齊六份檔案。
+> 下文出現的 `final/submission` 是當時的分支名；期末正式繳交版本是 GitHub `main`（= 本機 `final/submission-v4`）。
 > 第 4 節的 repo 整理仍是**提案**，本檔本身到 F-A8 為止都沒有搬動或刪除任何既有檔案。
 
 ## 0. 內部代號說明
@@ -52,7 +53,7 @@ Claude C 的原始版本不變，屬於過程紀錄，兩份內容會因此逐�
 |---|---|---|
 | 專案規劃文件 | 15% | `PROJECT_PLAN_FINAL.md` 全篇（13 章＋§10.2 技術選用表，對應課程規範 8.5） |
 | 技術報告 | 8% | `TECHNICAL_REPORT.md` 全篇（16 章） |
-| 可執行之 AI Agent 系統 | 12% | 系統本身（`app/`，期末版本 `final/submission-v4`；作業三時凍結於 `2be6c15`）＋`TECHNICAL_REPORT.md` 第 10 章部署、`TEST_CASES.md` B 節系統功能案例（F01–F08，8 項皆 Pass） |
+| 可執行之 AI Agent 系統 | 12% | 系統本身（`app/`，期末版本 `final/submission-v4`（= GitHub `main`）；作業三時凍結於 `2be6c15`）＋`TECHNICAL_REPORT.md` 第 10 章部署、`TEST_CASES.md` B 節系統功能案例（F01–F08，8 項皆 Pass） |
 | 測試與評估 | 5% | `TEST_CASES.md` 全篇（A 節回歸集、C–G 節統計與分析）；方法論引用作業三 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` |
 
 8.6B「不以技術數量／程式行數評分，重視需求→設計→實作→評估一致性與工程證據」：
@@ -86,7 +87,7 @@ documents），下表列出現況、建議去向與風險。**本包只提案，
 
 | 現況項目 | 老師建議對應 | 建議 | 風險 |
 |---|---|---|---|
-| `app/` | `src/` | **不搬、不改名。** 作業三裁定 1 已凍結 `app/` 於 `2be6c15`；改名或移動會改變 `import` 路徑，牽動全部 17 個模組與 600+ 測試的 import。 | 若誤搬：凍結基準失效，無法再用「`git diff 2be6c15 -- app/` 為空」驗證未改動；所有測試 import 失敗。 |
+| `app/` | `src/` | **不搬、不改名（路徑層面）。** 作業三裁定 1 當時凍結 `app/` 於 `2be6c15`；期末 U-1 到 U-8e 之後才修改其內容，路徑未變；改名或移動會改變 `import` 路徑，牽動全部 17 個模組與 600+ 測試的 import。 | 若誤搬：凍結基準失效，無法再用「`git diff 2be6c15 -- app/` 為空」驗證未改動；所有測試 import 失敗。 |
 | `tests/` | `tests/` | **不搬。** `pytest.ini` 的 `testpaths = tests` 已對應，命名也已與老師建議一致。 | 若搬動：需同步改 `pytest.ini` 與任何寫死路徑的腳本（如 `scripts/evaluate.py`），且需重新證明 608 passed 數字未變。 |
 | `requirements.txt`／`requirements-dev.txt`／`requirements-langgraph.txt` | `requirements` | **不搬。** 已在根目錄，與老師建議一致；三檔分層（執行／開發／可選）本身是合理設計，不需合併。 | 低風險；若誤合併三檔，會讓「可選依賴」與核心依賴混淆，影響容器映像大小與一鍵啟動腳本的假設。 |
 | `Containerfile`／`compose.yml`／`deploy/` | `Containerfile` | **不搬 `Containerfile`**（老師工具可能直接找根目錄這個檔名）；`deploy/riskscope.sh`、`README_PODMAN.md` 維持現狀，已是容器操作的單一入口。 | 低風險；若把 `Containerfile` 移進子目錄，需同步改 `.github/` CI 設定與使用者操作腳本（`Start_RiskScope.command`/`.bat`）內的相對路徑假設。 |
