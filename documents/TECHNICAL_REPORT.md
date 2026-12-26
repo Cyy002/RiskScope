@@ -267,7 +267,7 @@ RS_ADVICE_VERIFY=0 deploy/riskscope.sh up
 
 **離線測試（不需要模型、不需要容器）**：
 ```sh
-python -m pytest -q -k "not opportunistic"        # 全部測試（期末版本 734 passed, 2 deselected；不加 -k 時另有 2 個機會性測試，連不上 Ollama 時會乾淨地 skip，不是失敗）
+python -m pytest -q -k "not opportunistic"        # 全部測試（期末版本 736 passed, 2 deselected；不加 -k 時另有 2 個機會性測試，連不上 Ollama 時會乾淨地 skip，不是失敗）
 python -m pytest -q tests/test_advice_verify*.py  # 只測作業三的驗證管線
 ```
 
