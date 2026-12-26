@@ -244,7 +244,7 @@ git clone https://github.com/Cyy002/RiskScope.git
 - macOS／Linux：雙擊（或 `bash`）`Start_RiskScope.command`。
 - Windows：雙擊 `Start_RiskScope.bat`（需 Podman Desktop＋WSL2）。
 
-啟動腳本會依序：檢查／安裝 Podman（含初始化虛擬機）→檢查本機 Ollama 與 `qwen3:8b`（沒裝會協助安裝）→首次執行建置並啟動容器→健康檢查→印出三種角色（manager／engineer／outsider）的登入 Token→開啟瀏覽器自動以 manager 身分登入。沒有 Git 也可以在 GitHub 頁面下載 ZIP 解壓後雙擊啟動檔。**2026-12-26 的全新 Mac 首次執行模擬**（空的使用者目錄、沒有任何 Podman 虛擬機、全部預設值）發現 Podman 6 預設建立的 libkrun 虛擬機在部分 Mac 上無法啟動（krunkit abort trap），macOS 啟動檔因此改為以 macOS 內建的 Apple Virtualization（applehv）建立虛擬機，既有 libkrun 虛擬機起不來時也會自動改建 applehv；修正後首次執行、真實模型煙霧測試、demo、重啟、程式更新偵測都實測通過。電腦需求：記憶體建議 16 GB 以上，磁碟約 15 GB，首次執行需網路（下載 Podman／Ollama／`qwen3:8b` 約 5 GB）。
+啟動腳本會依序：檢查／安裝 Podman（含初始化虛擬機）→檢查本機 Ollama 與 `qwen3:8b`（沒裝會協助安裝）→首次執行建置並啟動容器→健康檢查→印出三種角色（manager／engineer／outsider）的登入 Token→開啟瀏覽器自動以 manager 身分登入。沒有 Git 也可以在 GitHub 頁面下載 ZIP 解壓後雙擊啟動檔（macOS 會擋下從瀏覽器下載的檔案，實測可用的兩種處理方式見 README 第 1 節）。**2026-12-26 的全新 Mac 首次執行模擬**（空的使用者目錄、沒有任何 Podman 虛擬機、全部預設值）發現 Podman 6 預設建立的 libkrun 虛擬機在部分 Mac 上無法啟動（krunkit abort trap），macOS 啟動檔因此改為以 macOS 內建的 Apple Virtualization（applehv）建立虛擬機，既有 libkrun 虛擬機起不來時也會自動改建 applehv；修正後首次執行、真實模型煙霧測試、demo、重啟、程式更新偵測都實測通過。電腦需求：記憶體建議 16 GB 以上，磁碟約 15 GB，首次執行需網路（下載 Podman／Ollama／`qwen3:8b` 約 5 GB）。
 
 **手動／進階操作**（`deploy/README_PODMAN.md`，Linux／macOS 範例）：
 ```sh

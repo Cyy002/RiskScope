@@ -50,7 +50,7 @@ git clone https://github.com/Cyy002/RiskScope.git
 ```
 
 - **macOS**：在 Finder 進入 `RiskScope` 資料夾，**雙擊 `Start_RiskScope.command`**（Linux：`bash Start_RiskScope.command`）。
-  若 macOS 阻擋執行，請在檔案上按右鍵 →「打開」。
+  若 macOS 擋下（通常只有下載 ZIP 時會發生），見下方「沒有 Git」的處理方式。
 - **Windows**：在檔案總管進入 `RiskScope` 資料夾，**雙擊 `Start_RiskScope.bat`**（需已安裝 Podman Desktop 並啟用 WSL2）。
   啟動檔會檢查並可代為設定 `OLLAMA_HOST=0.0.0.0`（Windows 上容器連線本機 Ollama 必要），設定後需重新開啟 Ollama；
   Windows 防火牆若詢問 Ollama 的網路存取，請允許私人網路。**Windows 已於 2026-11-15 在實機完整驗證**（Windows 11、Podman 5.8.10／WSL2、RTX 5060）：一鍵啟動、容器連線本機 Ollama、操作教學步驟 1～10 皆通過。
@@ -59,8 +59,8 @@ git clone https://github.com/Cyy002/RiskScope.git
 `qwen3:8b` 約 5 GB 與基礎映像）。**沒有安裝 Podman、Ollama 或模型也沒關係**：啟動檔會逐項詢問並
 自動下載安裝（macOS 安裝 Podman 時需輸入電腦密碼；Windows 會在需要時請求系統管理員權限並安裝
 WSL2，安裝 WSL2 後需重新開機再執行一次）。沒有 Git 也可以在 GitHub 頁面按 Code → Download ZIP，
-解壓縮後一樣雙擊啟動檔；若 macOS 顯示無法打開，請在檔案上按右鍵 →「打開」，若仍無法執行，
-在終端機輸入 `bash ` 再把檔案拖進去按 Enter；Windows 若出現「Windows 已保護您的電腦」，
+解壓縮後一樣雙擊啟動檔。從瀏覽器下載的 ZIP 解壓後，macOS 會把檔案標成「從網路下載」而擋下雙擊（2026-12-26 實測確認；用 `git clone` 取得則不會被擋）。這時任選一種（兩種都已實測可用）：① 在終端機輸入 `bash ` 再把 `Start_RiskScope.command` 拖進去按 Enter；② 在終端機輸入 `xattr -dr com.apple.quarantine ` 再把解壓出來的資料夾拖進去按 Enter，之後就能直接雙擊。
+Windows 若出現「Windows 已保護您的電腦」，
 請按「其他資訊」→「仍要執行」。
 
 它會依序：檢查 Podman（必要時初始化並啟動 Podman 虛擬機）→ 檢查本機 Ollama 與 `qwen3:8b`

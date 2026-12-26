@@ -12,7 +12,7 @@
 git clone https://github.com/Cyy002/RiskScope.git
 cd RiskScope
 ```
-沒有 Git 時，可以在 GitHub 按 Code → Download ZIP，解壓縮後使用。
+沒有 Git 時，可以在 GitHub 按 Code → Download ZIP，解壓縮後使用。從瀏覽器下載的 ZIP 解壓後，macOS 會把檔案標成「從網路下載」而擋下雙擊（2026-12-26 實測確認；用 `git clone` 取得則不會被擋）。這時任選一種（兩種都已實測可用）：① 在終端機輸入 `bash ` 再把 `Start_RiskScope.command` 拖進去按 Enter；② 在終端機輸入 `xattr -dr com.apple.quarantine ` 再把解壓出來的資料夾拖進去按 Enter，之後就能直接雙擊。
 
 ## 3. 一鍵啟動（建議路徑；12/03 老師視角模擬走的就是這條路）
 1. macOS：雙擊 `Start_RiskScope.command`（Linux：`bash Start_RiskScope.command`）；Windows：雙擊 `Start_RiskScope.bat`。
