@@ -6,9 +6,7 @@ RiskScope — Final Technical Report（依期末課程規範 8.2B，15 章）
 
 > **文件性質與定位**：本檔回答 **How**（怎麼做到），聚焦實作細節、設定值與運作機制；**What／Why／Plan**（做了什麼、為什麼、剩餘工作）已在姊妹文件 [`documents/PROJECT_PLAN_FINAL.md`](PROJECT_PLAN_FINAL.md) 完整處理，本檔**只在必要處簡短交叉引用，不重複其大段內容**（例如 FR 逐項狀態表、企劃差異分析、風險與限制清單，一律只連結，不重貼）。章節若原企劃或課程規範未要求、或系統確實未採用，標示「Not Applicable」並簡述原因，不硬湊內容。
 >
-> **期末更新（2026-12-18，2026-12-19 修訂）**：本報告新增第 16 章「期末改進：最終建議的事實核對」，正式繳交版本為 `final/submission-v4`（= GitHub `main`）；以下原聲明描述的是第 1–15 章撰寫時的狀態。
->
-> **資料來源與隔離聲明**：本檔只讀取 `main` 分支（`final/docs`，基於 `origin/main` `e89ffd9`）上已有的檔案；未讀取 `~/Developer/claude-c`；未修改 `app/`；未執行、未部署、未呼叫任何模型。所有數值設定（timeout、呼叫次數上限等）皆直接引自 `app/config.py` 原始碼，效能數字引自作業三已定稿的 `report/REPORT_DRAFT.md`／`EXPERIMENT_REPORT.md`（不重算）。（以上是本檔初稿階段的範圍聲明，只適用於當時 `e89ffd9` 的版本。本檔後續於 2026-12-18～19 擴充的期末內容——技術報告第 16 章、自我評估的期末段落等——是依實際執行的 `pytest` 與真模型評估結果撰寫，證據見 `documents/FEEDBACK_RESPONSE.md` 與 `evaluation_materials/`。）
+> 第 1–15 章的數值設定（timeout、呼叫次數上限等）直接引自 `app/config.py` 原始碼，作業三的效能數字引自 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md`；第 16 章是期末改進「最終建議的事實核對」。
 
 ---
 
@@ -160,7 +158,7 @@ RiskScope 是一個單體 FastAPI 應用（`app/api.py`），對外提供 REST A
 | Windows 11（實機，Podman 5.8.10／WSL2，RTX 5060） | 2026-11-15 | `Start_RiskScope.bat` 一鍵啟動、容器連線本機 Ollama、冷啟動後首題 A1＝14A／336W、教學步驟 1–10（核准流程、engineer／outsider 權限）皆 **PASS** |
 | Linux（GitHub Actions ubuntu-latest, Podman 5.7.0） | 2026-11-15 | `build`／`up`／`/health`／Token 拒絕／engineer 登入／outsider ACL／確定性計算皆 **PASS**；runner 無 Ollama，真實 LLM 回覆**未在 Linux 驗證** |
 
-**2026-12-03 的後續修正**（commit `1b5b83d`，「executable launcher, named podman machine start, pass RS_ADVICE_VERIFY into container」）：這次修正本身就是**從「老師第一次拿到專案、什麼都還沒設定」的角度重新跑一次一鍵啟動流程**才會發現的三個真實問題——啟動腳本缺可執行權限、Podman 虛擬機需要指定名稱才能可靠啟動、`RS_ADVICE_VERIFY` 旗標沒有被正確傳進容器——修正後顧問回報**一鍵啟動、真實模型煙霧測試（`smoke`）、重啟持久性（`restart-test`）三項皆 PASS**；本檔只找到修正本身的 commit 作為「確實發現並修好真實問題」的獨立佐證，**PASS 結論本身是顧問直接回報、本檔未另外取得獨立書面驗證紀錄**，誠實標示此來源差異，不佯稱有一份獨立測試報告存在。
+**2026-12-03 的後續修正**（commit `1b5b83d`，「executable launcher, named podman machine start, pass RS_ADVICE_VERIFY into container」）：這次修正本身就是**從「老師第一次拿到專案、什麼都還沒設定」的角度重新跑一次一鍵啟動流程**才會發現的三個真實問題——啟動腳本缺可執行權限、Podman 虛擬機需要指定名稱才能可靠啟動、`RS_ADVICE_VERIFY` 旗標沒有被正確傳進容器——修正後一鍵啟動、真實模型煙霧測試（`smoke`）、重啟持久性（`restart-test`）皆 PASS。2026-12-26 又在全新環境（空的使用者目錄、沒有任何 Podman 虛擬機、全部預設值）完整重測，並據此修正虛擬機建立方式，見第 15 章。
 
 ---
 
@@ -218,9 +216,9 @@ V1–V4 的判定只分三態：PASS／VIOLATION／UNKNOWN（附原因碼 `MISSI
 
 **效能瓶頸的技術歸因**：延遲上升**不是**來自修正迴圈輪數（兩個資料集的 M7 都是 0，代表這批次完全沒有觸發修正），而是「自由格式草稿＋結構化抽取」這兩次循序 LLM 呼叫本身就慢——抽取呼叫要求模型同時輸出 `calculations[]`／`comparisons[]`／`quantities[]`／`tasks[]` 等多個結構化欄位，schema 大、輸出 token 數多（見第 5 章）。開發期已驗證過調整 `num_ctx` 無助於改善（反而更慢），下一步可壓縮的空間在呼叫結構本身與次數，相關方向已排入 `ai_progress/ASSIGNMENT3/report/POST_FREEZE_IMPROVEMENTS.md`（例如輕量先篩是否需要完整抽取、模型選擇），本檔不重複其內容。
 
-**期末提速嘗試與撤回（F-A9／F-A12）**：期末曾依 `ai_progress/FINAL/LATENCY_ANALYSIS.md` 方案 1，在 `final/improvements-ctx-cache` 分支讓驗證管線的抽取呼叫重用 Ollama `/api/generate` 回傳的 `context` 欄位，試圖縮短延遲。經 deepseek-oc 的 D-5 審查與本專案對 Ollama 官方文件、本機真機的獨立查證確認：`context` 是官方標示為已棄用的「對話延續」機制，把上一輪的 `context` 連同下一輪完整的新提示詞一起送出，會把上一輪的提示詞與生成輸出實質混進下一輪的模型輸入，與原方案宣稱的「只重用運算、不改變送進模型的文字」不符，屬同回合內的跨輪污染風險。**該實作已於 `b8eb322` 完整撤回**，`app/llm_client.py`／`app/chat.py`／`app/config.py` 還原到與 `95a2dea` 位元組相同。真機驗證同時確認：Ollama 本身就有自動前綴快取（兩次呼叫共用提示詞前綴、完全不傳 `context` 時，回應的 `prompt_eval_cached_count` 從 0 升到 48/89）——這個機制真實存在且不需要任何應用層程式碼，只是不該用已棄用的 `context` 參數去觸發它。查證過程見 `ai_progress/FINAL/D5_RESPONSE.md`；原始真機輸出已另存為 `ai_progress/FINAL/ollama_prefix_cache_check.json`（2026-12-12 重新查證，數字與原查證一致）。
+**期末提速嘗試與撤回**：期末曾依 `ai_progress/FINAL/LATENCY_ANALYSIS.md` 方案 1，在 `final/improvements-ctx-cache` 分支讓驗證管線的抽取呼叫重用 Ollama `/api/generate` 回傳的 `context` 欄位，試圖縮短延遲。經審查與對 Ollama 官方文件、本機真機的獨立查證確認：`context` 是官方標示為已棄用的「對話延續」機制，把上一輪的 `context` 連同下一輪完整的新提示詞一起送出，會把上一輪的提示詞與生成輸出實質混進下一輪的模型輸入，與原方案宣稱的「只重用運算、不改變送進模型的文字」不符，屬同回合內的跨輪污染風險。**該實作已於 `b8eb322` 完整撤回**，`app/llm_client.py`／`app/chat.py`／`app/config.py` 還原到與 `95a2dea` 位元組相同。真機驗證同時確認：Ollama 本身就有自動前綴快取（兩次呼叫共用提示詞前綴、完全不傳 `context` 時，回應的 `prompt_eval_cached_count` 從 0 升到 48/89）——這個機制真實存在且不需要任何應用層程式碼，只是不該用已棄用的 `context` 參數去觸發它。查證過程見 `ai_progress/FINAL/D5_RESPONSE.md`；原始真機輸出已另存為 `ai_progress/FINAL/ollama_prefix_cache_check.json`（2026-12-12 重新查證，數字與原查證一致）。
 
-**系統效能與正確性的連動後果（裁定 15）**：`final/improvements` 分支（`95a2dea`，含 Codex 的 V1–V4 驗證器修正，不含已撤回的 context 重用）經正式事後驗證（裁定 15）比較其與作業三 After（`2be6c15`）的 M1–M3 與 M8：主要假設（新臂重大錯誤減少）**未獲支持**，且新臂的 M8 延遲 p90 反而更高（回歸 222.4 秒、盲測 347.4 秒，皆高於上表 After 的 193.9／245.86 秒），同時多了回歸集控制題過度拒絕與盲測集有用建議保留下降的代價，以及盲測集出現舊臂沒有的 `extraction_invalid`（3 列）與 `budget_exceeded`（2 列）管線狀態。**當時系統版本因此維持 `app/` 現狀不變**（即本表引用的 After／`2be6c15` 版本；期末最終版本已改為 `final/submission-v4`，見第 16 章），完整數字與揭露見 `PROJECT_PLAN_FINAL.md` §12.4、`SELF_EVALUATION.md` 第 3 節，本章不重複貼表。
+**系統效能與正確性的連動後果（裁定 15）**：`final/improvements` 分支（`95a2dea`，含 V1–V4 驗證器修正，不含已撤回的 context 重用）經正式事後驗證（裁定 15）比較其與作業三 After（`2be6c15`）的 M1–M3 與 M8：主要假設（新臂重大錯誤減少）**未獲支持**，且新臂的 M8 延遲 p90 反而更高（回歸 222.4 秒、盲測 347.4 秒，皆高於上表 After 的 193.9／245.86 秒），同時多了回歸集控制題過度拒絕與盲測集有用建議保留下降的代價，以及盲測集出現舊臂沒有的 `extraction_invalid`（3 列）與 `budget_exceeded`（2 列）管線狀態。**當時系統版本因此維持 `app/` 現狀不變**（即本表引用的 After／`2be6c15` 版本；期末最終版本見第 16 章），完整數字與揭露見 `PROJECT_PLAN_FINAL.md` §12.4、`SELF_EVALUATION.md` 第 3 節，本章不重複貼表。
 
 ---
 
@@ -343,13 +341,13 @@ python -m pytest -q tests/test_advice_verify*.py  # 只測作業三的驗證管�
 
 | 本檔章節 | 對應 `PROJECT_PLAN_FINAL.md` 章節 | 分工原則 |
 |---|---|---|
-| 1–4 系統概述／架構／元件／工作流 | 第 6、8、9 章（FR 狀態、Agent 需求、架構圖） | 彼岸答 What／Why，本檔答 How；架構圖只畫一次，在 `PROJECT_PLAN_FINAL.md` 第 9 章 |
-| 5–9 LLM／Tool／Memory／RAG／Prompt 設計 | 第 10 章（技術選擇表） | 彼岸答「用不用、為什麼」，本檔答「怎麼設定、怎麼實作」 |
-| 10 容器／部署 | 第 7 章 NFR 效能與部署 | 彼岸只確認常數存在，本檔展開實際腳本與測試紀錄 |
-| 11 錯誤處理 | 第 7 章 NFR 可靠度 | 彼岸列驗收要求，本檔列具體機制與真實案例 |
+| 1–4 系統概述／架構／元件／工作流 | 第 6、8、9 章（FR 狀態、Agent 需求、架構圖） | 規劃文件答 What／Why，本檔答 How；架構圖只畫一次，在 `PROJECT_PLAN_FINAL.md` 第 9 章 |
+| 5–9 LLM／Tool／Memory／RAG／Prompt 設計 | 第 10 章（技術選擇表） | 規劃文件答「用不用、為什麼」，本檔答「怎麼設定、怎麼實作」 |
+| 10 容器／部署 | 第 7 章 NFR 效能與部署 | 規劃文件只確認常數存在，本檔展開實際腳本與測試紀錄 |
+| 11 錯誤處理 | 第 7 章 NFR 可靠度 | 規劃文件列驗收要求，本檔列具體機制與真實案例 |
 | 12–13 評估方式／效能 | 第 12 章專案評估規劃 | 數字一律只在一處定稿（作業三報告），兩檔都只引用 |
-| 14 系統限制 | 第 13 章＋文末未實作清單 | 彼岸是完整清單，本檔只挑技術報告視角的補充 |
-| 15 安裝與操作 | 第 8.1 章輸入輸出與運作環境 | 彼岸是需求層級描述，本檔是操作步驟 |
+| 14 系統限制 | 第 13 章＋文末未實作清單 | 規劃文件是完整清單，本檔只挑技術報告視角的補充 |
+| 15 安裝與操作 | 第 8.1 章輸入輸出與運作環境 | 規劃文件是需求層級描述，本檔是操作步驟 |
 | 16 期末改進 | 第 12 章（裁定 15 之後的期末版本決定） | 本檔寫機制與結論；逐項數字與題組對照放在 `documents/FEEDBACK_RESPONSE.md` 第 2–3 節 |
 
 

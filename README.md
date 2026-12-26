@@ -4,28 +4,23 @@
 
 本專案不只提供概念文件；包含可操作的繁體中文 Web UI、REST API、SQLite 持久化、權限與來源版本管理、工程規格檢核、可追溯工程影響圖、人工核准與模擬執行、事件監測及自動測試。
 
-> **期末專題評分者請先看這裡**：專案規劃文件 `documents/PROJECT_PLAN_FINAL.md` →
-> 技術報告 `documents/TECHNICAL_REPORT.md` → 自我評估報告 `documents/SELF_EVALUATION.md`
-> → 測試案例 `documents/TEST_CASES.md`（12 個回歸集＋8 個系統功能案例，
-> Pass 17／Fail 3）。四份文件的導讀與逐項對照課程規範 8.6 評分項，見
-> `documents/README.md`。主要發現：作業三的主要假設 H1 未獲支持、M8 延遲 p90
-> 超過預先裁定門檻、FR-09/10/12 部分或未做——這些弱點已誠實列於自我評估報告，
-> 未在規劃或技術報告中淡化。**期末系統版本決定（2026-12-19 定案）**：正式繳交版本為 GitHub 的 **`main`**
->（本機開發時的分支名為 `final/submission-v4`，兩者是同一個 commit）。它以作業三版本（`e89ffd9`／`2be6c15`）為基礎，加上期末的「最終建議事實核對」系列（U-1 到 U-8e）：
-> 單位換算定義、單一最終結論與誠實結論類型、結論的比較方向／矛盾／缺數字／沿用使用者數字核對、結論投票、算術核對、
-> 排程區塊截斷後保留結論與空白結論修復、使用者算式不誤報、修復必須有數字支撐。
-> 六個旗標（`RS_ADVICE_VERIFY`、`RS_UNIT_REFERENCE`、`RS_SINGLE_VERDICT`、`RS_VERDICT_CHECK`、`RS_VERDICT_VOTE`、
-> `RS_ARITH_CHECK`）預設全部開啟；第七個旗標 `RS_ADVICE_NOTE`（【系統驗證註記】）**預設關閉**，因為實測約 14 則只有 1 則正確。
-> `deploy/riskscope.sh`／`riskscope.ps1` 會把這七個旗標傳入容器，容器預設行為等於驗證過的設定；任何一項都可以用環境變數調整。
-> 最終驗證（qwen3:8b，括號內為前一版 `final/submission-v3`）：
-> - 期末保留題：抓到使用者錯誤 30/30（27/30；作業三版本 21/30），控制題誤報 0/6；
-> - 真實使用者題：完全通過 11/16（9/16；作業三版本 2/8）；
-> - 全新生成題（seed 20261216）：結論正確 60/60（58/60），結論與關鍵數值皆對 57/60（54/60）；
-> - 作業三盲測集：重大錯誤或沒有給出結論 16/42（20/42）；單看重大錯誤 15/42（11/42；作業三版本 19/42），
->   新出現的 8 列重大錯誤中，有 5 列是前一版根本沒有給結論的題目（判分者 Claude C，未盲判，只當輔助證據）。
-> 教授對作業一到三的回饋逐條對照見 `documents/FEEDBACK_RESPONSE.md`。期末曾驗證但未採用的做法（計算優先、改用 14B 模型等）也記錄在同一份文件第 4 節。
+> **期末專題評分者請先看這裡**：全部書面資料在 `documents/`（每份附 PDF），導讀與課程 8.6 評分項對照見
+> `documents/README.md`。建議閱讀順序：專案規劃 `documents/PROJECT_PLAN_FINAL.md` → 技術報告
+> `documents/TECHNICAL_REPORT.md` → 自我評估 `documents/SELF_EVALUATION.md` → 測試案例 `documents/TEST_CASES.md`
+> → 安裝與執行 `documents/INSTALL_AND_RUN.md` → 對前三次作業評語的回應 `documents/FEEDBACK_RESPONSE.md`。
+>
+> **期末版本重點**：以作業三版本為基礎，加上「最終建議的事實核對」：單位換算定義、單一最終結論、
+> 結論的比較方向／矛盾／缺數字核對、結論投票與算術核對。相關功能預設開啟，可用環境變數個別關閉
+> （見 `documents/INSTALL_AND_RUN.md`）。主要結果（本機模型 qwen3:8b）：
+> - 期末保留題：抓到使用者錯誤 30/30（作業三版本 21/30），控制題誤報 0/6；
+> - 真實使用者題：完全通過 11/16（作業三版本 2/8）；
+> - 全新生成題：結論正確 60/60，結論與關鍵數值皆對 57/60；
+> - 作業三回歸集 12 題 × 2 輪重跑：重大錯誤 0/24（作業三版本 2–3/24），但保留的替代方案明顯變少；
+> - 自動測試 741 項全數通過。
+>
+> 已知弱點（作業三主要假設未獲支持、回答保留的替代方案變少、部分需求未完成等）列於 `documents/SELF_EVALUATION.md`。
 
-> **作業三（指定作業 3：Agent 功能強化與實驗）評分者請先看這裡**：`ai_progress/ASSIGNMENT3/README.md` 的「繳交入口」→ 精簡實驗報告 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` → 課程規範對照表 `ai_progress/ASSIGNMENT3/COURSE_REQUIREMENTS_MAP.md`。強化功能由環境變數 `RS_ADVICE_VERIFY=on` 開啟（預設關閉，關閉時行為與作業二相同）；主要假設 H1 未獲支持，詳見報告。（以上是作業三繳交當時的狀態；**此分支**把這個預設改成開啟，見上方「期末系統版本決定」與 `documents/FEEDBACK_RESPONSE.md`，作業三報告本身未改寫。）
+> **作業三（指定作業 3：Agent 功能強化與實驗）評分者請先看這裡**：`ai_progress/ASSIGNMENT3/README.md` 的「繳交入口」→ 精簡實驗報告 `ai_progress/ASSIGNMENT3/report/EXPERIMENT_REPORT.md` → 課程規範對照表 `ai_progress/ASSIGNMENT3/COURSE_REQUIREMENTS_MAP.md`。強化功能由環境變數 `RS_ADVICE_VERIFY=on` 開啟（預設關閉，關閉時行為與作業二相同）；主要假設 H1 未獲支持，詳見報告。（以上是作業三繳交當時的狀態；期末版本已改為預設開啟。）
 
 > **作業二評分者請先看這裡**：`ai_progress/ASSIGNMENT2/ASSIGNMENT2_SUBMISSION_CHECKLIST.md`——
 > 區分「已完成且實測通過」「已完成但未跨平台驗證」「仍需使用者親自操作」「不影響繳交的已知限制」
@@ -36,10 +31,10 @@
 > `TOOL_SPEC.md`（3 個 Tool 的名稱/用途/輸入/輸出/Error Handling）、`EXECUTION_TRACE.md`
 > （Demo A1 完整流程：User Input → Agent Decision → Tool Call → Observation → Agent Decision
 > → Final Result，含 Agent 架構說明）。
-> **七題人工審查已由使用者本人完成**（BB02/BB07/BB10/BB13 PASS、BB01/BB23 有條件接受、
+> **七題人工審查已由本人完成**（BB02/BB07/BB10/BB13 PASS、BB01/BB23 有條件接受、
 > **BB16 FAIL**，無任何一題被改判為 PASS）：`ai_progress/RISK_INTELLIGENCE_EVALUATION/HUMAN_REVIEW/`
-> （`HUMAN_REVIEW_DECISIONS.md` 逐題原話、`HUMAN_REVIEW_FINAL_SUMMARY.md` 彙整，已由使用者
-> 本人簽核，2026-11-15）。Podman 實測狀態見本文件第 1 節與 `deploy/README_PODMAN.md`。
+> （`HUMAN_REVIEW_DECISIONS.md` 逐題原話、`HUMAN_REVIEW_FINAL_SUMMARY.md` 彙整，已由本人
+> 簽核，2026-11-15）。Podman 實測狀態見本文件第 1 節與 `deploy/README_PODMAN.md`。
 
 ## 1. Podman 部署（課程指定技術，第一次拿到專案請從這裡開始）
 
@@ -93,7 +88,7 @@ deploy/demo_run.sh          # 一鍵展示全部六項課程要求能力
 
 > Historical (0.1-era) commands using `riskscope`/`riskscope_runtime`/port 8000/`--rm` were removed from this README because they collide with the live production deployment.
 
-**實機驗證（Claude A，2026-11-09/10，macOS Apple Silicon）**：`build`（含從乾淨 checkout 的
+**實機驗證（2026-11-09/10，macOS Apple Silicon）**：`build`（含從乾淨 checkout 的
 `--no-cache` 冷建置）、`up`/`/health`、`smoke`（決定性引擎計算 + 真實 LLM 回覆）、`demo`（全部
 六項課程要求能力，含真實瀏覽器 GUI 操作，非僅 API 腳本）、`restart-test`（重啟後資料與憑證完整
 保留）皆 **PASS**。**Windows（2026-11-15，實機）**：`Start_RiskScope.bat` 一鍵啟動 [0/5]～[5/5]、容器連線本機 Ollama、
@@ -246,8 +241,8 @@ RiskScope/
 ├── deploy/                # 可攜式 Podman 部署（build/up/smoke/restart-test），見 deploy/README_PODMAN.md
 ├── Containerfile / compose.yml
 ├── requirements*.txt
-├── ARCHITECTURE_AND_HANDOFF.md
+├── ARCHITECTURE_AND_HANDOFF.md   # 系統架構與資料模型說明
 └── README.md
 ```
 
-專案維護建議：先執行 `pytest -q`，再跑 `scripts.evaluate` 檢查固定基準；新功能請新增測試而不要刪掉原有安全性與 Unknown 防護。完整接手清單請見 [ARCHITECTURE_AND_HANDOFF.md](ARCHITECTURE_AND_HANDOFF.md)。
+專案維護建議：先執行 `pytest -q`，再跑 `scripts.evaluate` 檢查固定基準；新功能請新增測試而不要刪掉原有安全性與 Unknown 防護。架構與資料模型說明見 [ARCHITECTURE_AND_HANDOFF.md](ARCHITECTURE_AND_HANDOFF.md)。

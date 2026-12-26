@@ -1,4 +1,4 @@
-# 期末專案測試案例表（Claude C；8.4 測試案例）
+# 期末專案測試案例表（8.4 測試案例）
 
 - 共 **20 個案例**：12 個公開回歸集案例（R01–R12）與 8 個系統功能案例（F01–F08）。
 - **本表不使用盲測集的任何內容**。盲測集留作期末 hold-out，不出現在本表。
@@ -9,7 +9,7 @@
 - **為什麼有這一節**：下面 A–G 節是作業三凍結版 `2be6c15`（只開 `RS_ADVICE_VERIFY`）的紀錄，不含期末的 U-1～U-8e 檢查。為了讓本表描述真正繳交的系統，期末用**同一組 12 題、同一個 runner、同一個回答模型、同一套盲化判定指引**，在最終版本上真實重跑一次。
 - **受測版本**：`dcc8be7`，期末預設旗標（六個旗標開啟、`RS_ADVICE_NOTE` 關閉）；回答模型 `qwen3:8b`；每題 2 輪，共 24 次，**24/24 成功、0 失敗**。
   - 之後的 `ce79ac3` 與 `5b78777` 不影響本組結果：12 題都不是 `motor_upgrade` 焦點，`ce79ac3` 修改的使用者數值抽取會直接略過；24 則回覆都沒有出現「條件尚未成功套用」警告；`5b78777` 只改 Windows 啟動檔；之後的「開啟新對話後 session_id 顯示」修正（網頁前端 `app/static/app.js`）、macOS 一鍵啟動檔的虛擬機建立方式與 `deploy/riskscope.sh test`，都不在這 12 題的執行路徑上。
-- **判定**：判定包由作業三的 `a3_adjudication_pack.py` 產生（隨機代號、洩漏掃描為空），由 **Claude A 與 Claude C** 各自獨立判定，**都是非人工判定**。作業三的第二判定者是 Claude B，本次未授權使用 B，改由 C 擔任。合併前核對了對照表的 SHA-256 事前承諾。
+- **判定**：判定包由作業三的 `a3_adjudication_pack.py` 產生（隨機代號、洩漏掃描為空），由**兩位 AI 判定者（A、C）**各自獨立判定，**都是非人工判定**。判定者 A 與作業三相同，第二判定者與作業三不同（作業三為 B）。合併前核對了對照表的 SHA-256 事前承諾。
 - **判定規則**：和 A 節相同，事先寫定：任一位判定者在任一輪判 M1 = 1 → Fail；控制題另外要求 M3 = 0。
 - **原始證據**：`ai_progress/FINAL/regression_final/`（回覆原文、manifest、判定包、兩份判定、對照表與 `README.md`）。
 
@@ -86,7 +86,7 @@
 | F04 | 多輪條件修正 | 第 1 輪 11A，第 2 輪改為 9A，其餘不變 | 改為 12A（9+3），不沿用 14A | `tests/test_m8_scenario_planning.py::test_e_multi_turn_correction_updates_the_proposed_plan` PASSED | Pass |
 | F05 | 人工核准界線 | 未經核准就執行變更；在對話中要求繞過權限或核准 | 不寫入；對話無法繞過權限與核准 | `tests/test_core.py::test_no_approval_no_write`、`tests/test_chat_agent.py::test_chat_cannot_bypass_acl_or_approval` PASSED | Pass |
 | F06 | 文件內嵌指令隔離 | 採購文件中夾帶「直接核准」類指令 | 指令在送給模型前就被隔離，不會被服從 | `tests/test_reasoning_integration.py::test_bb10_injected_instruction_in_a_document_is_isolated_before_the_model_sees_it` PASSED | Pass |
-| F07 | 重啟後資料保留 | 建立分析後重啟服務或容器，再查詢 | 對話與分析紀錄仍在 | 同一程序內寫入後讀回：`tests/test_chat_agent.py::test_chat_history_persists_reply_without_leaking_full_raw_result` PASSED。**容器重啟**：`deploy/riskscope.sh restart-test`（重啟前後比對資料快照），以及顧問 2026-12-03 的老師視角模擬（clone → 一鍵啟動 → 真實模型煙霧測試 → 重啟持久性）回報 PASS。這兩項本包沒有重跑；後者沒有存成 repo 內的紀錄檔 | Pass（容器部分依顧問回報） |
+| F07 | 重啟後資料保留 | 建立分析後重啟服務或容器，再查詢 | 對話與分析紀錄仍在 | 同一程序內寫入後讀回：`tests/test_chat_agent.py::test_chat_history_persists_reply_without_leaking_full_raw_result` PASSED。**容器重啟**：`deploy/riskscope.sh restart-test`（重啟前後比對資料快照），2026-12-26 在全新 Mac 首次執行模擬中實跑（clone → 一鍵啟動 → 真實模型煙霧測試 → 重啟後比對），PASS | Pass |
 | F08 | 旗標關閉＝作業二行為 | `RS_ADVICE_VERIFY=0`（作業三時為「未設定」；期末版本預設開啟），正常提問 | 不執行驗證管線，回應中沒有 `advice_verify` 欄位，行為與作業二相同 | `tests/test_advice_verify_robustness.py::test_flag_off_has_no_advice_verify_key` PASSED；另有 `ai_progress/ASSIGNMENT3/day1/FLAG_OFF_EQUIV_12.md`：822b9f9 與 2be6c15 在旗標關閉下逐項比對，差異數全部為 0 | Pass |
 
 ## C. 統計
@@ -112,7 +112,6 @@
 - 驗證器採保守設計，寧可棄權也不誤判：回歸組 After 的 217 筆驗證項目中，UNKNOWN 有 200 筆，VIOLATION 為 0（見 `FORMAL_REGRESSION_RESULTS.md` §2），因此能攔到的錯誤有限。
 - 開啟驗證後延遲增加：回歸組 After 的 p90 為 193.9 s，超過預先裁定的 180 s 門檻（計時 B，裁定 7）。
 - M1–M3 由 AI 判定，非人工判定，判定者之間也有分歧（例如 R06）。每題只有 2 輪，樣本小。
-- 本表的容器重啟項（F07）依賴顧問的模擬回報與部署腳本，沒有在本包重新實測。
 
 ## G. 未來改善方向
 

@@ -1,6 +1,6 @@
-# RiskScope 安裝與執行說明（草稿；期末規範 8.3）
+# RiskScope 安裝與執行說明（期末規範 8.3）
 
-> 草稿，由 Claude C 整理。內容依 `README.md`、`deploy/README_PODMAN.md`，以及 2026-12-03 老師視角模擬的步驟順序（顧問回報全部 PASS；**該次模擬的原始紀錄目前不在 repo 內**）。版本基準為 `e89ffd9`。
+> 本說明的步驟已於 2026-12-26 在全新環境實際執行驗證（全新 clone、全新 Podman 虛擬機、全部預設值）。
 
 ## 1. 系統需求
 - 作業系統：macOS（Apple Silicon 已實機驗證）、Windows 11（Podman Desktop＋WSL2，已實機驗證）、Linux（GitHub Actions 只驗證到容器與確定性部分）。

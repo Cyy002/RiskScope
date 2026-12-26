@@ -2,8 +2,7 @@
 
 > ⚠ **作業二時期的歷史快照（2026-11-09），數字已過時，不代表期末版本。** 期末現況見根目錄 `README.md`（`pytest` 741 passed；驗證結果見 `documents/FEEDBACK_RESPONSE.md`）。
 
-- 更新時間：2026-11-09（Claude A，修正過時的 37 passed 等舊數字，與 claude-b 的
-  `ai_progress/ASSIGNMENT2/CONSISTENCY_REVIEW.md` 一致性核對對齊）。
+- 更新時間：2026-11-09。
 - 自動化：`python -m pytest -q` → **302 passed, 0 failed**（含 ACL/Session/多輪對話/
   M7 安全護欄/跨專案隔離等回歸測試，詳見 `tests/`）。
 - 工程檢核：合成 24 V、10 A 電源與 8 A + 3 A 同時負載 → 11 A / 264 W，規則 `fail`。不以此斷言實機必然故障。
@@ -18,7 +17,7 @@
   `deploy/riskscope.sh up` 在一台獨立測試用 VM（`riskscope-codex-apple-20261107`，
   applehv 後端，與正式機 `riskscope-machine` 完全分開、未被觸碰）啟動並通過 `/health`
   檢查；`smoke`（決定性引擎 14A 計算 + 真實 LLM 回覆皆 PASS）與 `restart-test`
-  （重啟後憑證雜湊與 3 筆分析紀錄完全一致）**均已實測通過**（Claude A，2026-11-09，
+  （重啟後憑證雜湊與 3 筆分析紀錄完全一致）**均已實測通過**（2026-11-09，
   Ollama 佇列閒置時的乾淨重跑；先前一次因與本機模型驗證批次搶佔 Ollama 資源導致逾時
   FAIL，非程式缺陷，已排除）。原始 `libkrun` 後端在此機器上會 abort，已改用
   `applehv` 後端繞過（兩者皆非正式機使用的設定，正式機設定未變更）。
