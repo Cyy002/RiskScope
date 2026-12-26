@@ -166,7 +166,7 @@ if ((Pod container exists $Name) -eq 0) {
   $src = $null; $old = $null
   try {
     $src = @(& "$Root\deploy\riskscope.ps1" srchash)[-1]
-    $old = (& podman container inspect $Name | ConvertFrom-Json)[0].Config.Labels.'io.riskscope.source'
+    $old = ((& podman container inspect $Name) -join "`n" | ConvertFrom-Json)[0].Config.Labels.'io.riskscope.source'
   } catch { $src = $null }
   $rebuilt = $false
   if ($src -and ($src -ne $old)) {
